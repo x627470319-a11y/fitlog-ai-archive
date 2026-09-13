@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { MACHINES, coachPosition, type MachineKind } from "./demo";
+import { coachPosition, type GymMachine, type GymRoom } from "./demo";
 import { makeGymModels } from "./models";
 import type { CoachMove } from "./coach";
 
-export type SceneState = { selectedId: MachineKind | null; focusId: MachineKind | null; motion: boolean; showCoach: boolean; coachMove: CoachMove };
+export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; coachMove: CoachMove };
 
-export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HTMLButtonElement>, onSelect: (id: MachineKind) => void, onUnavailable: () => void) {
+export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, MACHINES: readonly GymMachine[], roomSize: GymRoom) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   const scene = new THREE.Scene();
-  const { room, machines, selection, coach, animateCoach } = makeGymModels();
+  const { room, machines, selection, coach, animateCoach } = makeGymModels(MACHINES, roomSize);
   scene.add(room);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -17,11 +17,11 @@ export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HT
   renderer.domElement.setAttribute("role", "img");
   host.prepend(renderer.domElement);
   scene.add(new THREE.HemisphereLight("#ffffff", "#82998a", 2.7));
-  const sun = new THREE.DirectionalLight("#fffcf2", 3.1); sun.position.set(-3, 14, 10); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
-  sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12; sun.shadow.normalBias = 0.04; scene.add(sun);
-  const camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 100);
-  const fullPosition = new THREE.Vector3(12, 13, 18), fullTarget = new THREE.Vector3(0, 0.65, 0);
+  const sun = new THREE.DirectionalLight("#fffcf2", 3.1); sun.position.set(-3, Math.max(roomSize.width, roomSize.depth), 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -roomSize.width; sun.shadow.camera.right = roomSize.width;
+  sun.shadow.camera.top = roomSize.depth; sun.shadow.camera.bottom = -roomSize.depth; sun.shadow.camera.far = 160; sun.shadow.normalBias = 0.04; scene.add(sun);
+  const camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 250);
+  const fullPosition = new THREE.Vector3(12, 13, 18).multiplyScalar(Math.max(roomSize.width, roomSize.depth) / 14), fullTarget = new THREE.Vector3(0, 0.65, 0);
   camera.position.copy(fullPosition);
   const currentTarget = fullTarget.clone(), targetPosition = fullPosition.clone(), targetLook = fullTarget.clone();
   const fromPosition = camera.position.clone(), fromLook = currentTarget.clone();
@@ -85,7 +85,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HT
     const { width, height } = host.getBoundingClientRect(); if (!width || !height) return;
     viewport = { width, height };
     renderer.setSize(width, height);
-    const aspect = width / height; span = Math.max(10, 16.7 / aspect);
+    const aspect = width / height; span = Math.max(roomSize.width * 0.30 + roomSize.depth * 0.45 + 3, (roomSize.width * 0.84 + roomSize.depth * 0.56 + 1.2) / aspect);
     camera.left = -span * aspect / 2; camera.right = span * aspect / 2; camera.top = span / 2; camera.bottom = -span / 2;
     camera.updateProjectionMatrix(); fitZoom(); startCamera();
   }
@@ -117,7 +117,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HT
     const hit = raycaster.intersectObjects(machines, true)[0]; if (!hit) return;
     let object: THREE.Object3D | null = hit.object;
     while (object && !object.userData.machineId) object = object.parent;
-    if (object) onSelect(object.userData.machineId as MachineKind);
+    if (object) onSelect(object.userData.machineId as string);
   }
   function lost(event: Event) { event.preventDefault(); renderer.setAnimationLoop(null); onUnavailable(); }
   function visibility() { if (document.hidden) renderer.setAnimationLoop(null); else wake(); }

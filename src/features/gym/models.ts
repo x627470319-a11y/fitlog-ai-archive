@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { MACHINES, ROOM, type GymMachine } from "./demo";
+import { type GymMachine, type GymRoom } from "./demo";
 import { makeSelectionHalo } from "./halo";
 import { makeCoach } from "./coach";
 
-export function makeGymModels() {
+export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
   const steel = new THREE.MeshStandardMaterial({ color: "#74817c", metalness: 0.65, roughness: 0.35 });
   const dark = new THREE.MeshStandardMaterial({ color: "#28332e", roughness: 0.8 });
   const pad = new THREE.MeshStandardMaterial({ color: "#178b61", roughness: 0.8 });
@@ -60,7 +60,7 @@ export function makeGymModels() {
   function machineModel(machine: GymMachine) {
     const group = new THREE.Group();
     group.name = machine.name; group.userData.machineId = machine.id;
-    switch (machine.id) {
+    switch (machine.kind) {
       case "dumbbells":
         for (const x of [-1, 1]) box(group, [0.15, 1.2, 0.7], [x, 0.65, 0], steel);
         for (const y of [0.62, 1.08]) {
@@ -106,6 +106,15 @@ export function makeGymModels() {
         box(group, [2.2, 0.14, 0.18], [0, 2.85, -0.5]);
         tube(group, [-0.5, 2.8, -0.5], [0.5, 2.8, -0.5], 0.05, dark);
         break;
+      case "generic":
+        box(group, [1.25, 0.12, 1.5], [0, 0.1, 0], dark);
+        box(group, [0.16, 1.5, 0.16], [-0.48, 0.8, -0.45]);
+        box(group, [0.16, 1.5, 0.16], [0.48, 0.8, -0.45]);
+        box(group, [1.12, 0.12, 0.16], [0, 1.48, -0.45]);
+        box(group, [0.58, 0.16, 0.65], [0, 0.65, 0.3], pad);
+        tube(group, [0, 0.12, 0.3], [0, 0.6, 0.3], 0.08);
+        box(group, [0.56, 0.6, 0.13], [0, 1, -0.22], pad);
+        break;
       case "treadmill":
         box(group, [1.22, 0.2, 2.2], [0, 0.22, 0], steel);
         box(group, [0.99, 0.04, 1.94], [0, 0.34, 0], dark);
@@ -128,7 +137,7 @@ export function makeGymModels() {
   }
 
   box(room, [ROOM.width + 0.25, 0.18, ROOM.depth + 0.25], [0, -0.085, 0], floor);
-  const grid = new THREE.GridHelper(ROOM.width, 12, "#7c8780", "#65736b");
+  const grid = new THREE.GridHelper(ROOM.width, Math.round(ROOM.width), "#7c8780", "#65736b");
   grid.scale.z = ROOM.depth / ROOM.width; grid.position.y = 0.025; room.add(grid);
   box(room, [ROOM.width + 0.25, 2.65, 0.12], [0, 1.23, -ROOM.depth / 2], white);
   box(room, [0.12, 1.05, ROOM.depth], [-ROOM.width / 2, 0.48, 0], white);
@@ -137,7 +146,7 @@ export function makeGymModels() {
     box(room, [1.4, 1.65, 0.04], [x, 1.55, -ROOM.depth / 2 + 0.08], new THREE.MeshStandardMaterial({ color: "#b5d7c9", roughness: 0.6 }));
     box(room, [0.07, 1.65, 0.07], [x, 1.55, -ROOM.depth / 2 + 0.12], white);
   }
-  const machines = MACHINES.map(machineModel); room.add(...machines);
+  const machines = layout.map(machineModel); room.add(...machines);
   const selection = makeSelectionHalo(); room.add(selection);
 
   const actor = makeCoach(); room.add(actor.model);

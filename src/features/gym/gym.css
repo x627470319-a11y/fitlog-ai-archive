@@ -127,3 +127,50 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .gym-page .gym-view-layer, .gym-page .gym-detail { animation: none !important; } }
+
+/* Library-backed equipment editing and the larger, evenly spaced room. */
+.gym-room-title small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.gym-manage { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.gym-manage p { flex: 1; min-width: 200px; margin: 0; color: #607269; font-size: 11px; line-height: 1.6; }
+.gym-page .gym-add-button, .gym-empty-room button { display: inline-flex; gap: 7px; align-items: center; background: #0d8256; color: white; border: 0; border-radius: 8px; padding: 11px 15px; min-height: 44px; }
+.gym-page button:disabled { opacity: .5; cursor: default; }
+.gym-edit-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #2f694e; margin-bottom: 12px; }
+.gym-edit-status:empty { display: none; }
+.gym-edit-status button { display: flex; align-items: center; gap: 6px; border: 1px solid #b3cbbd; background: #fff; border-radius: 6px; min-height: 36px; padding: 6px 10px; }
+.gym-library { background: #fff; border: 1px solid #d5e4d9; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.gym-library-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.gym-library-heading h2 { margin: 0; font-size: 20px; }
+.gym-library-heading p { margin: 8px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.gym-library-heading button { display: grid; place-items: center; border: 0; background: #edf4ee; border-radius: 6px; min-width: 36px; min-height: 36px; }
+.gym-library-search { display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid #c8d8cd; border-radius: 8px; color: #71857a; }
+.gym-library-search input { width: 100%; min-width: 0; min-height: 44px; border: 0; color: var(--text); background: transparent; font-size: 14px; }
+.gym-library-count { margin: 12px 0; color: var(--muted); font-size: 12px; }
+.gym-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px; max-height: 310px; overflow: auto; padding: 3px; overscroll-behavior: contain; }
+.gym-library-grid button { display: flex; align-items: center; gap: 11px; background: #f8fbf8; border: 1px solid #dce8de; border-radius: 8px; padding: 12px; text-align: left; min-width: 0; }
+.gym-library-grid button:enabled:hover { border-color: #1c995f; background: #eef8f1; }
+.gym-library-grid button > span { flex: 1; min-width: 0; }
+.gym-library-grid strong { display: block; font-size: 14px; }
+.gym-library-grid small { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.gym-remove-button { display: flex; gap: 7px; justify-content: center; align-items: center; width: 100%; padding: 9px; min-height: 40px; background: #fff; border: 1px solid #dfd9d3; border-radius: 7px; color: #786150 !important; font-size: 12px !important; }
+.gym-actions { max-height: 295px; overflow: auto; padding: 3px; }
+.gym-actions legend { padding-top: 5px; }
+.gym-map { overflow: auto; overscroll-behavior: contain; }
+.gym-map-machine { width: 68px; height: 78px; font-size: 10px !important; }
+.gym-map-machine .gym-machine-symbol { width: 35px; height: 32px; }
+.gym-map-zone { top: 3%; }
+.gym-map-entry { bottom: 0; }
+.gym-picker { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); max-height: 220px; overflow: auto; }
+.gym-picker button { min-height: 65px; white-space: normal; }
+.gym-picker button > span small { display: block; font-size: 9px; color: #729080; font-weight: 400; margin-bottom: 2px; }
+.gym-empty { color: #697e71; text-align: center; padding: 30px 16px; font-size: 14px; }
+.gym-empty-room { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gym-empty-room h2 { color: #2a543c; font-size: 22px; margin-bottom: 0; }
+.gym-columns:has(.gym-empty-room) { grid-template-columns: 1fr; }
+.gym-notice button { margin-left: 12px; background: white; border: 1px solid #ceb77d; border-radius: 5px; padding: 7px 12px; }
+@media (max-width: 740px) {
+  .gym-library { padding: 15px; }
+  .gym-library-grid { grid-template-columns: 1fr; max-height: 280px; }
+  .gym-picker button { flex-direction: column; gap: 3px; }
+  .gym-scene-label:not(.is-selected) { padding: 5px; min-width: 29px; }
+  .gym-scene-label:not(.is-selected) span { display: none; }
+}
