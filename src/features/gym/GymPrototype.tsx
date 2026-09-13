@@ -9,10 +9,13 @@ import { MACHINES, type DemoSet, type GymMachine, type MachineKind } from "./dem
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
 import { MachineSymbol } from "./MachineSymbol";
+import type { CoachMove } from "./coach";
 import "./gym.css";
 
 export function GymPrototype() {
   const [view, setView] = useState<"2d" | "3d">("3d");
+  const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
+  const [coachMove, setCoachMove] = useState<CoachMove>("flex");
   const [selectedId, setSelectedId] = useState<MachineKind>("lat");
   const [focusId, setFocusId] = useState<MachineKind | null>(null);
   const [motion, setMotion] = useState(true);
@@ -25,22 +28,33 @@ export function GymPrototype() {
     const sync = () => setReducedMotion(query.matches);
     sync(); query.addEventListener("change", sync); return () => query.removeEventListener("change", sync);
   }, []);
+  const animate = motion && !reducedMotion;
+  useEffect(() => {
+    if (!exitingView) return;
+    const timer = window.setTimeout(() => setExitingView(null), 500);
+    return () => window.clearTimeout(timer);
+  }, [exitingView, view]);
+  function switchView(next: "2d" | "3d") {
+    if (next === view) return;
+    setExitingView(animate ? view : null); setView(next);
+    if (next === "3d") setUnavailable(false);
+  }
   const selectMachine = useCallback((id: MachineKind) => { setSelectedId(id); setFocusId(id); }, []);
-  const fallBack = useCallback(() => { setUnavailable(true); setView("2d"); }, []);
+  const fallBack = useCallback(() => { setUnavailable(true); setExitingView(null); setView("2d"); }, []);
   const addRecord = useCallback((record: Omit<DemoSet, "id">) => {
     setRecords(current => [...current, { ...record, id: (current.at(-1)?.id ?? 0) + 1 }]);
   }, []);
   const selected = MACHINES.find(machine => machine.id === selectedId)!;
-  const sceneState = useMemo(() => ({ selectedId, focusId, motion: motion && !reducedMotion, showCoach }), [selectedId, focusId, motion, reducedMotion, showCoach]);
-  return <div className="page-stack gym-page">
+  const sceneState = useMemo(() => ({ selectedId, focusId, motion: animate, showCoach, coachMove }), [selectedId, focusId, animate, showCoach, coachMove]);
+  return <div className="page-stack gym-page" data-motion={animate}>
     <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
     <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />体验样机 · 演示数据，不写入训练记录</p></div>
     <section className="gym-workspace" aria-label="训练馆体验样机">
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />训练工作室</strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
-          <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}><Map size={17} />2D 地图</button>
-          <button type="button" aria-pressed={view === "3d"} onClick={() => { setUnavailable(false); setView("3d"); }}><Box size={17} />3D 场馆</button>
+          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={17} />2D 地图</button>
+          <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={17} />3D 场馆</button>
         </div>
         <button type="button" className="gym-overview" onClick={() => setFocusId(null)}><Home size={17} />回到全馆</button>
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
@@ -50,7 +64,11 @@ export function GymPrototype() {
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
       <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
-          {view === "3d" ? <GymScene state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap selectedId={selectedId} onSelect={selectMachine} showCoach={showCoach} />}
+          <div className="gym-viewport">
+            {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
+              {layer === "3d" ? <GymScene state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap selectedId={selectedId} onSelect={selectMachine} showCoach={showCoach} />}
+            </div> : null)}
+          </div>
           <div className="gym-picker" role="group" aria-label="选择器械">
             {MACHINES.map(machine => <button type="button" key={machine.id} aria-pressed={selectedId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
               <MachineSymbol kind={machine.id} /><span>{machine.name}</span>
@@ -58,7 +76,7 @@ export function GymPrototype() {
           </div>
           <p className="gym-map-caption">同一份布局，两个视角。点地图或下方器械都可以开始。</p>
         </section>
-        <MachinePanel key={selected.id} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} />
+        <MachinePanel key={selected.id} machine={selected} showCoach={showCoach} coachMove={coachMove} onCoachMove={setCoachMove} records={records} onAdd={addRecord} />
       </div>
     </section>
     <section className="gym-session" aria-label="本页演示记录">
@@ -69,7 +87,7 @@ export function GymPrototype() {
   </div>;
 }
 
-function MachinePanel({ machine, showCoach, records, onAdd }: { machine: GymMachine; showCoach: boolean; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
+function MachinePanel({ machine, showCoach, coachMove, onCoachMove, records, onAdd }: { machine: GymMachine; showCoach: boolean; coachMove: CoachMove; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
   const [actionId, setActionId] = useState(machine.actions[0].id);
   const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5");
   const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
@@ -88,7 +106,7 @@ function MachinePanel({ machine, showCoach, records, onAdd }: { machine: GymMach
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><UserRound size={32} strokeWidth={1.5} /></div><p><strong>引导教练</strong>选择动作，查看教学或试记一组。</p></div> : null}
+    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><UserRound size={32} strokeWidth={1.5} /></div><div className="gym-coach-content"><p><strong>积木教练</strong>选择动作，看教练动起来。</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="flex">展示肌肉</option><option value="curl">哑铃弯举</option><option value="squat">徒手深蹲</option><option value="press">哑铃推举</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
     <fieldset className="gym-actions"><legend>常用动作</legend>{machine.actions.map(item => <label key={item.id} className={actionId === item.id ? "is-selected" : ""}>
       <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={actionId === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} /><span>{item.name}</span>
     </label>)}</fieldset>

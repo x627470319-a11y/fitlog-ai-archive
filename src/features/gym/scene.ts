@@ -1,13 +1,14 @@
 import * as THREE from "three";
-import { MACHINES, type MachineKind } from "./demo";
+import { MACHINES, coachPosition, type MachineKind } from "./demo";
 import { makeGymModels } from "./models";
+import type { CoachMove } from "./coach";
 
-export type SceneState = { selectedId: MachineKind | null; focusId: MachineKind | null; motion: boolean; showCoach: boolean };
+export type SceneState = { selectedId: MachineKind | null; focusId: MachineKind | null; motion: boolean; showCoach: boolean; coachMove: CoachMove };
 
 export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HTMLButtonElement>, onSelect: (id: MachineKind) => void, onUnavailable: () => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   const scene = new THREE.Scene();
-  const { room, machines, selection, coach } = makeGymModels();
+  const { room, machines, selection, coach, animateCoach } = makeGymModels();
   scene.add(room);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -20,56 +21,94 @@ export function createGymScene(host: HTMLDivElement, labels: Map<MachineKind, HT
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
   sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12; sun.shadow.normalBias = 0.04; scene.add(sun);
   const camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 100);
-  const fullPosition = new THREE.Vector3(15, 17, 21), fullTarget = new THREE.Vector3(0, 0.65, 0);
+  const fullPosition = new THREE.Vector3(12, 13, 18), fullTarget = new THREE.Vector3(0, 0.65, 0);
   camera.position.copy(fullPosition);
   const currentTarget = fullTarget.clone(), targetPosition = fullPosition.clone(), targetLook = fullTarget.clone();
-  let targetZoom = 1, state: SceneState = { selectedId: null, focusId: null, motion: false, showCoach: true };
-  let disposed = false, lastFrame = 0;
+  const fromPosition = camera.position.clone(), fromLook = currentTarget.clone();
+  let fromZoom = 1, targetZoom = 1, cameraStart: number | null = null, cameraPending = false;
+  let state: SceneState = { selectedId: null, focusId: null, motion: false, showCoach: true, coachMove: "flex" };
+  let disposed = false, lastFrame = 0, labelsDirty = true, animationTime = 0, appearance = 1;
+  let viewport = { width: 1, height: 1 }, span = 10;
   const projection = new THREE.Vector3();
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 
   function render(time: number) {
     if (disposed) return;
+    // A slow halo and minifigure poses do not require a 60fps render loop.
+    if (lastFrame && time - lastFrame < 1000 / 30) return;
     const dt = lastFrame ? Math.min((time - lastFrame) / 1000, 0.05) : 1 / 60;
     lastFrame = time;
-    const amount = state.motion ? 1 - Math.exp(-dt * 10) : 1;
-    camera.position.lerp(targetPosition, amount); currentTarget.lerp(targetLook, amount);
-    camera.zoom += (targetZoom - camera.zoom) * amount; camera.updateProjectionMatrix(); camera.lookAt(currentTarget);
+    if (cameraStart === null) cameraStart = time;
+    const progress = state.motion && cameraPending ? Math.min((time - cameraStart) / 820, 1) : 1;
+    const eased = progress * progress * (3 - 2 * progress);
+    camera.position.lerpVectors(fromPosition, targetPosition, eased); currentTarget.lerpVectors(fromLook, targetLook, eased);
+    camera.zoom = fromZoom + (targetZoom - fromZoom) * eased;
+    camera.updateProjectionMatrix(); camera.lookAt(currentTarget);
+    if (state.motion) animationTime += dt;
+    selection.material.uniforms.time.value = animationTime;
+    selection.material.uniforms.animated.value = state.motion ? 1 : 0;
+    if (coach.visible) {
+      animateCoach(animationTime, state.motion, state.coachMove);
+      appearance = state.motion ? Math.min(appearance + dt / 0.5, 1) : 1;
+      coach.scale.setScalar(0.9 + 0.1 * (1 - Math.pow(1 - appearance, 3)));
+    }
     renderer.render(scene, camera);
-    const { width, height } = host.getBoundingClientRect();
-    MACHINES.forEach(machine => {
+    const { width, height } = viewport;
+    if (cameraPending || labelsDirty) MACHINES.forEach(machine => {
       const label = labels.get(machine.id); if (!label) return;
-      const tall = ["squat", "smith", "lat", "cable"].includes(machine.id);
-      projection.set(machine.x, tall ? 3.3 : 1.75, machine.z).project(camera);
+      projection.set(machine.x, state.focusId ? Math.max(machine.size.height + 0.36, 2.45) : machine.size.height + 0.36, machine.z).project(camera);
       const x = (projection.x + 1) * width / 2, y = (1 - projection.y) * height / 2;
       label.style.left = `${Math.max(60, Math.min(width - 60, x))}px`;
       label.style.top = `${Math.max(22, Math.min(height - 20, y))}px`;
       label.hidden = Boolean(state.focusId && state.focusId !== machine.id) || projection.z > 1;
     });
+    labelsDirty = false;
+    cameraPending = progress < 1;
     host.dataset.focus = state.focusId || "all";
-    if (camera.position.distanceTo(targetPosition) < 0.002 && currentTarget.distanceTo(targetLook) < 0.002 && Math.abs(camera.zoom - targetZoom) < 0.002) {
-      renderer.setAnimationLoop(null); lastFrame = 0; host.dataset.moving = "false";
-    }
+    host.dataset.moving = String(cameraPending);
+    host.dataset.halo = state.motion ? "pulsing" : "static";
+    host.dataset.coachMove = state.coachMove;
+    if (!cameraPending && !(state.motion && selection.visible)) { renderer.setAnimationLoop(null); lastFrame = 0; }
   }
-  function wake() { if (!disposed && !document.hidden) { host.dataset.moving = "true"; renderer.setAnimationLoop(render); } }
+  function wake() { if (!disposed && !document.hidden) renderer.setAnimationLoop(render); }
+  function startCamera() {
+    fromPosition.copy(camera.position); fromLook.copy(currentTarget); fromZoom = camera.zoom;
+    cameraPending = camera.position.distanceTo(targetPosition) > 0.002 || currentTarget.distanceTo(targetLook) > 0.002 || Math.abs(camera.zoom - targetZoom) > 0.002;
+    cameraStart = null; labelsDirty = true; wake();
+  }
+  function fitZoom() {
+    const focused = MACHINES.find(machine => machine.id === state.focusId);
+    const aspect = viewport.width / viewport.height;
+    targetZoom = focused ? span / Math.max(4.4, (focused.size.width + 1.8) / aspect) : 1;
+  }
   function resize() {
     const { width, height } = host.getBoundingClientRect(); if (!width || !height) return;
+    viewport = { width, height };
     renderer.setSize(width, height);
-    const aspect = width / height, span = Math.max(12.5, 19 / aspect);
+    const aspect = width / height; span = Math.max(10, 16.7 / aspect);
     camera.left = -span * aspect / 2; camera.right = span * aspect / 2; camera.top = span / 2; camera.bottom = -span / 2;
-    camera.updateProjectionMatrix(); wake();
+    camera.updateProjectionMatrix(); fitZoom(); startCamera();
   }
   function update(next: SceneState) {
+    const changedSelection = state.selectedId !== next.selectedId;
+    const changedCamera = state.focusId !== next.focusId || state.motion !== next.motion;
     state = next;
     const selected = MACHINES.find(m => m.id === state.selectedId);
     selection.visible = Boolean(selected); coach.visible = Boolean(selected && state.showCoach);
-    if (selected) { selection.position.set(selected.x, 0.12, selected.z); coach.position.set(selected.x + 1.2, 0.08, selected.z + 0.8); }
+    if (selected) {
+      selection.position.set(selected.x, 0.055, selected.z);
+      selection.scale.setScalar(Math.hypot(selected.size.width, selected.size.depth) / 2 + 0.6);
+      coach.position.set(...coachPosition(selected));
+    }
+    if (changedSelection) appearance = 0;
     const focused = MACHINES.find(m => m.id === state.focusId);
     if (focused) {
-      targetLook.set(focused.x, 1.1, focused.z);
-      targetPosition.copy(targetLook).add(new THREE.Vector3(9, 10, 13)); targetZoom = 1.9;
+      const [cx, , cz] = coachPosition(focused);
+      targetLook.set(focused.x * 0.7 + cx * 0.3, 1, focused.z * 0.7 + cz * 0.3);
+      targetPosition.copy(targetLook).add(new THREE.Vector3(6, 6.5, 10));
     } else { targetPosition.copy(fullPosition); targetLook.copy(fullTarget); targetZoom = 1; }
-    wake();
+    fitZoom(); labelsDirty = true;
+    if (changedCamera) startCamera(); else wake();
   }
   function pick(event: PointerEvent) {
     const bounds = renderer.domElement.getBoundingClientRect();

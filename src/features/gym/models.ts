@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { MACHINES, ROOM, type GymMachine } from "./demo";
+import { makeSelectionHalo } from "./halo";
+import { makeCoach } from "./coach";
 
 export function makeGymModels() {
   const steel = new THREE.MeshStandardMaterial({ color: "#74817c", metalness: 0.65, roughness: 0.35 });
@@ -7,7 +9,6 @@ export function makeGymModels() {
   const pad = new THREE.MeshStandardMaterial({ color: "#178b61", roughness: 0.8 });
   const orange = new THREE.MeshStandardMaterial({ color: "#eb9955", roughness: 0.6 });
   const white = new THREE.MeshStandardMaterial({ color: "#e9eee9", roughness: 0.9 });
-  const skin = new THREE.MeshStandardMaterial({ color: "#dca77e", roughness: 0.8 });
   const floor = new THREE.MeshStandardMaterial({ color: "#39433e", roughness: 1 });
   const room = new THREE.Group();
 
@@ -27,10 +28,10 @@ export function makeGymModels() {
     mesh.rotation.z = Math.PI / 2; mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh);
     tube(parent, [x - 0.1, y, z], [x + 0.1, y, z], 0.065, steel);
   }
-  function stack(parent: THREE.Object3D, x: number, z: number) {
+  function stack(parent: THREE.Object3D, x: number, z: number, height = 2.65) {
     for (let y = 0.22; y < 1.3; y += 0.095) box(parent, [0.56, 0.07, 0.38], [x, y, z], dark);
-    tube(parent, [x - 0.22, 0.1, z], [x - 0.22, 2.65, z], 0.025);
-    tube(parent, [x + 0.22, 0.1, z], [x + 0.22, 2.65, z], 0.025);
+    tube(parent, [x - 0.22, 0.1, z], [x - 0.22, height, z], 0.025);
+    tube(parent, [x + 0.22, 0.1, z], [x + 0.22, height, z], 0.025);
   }
   function bench(parent: THREE.Object3D, z = 0.3) {
     box(parent, [0.58, 0.17, 1.4], [0, 0.68, z], pad);
@@ -59,9 +60,6 @@ export function makeGymModels() {
   function machineModel(machine: GymMachine) {
     const group = new THREE.Group();
     group.name = machine.name; group.userData.machineId = machine.id;
-    group.position.set(machine.x, 0.07, machine.z); group.rotation.y = machine.rotation;
-    const base = box(group, [2.3, 0.07, 2.4], [0, 0.01, 0], floor);
-    base.castShadow = false;
     switch (machine.id) {
       case "dumbbells":
         for (const x of [-1, 1]) box(group, [0.15, 1.2, 0.7], [x, 0.65, 0], steel);
@@ -92,7 +90,7 @@ export function makeGymModels() {
         box(group, [0.14, 1.9, 0.15], [-0.4, 1, -0.8]);
         box(group, [0.14, 1.9, 0.15], [0.4, 1, -0.8]);
         box(group, [0.9, 0.13, 0.14], [0, 1.92, -0.8]);
-        stack(group, 0, -0.8); bench(group, 0.65);
+        stack(group, 0, -0.8, 1.85); bench(group, 0.65);
         tube(group, [0, 1, -0.8], [0, 1, 0.1], 0.018, dark);
         tube(group, [-0.24, 1, 0.1], [0.24, 1, 0.1], 0.04);
         for (const x of [-0.42, 0.42]) box(group, [0.26, 0.15, 0.42], [x, 0.4, -0.05], dark);
@@ -120,34 +118,28 @@ export function makeGymModels() {
         box(group, [0.54, 0.27, 0.015], [0, 1.62, -0.9], pad).rotation.x = -0.25;
         break;
     }
+    const bounds = new THREE.Box3().setFromObject(group), size = bounds.getSize(new THREE.Vector3());
+    group.scale.set(machine.size.width / size.x, machine.size.height / size.y, machine.size.depth / size.z);
+    // Centre each footprint so the model, 2D data, coach and halo agree.
+    const centre = bounds.getCenter(new THREE.Vector3());
+    for (const child of group.children) child.position.sub(new THREE.Vector3(centre.x, bounds.min.y, centre.z));
+    group.position.set(machine.x, 0.045, machine.z); group.rotation.y = machine.rotation;
     return group;
   }
 
-  box(room, [ROOM.width + 0.4, 0.35, ROOM.depth + 0.4], [0, -0.16, 0], floor);
-  const grid = new THREE.GridHelper(14, 14, "#7c8780", "#65736b");
+  box(room, [ROOM.width + 0.25, 0.18, ROOM.depth + 0.25], [0, -0.085, 0], floor);
+  const grid = new THREE.GridHelper(ROOM.width, 12, "#7c8780", "#65736b");
   grid.scale.z = ROOM.depth / ROOM.width; grid.position.y = 0.025; room.add(grid);
-  box(room, [ROOM.width + 0.4, 2.7, 0.18], [0, 1.2, -ROOM.depth / 2], white);
-  box(room, [0.18, 1.3, ROOM.depth], [-ROOM.width / 2, 0.5, 0], white);
+  box(room, [ROOM.width + 0.25, 2.65, 0.12], [0, 1.23, -ROOM.depth / 2], white);
+  box(room, [0.12, 1.05, ROOM.depth], [-ROOM.width / 2, 0.48, 0], white);
   // Recessed window panels and mullions give scale without external textures.
-  for (const x of [1.8, 3.5, 5.2]) {
-    box(room, [1.48, 1.65, 0.04], [x, 1.55, -4.89], new THREE.MeshStandardMaterial({ color: "#b5d7c9", roughness: 0.6 }));
-    box(room, [0.07, 1.65, 0.07], [x, 1.55, -4.84], white);
+  for (const x of [1.5, 3.1, 4.7]) {
+    box(room, [1.4, 1.65, 0.04], [x, 1.55, -ROOM.depth / 2 + 0.08], new THREE.MeshStandardMaterial({ color: "#b5d7c9", roughness: 0.6 }));
+    box(room, [0.07, 1.65, 0.07], [x, 1.55, -ROOM.depth / 2 + 0.12], white);
   }
   const machines = MACHINES.map(machineModel); room.add(...machines);
-  const selection = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.41, 64), new THREE.MeshBasicMaterial({ color: "#3be5a2", side: THREE.DoubleSide }));
-  selection.rotation.x = -Math.PI / 2; selection.position.y = 0.12; room.add(selection);
+  const selection = makeSelectionHalo(); room.add(selection);
 
-  const coach = new THREE.Group(); coach.name = "引导教练";
-  for (const x of [-0.12, 0.12]) {
-    tube(coach, [x, 0.12, 0], [x, 0.68, 0], 0.1, dark);
-    box(coach, [0.19, 0.12, 0.32], [x, 0.08, 0.06], white);
-  }
-  box(coach, [0.49, 0.48, 0.28], [0, 0.88, 0], pad);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), skin); head.position.y = 1.32; head.castShadow = true; coach.add(head);
-  box(coach, [0.33, 0.13, 0.31], [0, 1.45, -0.025], dark);
-  tube(coach, [-0.29, 1.02, 0], [-0.35, 0.65, 0.16], 0.07, skin);
-  tube(coach, [0.29, 1.02, 0], [0.48, 0.92, 0.2], 0.07, skin);
-  tube(coach, [0.48, 0.92, 0.2], [0.66, 1.14, 0.28], 0.065, skin);
-  room.add(coach);
-  return { room, machines, selection, coach };
+  const actor = makeCoach(); room.add(actor.model);
+  return { room, machines, selection, coach: actor.model, animateCoach: actor.animate };
 }

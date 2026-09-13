@@ -1,7 +1,7 @@
 .app-main:has(.gym-page) { width: min(100%, 1400px); }
 .gym-page { gap: 16px; }
 .gym-page button { font-size: 14px; font-weight: 600; color: var(--text); }
-.gym-page button:focus-visible, .gym-page input:focus-visible { outline: 3px solid #0f8f5a; outline-offset: 3px; }
+.gym-page button:focus-visible, .gym-page select:focus-visible, .gym-page input:focus-visible { outline: 3px solid #0f8f5a; outline-offset: 3px; }
 .gym-intro { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border-radius: 8px; }
 .gym-intro p { display: flex; align-items: center; gap: 6px; margin: 0; padding: 12px; color: var(--muted); font-size: 12px; }
 .gym-workspace { min-width: 0; }
@@ -15,7 +15,17 @@
 .gym-toggle input { width: 18px; height: 18px; accent-color: #0f9862; margin: 0; }
 .gym-columns { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(285px, 1fr); align-items: start; gap: 14px; }
 .gym-stage { min-width: 0; border-radius: 12px; background: #dcebdd; overflow: hidden; }
-.gym-scene, .gym-map { position: relative; width: 100%; height: clamp(390px, 39vw, 540px); }
+.gym-viewport { position: relative; height: clamp(380px, 35vw, 500px); overflow: hidden; isolation: isolate; }
+.gym-view-layer { position: absolute; inset: 0; }
+.gym-view-layer.is-active { z-index: 1; }
+.gym-view-layer.is-exiting { pointer-events: none; }
+.gym-page[data-motion="true"] .gym-view-layer.is-active { animation: gym-view-in 500ms cubic-bezier(.2,.7,.2,1) both; }
+.gym-page[data-motion="true"] .gym-view-layer.is-exiting { animation: gym-view-out 500ms ease both; }
+.gym-page[data-motion="true"] .gym-detail { animation: gym-panel-in 360ms ease both; }
+@keyframes gym-view-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes gym-view-out { from { opacity: 1; } to { opacity: 0; transform: scale(1.015); } }
+@keyframes gym-panel-in { from { opacity: .35; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+.gym-scene, .gym-map { position: relative; width: 100%; height: 100%; }
 .gym-scene { isolation: isolate; background: radial-gradient(ellipse at center, #eef5e9, #cfe2d2); }
 .gym-scene canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: pan-y; }
 .gym-scene-loading { position: absolute; inset: 0; display: grid; place-content: center; color: #536c5e; font-size: 14px; }
@@ -34,6 +44,10 @@
 .gym-detail-heading > span { font-size: 12px; color: var(--muted); }
 .gym-coach { display: flex; align-items: center; gap: 12px; padding: 13px 12px; margin: 22px 0; background: #123f2e; border-radius: 9px; color: white; }
 .gym-coach-avatar { display: grid; place-content: center; width: 45px; height: 48px; flex-shrink: 0; background: #238a61; border-radius: 50% 50% 12px 12px; }
+.gym-coach-content { min-width: 0; flex: 1; }
+.gym-coach-content label { display: grid; gap: 5px; margin-top: 8px; font-size: 11px; }
+.gym-coach-content select { width: 100%; min-height: 36px; border: 1px solid #51816a; border-radius: 6px; background: #20573f; color: white; padding: 5px 8px; font: inherit; font-size: 13px; }
+.gym-coach-content small { display: block; color: #b7d0c1; font-size: 10px; margin-top: 7px; }
 .gym-coach p { font-size: 12px; margin: 0; line-height: 1.7; }
 .gym-coach strong { display: block; color: #aff0c9; font-size: 12px; }
 .gym-actions { display: grid; border: 0; padding: 0; margin: 22px 0; min-width: 0; gap: 9px; }
@@ -95,11 +109,11 @@
   .gym-overview { margin-left: 0; margin-right: auto; min-height: 36px; font-size: 12px !important; }
   .gym-toggle { font-size: 12px; }
   .gym-columns { grid-template-columns: minmax(0, 1fr); }
-  .gym-scene, .gym-map { height: 370px; }
+  .gym-viewport { height: 330px; }
   .gym-detail { padding: 21px; }
   .gym-detail h2 { font-size: 24px; }
   .gym-map { padding: 25px 12px; }
-  .gym-map-machine { width: 55px; height: 64px; font-size: 9px !important; }
+  .gym-map-machine { width: 44px; height: 64px; font-size: 9px !important; }
   .gym-map-machine .gym-machine-symbol { width: 33px; height: 33px; }
   .gym-scene-label { font-size: 10px !important; min-height: 30px; padding: 6px; }
   .gym-picker button { justify-content: center; min-height: 45px; }
@@ -108,6 +122,8 @@
 }
 @media (max-width: 370px) {
   .gym-picker button { flex-direction: column; gap: 2px; }
-  .gym-map-machine { width: 48px; font-size: 8px !important; }
+  .gym-map-machine { width: 38px; font-size: 8px !important; }
   .gym-view-switch button { padding: 7px; }
 }
+
+@media (prefers-reduced-motion: reduce) { .gym-page .gym-view-layer, .gym-page .gym-detail { animation: none !important; } }
