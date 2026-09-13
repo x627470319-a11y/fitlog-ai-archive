@@ -1,0 +1,14 @@
+services:
+  fitlog-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fitlog-ai
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      - "${FITLOG_BIND_IP:-127.0.0.1}:3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads

@@ -1,0 +1,1404 @@
+"use client";
+
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import Link from "next/link";
+import { BookOpen, Camera, Copy, FileText, Plus, Save, Search, Sparkles, Star, Trash2, UploadCloud, X } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import { ErrorBlock } from "@/components/StatusViews";
+import { apiPath, assetPath } from "@/lib/shared/basePath";
+import { todayLocalDate } from "@/lib/shared/date";
+import { classifyFoodHealth, type FoodHealthInfo } from "@/lib/shared/foodHealth";
+import { buildFoodFallbackImageUrl } from "@/lib/shared/foodImage";
+import { getFoodSourceInfo } from "@/lib/shared/foodSource";
+import { round1 } from "@/lib/shared/number";
+import type {
+  Confidence,
+  DashboardData,
+  FavoriteFood,
+  FoodDataQualityLevel,
+  FoodLibraryItem,
+  FoodLog,
+  MealAnalysisItem,
+  MealAnalysisResult,
+  MealType,
+  QuotaSummary
+} from "@/lib/shared/types";
+import { foodLibraryCategories, mealTypes } from "@/lib/shared/types";
+
+type AnalyzeResponse = {
+  imagePath: string;
+  analysis: MealAnalysisResult;
+  quota?: QuotaSummary;
+  ai_status?: "success" | "fallback";
+  ai?: AiRunInfo;
+};
+
+type TextAnalyzeResponse = {
+  analysis: MealAnalysisResult;
+  quota?: QuotaSummary;
+  ai_status?: "success" | "fallback";
+  ai?: AiRunInfo;
+  error?: string;
+};
+
+type AiRunInfo = {
+  status: "success" | "fallback";
+  mode: string;
+  model: string;
+  used_fallback: boolean;
+  error_message?: string;
+};
+
+const emptyItem: MealAnalysisItem = {
+  name: "",
+  estimated_weight_g: 0,
+  calories: 0,
+  protein: 0,
+  carbs: 0,
+  fat: 0
+};
+
+const pendingFoodsStorageKey = "fitlog_pending_foods";
+const pendingFoodsNoticeStorageKey = "fitlog_pending_foods_notice";
+const foodDraftStorageKey = "fitlog_food_draft";
+
+const foodQualityFilters: Array<{ value: FoodDataQualityLevel | "全部"; label: string }> = [
+  { value: "全部", label: "全部可靠性" },
+  { value: "high", label: "数据较稳" },
+  { value: "medium", label: "需校准份量" },
+  { value: "low", label: "优先校准" }
+];
+
+type FoodDraft = {
+  date: string;
+  mealType: MealType;
+  imagePath: string | null;
+  items: MealAnalysisItem[];
+  confidence: Confidence;
+  note: string;
+};
+
+type SaveFeedback = {
+  calorieBalance: number;
+  calorieDeficit: number;
+  calorieBalanceLow: number;
+  calorieBalanceHigh: number;
+  assessmentComplete: boolean;
+  loggedMainMeals: number;
+  proteinGap: number;
+  todayCalories: number;
+  targetCalories: number;
+  goal: string;
+  message: string;
+};
+
+export default function FoodPage() {
+  const draftHydratedRef = useRef(false);
+  const [date, setDate] = useState(todayLocalDate());
+  const [mealType, setMealType] = useState<MealType>("午餐");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [mealText, setMealText] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [imagePath, setImagePath] = useState<string | null>(null);
+  const [items, setItems] = useState<MealAnalysisItem[]>([]);
+  const [confidence, setConfidence] = useState<Confidence>("medium");
+  const [note, setNote] = useState("图片估算存在误差，建议根据实际重量手动修正。");
+  const [logs, setLogs] = useState<FoodLog[]>([]);
+  const [favoriteFoods, setFavoriteFoods] = useState<FavoriteFood[]>([]);
+  const [libraryFoods, setLibraryFoods] = useState<FoodLibraryItem[]>([]);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [libraryCategory, setLibraryCategory] = useState("全部");
+  const [libraryQuality, setLibraryQuality] = useState<FoodDataQualityLevel | "全部">("全部");
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryTotal, setLibraryTotal] = useState(0);
+  const [selectedLibraryFood, setSelectedLibraryFood] = useState<FoodLibraryItem | null>(null);
+  const [quota, setQuota] = useState<QuotaSummary | null>(null);
+  const [lastAiRun, setLastAiRun] = useState<AiRunInfo | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [savingFavoriteIndex, setSavingFavoriteIndex] = useState<number | null>(null);
+  const [deletingFavoriteId, setDeletingFavoriteId] = useState<number | null>(null);
+  const [deletingLogId, setDeletingLogId] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const totals = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) => ({
+          calories: sum.calories + Number(item.calories || 0),
+          protein: sum.protein + Number(item.protein || 0),
+          carbs: sum.carbs + Number(item.carbs || 0),
+          fat: sum.fat + Number(item.fat || 0)
+        }),
+        { calories: 0, protein: 0, carbs: 0, fat: 0 }
+      ),
+    [items]
+  );
+
+  useEffect(() => {
+    loadLogs();
+    loadQuota();
+    loadFavoriteFoods();
+    loadFoodLibrary();
+  }, []);
+
+  useEffect(() => {
+    const savedDraft = readFoodDraft();
+    const pendingFoods = readPendingFoods();
+    const mealFromUrl = new URLSearchParams(window.location.search).get("meal");
+    const pendingNotice = window.localStorage.getItem(pendingFoodsNoticeStorageKey) || "";
+    if (pendingFoods.length) window.localStorage.removeItem(pendingFoodsStorageKey);
+    if (pendingNotice) window.localStorage.removeItem(pendingFoodsNoticeStorageKey);
+
+    const restoredItems = savedDraft?.items ?? [];
+    const nextItems = [...restoredItems, ...pendingFoods];
+
+    if (savedDraft) {
+      setDate(savedDraft.date);
+      setMealType(savedDraft.mealType);
+      setImagePath(savedDraft.imagePath);
+      setConfidence(savedDraft.confidence);
+      setNote(savedDraft.note);
+    } else if (isMealType(mealFromUrl)) {
+      setMealType(mealFromUrl);
+    }
+
+    if (nextItems.length) {
+      setItems(nextItems);
+      setMessage(pendingNotice || buildDraftRestoreMessage(restoredItems.length, pendingFoods.length));
+      setError("");
+      setEditorOpen(true);
+    }
+
+    draftHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!draftHydratedRef.current) return;
+
+    if (!items.length) {
+      window.localStorage.removeItem(foodDraftStorageKey);
+      return;
+    }
+
+    writeFoodDraft({ date, mealType, imagePath, items, confidence, note });
+  }, [confidence, date, imagePath, items, mealType, note]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      loadFoodLibrary(libraryQuery, libraryCategory, libraryQuality);
+    }, 250);
+
+    return () => window.clearTimeout(id);
+  }, [libraryCategory, libraryQuality, libraryQuery]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl("");
+      return;
+    }
+
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  useEffect(() => {
+    if (!editorOpen && !selectedLibraryFood) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [editorOpen, selectedLibraryFood]);
+
+  useEffect(() => {
+    if (!items.length) setEditorOpen(false);
+  }, [items.length]);
+
+  async function loadLogs() {
+    const response = await fetch(apiPath("/food/logs"));
+    const data = await response.json();
+    setLogs(data.logs ?? []);
+  }
+
+  async function loadQuota() {
+    const response = await fetch(apiPath("/quota"));
+    const data = await response.json();
+    if (response.ok) setQuota(data.quota ?? null);
+  }
+
+  async function loadFavoriteFoods() {
+    const response = await fetch(apiPath("/foods/favorites"));
+    const data = await response.json();
+    if (response.ok) setFavoriteFoods(data.foods ?? []);
+  }
+
+  async function loadFoodLibrary(query = libraryQuery, category = libraryCategory, quality = libraryQuality) {
+    setLibraryLoading(true);
+    try {
+      const params = new URLSearchParams({
+        q: query,
+        category,
+        quality,
+        limit: "120"
+      });
+      const response = await fetch(apiPath(`/foods/library?${params.toString()}`));
+      const data = await response.json();
+      if (response.ok) {
+        const foods = data.foods ?? [];
+        setLibraryFoods(foods);
+        setLibraryTotal(Number.isFinite(data.total) ? data.total : foods.length);
+      }
+    } finally {
+      setLibraryLoading(false);
+    }
+  }
+
+  async function loadSaveFeedback(): Promise<SaveFeedback | null> {
+    try {
+      const response = await fetch(apiPath("/dashboard"));
+      if (!response.ok) return null;
+
+      const data = (await response.json()) as DashboardData;
+      const calorieBalance = Math.round(data.energy_balance.calorie_balance);
+      const calorieDeficit = Math.round(data.energy_balance.calorie_deficit);
+      const calorieBalanceLow = Math.round(data.energy_balance.calorie_balance_low);
+      const calorieBalanceHigh = Math.round(data.energy_balance.calorie_balance_high);
+      const assessmentComplete = data.energy_balance.assessment_status === "complete";
+      const loggedMainMeals = data.energy_balance.logged_main_meals;
+      const proteinGap = Math.max(0, Math.round(data.energy_balance.protein_gap));
+      const todayCalories = Math.round(data.today.calories);
+      const targetCalories = Math.round(data.settings.target_calories);
+      const goal = data.settings.goal;
+
+      return {
+        calorieBalance,
+        calorieDeficit,
+        calorieBalanceLow,
+        calorieBalanceHigh,
+        assessmentComplete,
+        loggedMainMeals,
+        proteinGap,
+        todayCalories,
+        targetCalories,
+        goal,
+        message: buildSaveFeedbackMessage({
+          calorieBalance,
+          calorieDeficit,
+          calorieBalanceLow,
+          calorieBalanceHigh,
+          assessmentComplete,
+          loggedMainMeals,
+          proteinGap,
+          goal,
+          remainingCalories: targetCalories - todayCalories
+        })
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setSelectedFile(file);
+    setImagePath(null);
+    setLastAiRun(null);
+    setSaveFeedback(null);
+    setMessage("");
+    setError("");
+  }
+
+  async function analyzeImage() {
+    if (!selectedFile) {
+      setError("请先选择一张饮食照片。");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setSaveFeedback(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+      const response = await fetch(apiPath("/food/analyze"), {
+        method: "POST",
+        body: formData
+      });
+      const data = (await response.json()) as AnalyzeResponse & { error?: string };
+      if (!response.ok) throw new Error(data.error || "图片分析失败");
+
+      setImagePath(data.imagePath);
+      setItems(data.analysis.items);
+      setConfidence(data.analysis.meal_summary.confidence);
+      setNote(data.analysis.note);
+      if (data.quota) setQuota(data.quota);
+      setLastAiRun(data.ai ?? null);
+      setEditorOpen(true);
+      setMessage(
+        data.ai_status === "fallback"
+          ? "AI 调用失败，已给出本地估算，本次不扣额度。"
+          : `真实 AI 已完成识别：${data.ai?.model || "当前视觉模型"}。请按实际重量手动修正后保存。`
+      );
+    } catch (analyzeError) {
+      setError(analyzeError instanceof Error ? analyzeError.message : "图片分析失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function analyzeTextMeal() {
+    if (mealText.trim().length < 2) {
+      setError("请输入要估算的饮食文字。");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setSaveFeedback(null);
+
+    try {
+      const response = await fetch(apiPath("/food/text-analyze"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: mealText })
+      });
+      const data = (await response.json()) as TextAnalyzeResponse;
+      if (!response.ok) throw new Error(data.error || "文字估算失败");
+
+      setItems((current) => [...current, ...data.analysis.items]);
+      setConfidence(data.analysis.meal_summary.confidence);
+      setNote(data.analysis.note);
+      if (data.quota) setQuota(data.quota);
+      setLastAiRun(data.ai ?? null);
+      setMealText("");
+      setEditorOpen(true);
+      setMessage(
+        data.ai_status === "fallback"
+          ? "文字 AI 调用失败，已给出本地估算，本次不扣拍照额度。"
+          : `文字 AI 已完成估算：${data.ai?.model || "当前文本模型"}。请按实际重量手动修正。`
+      );
+    } catch (analyzeError) {
+      setError(analyzeError instanceof Error ? analyzeError.message : "文字估算失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveLog(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await saveCurrentLog();
+  }
+
+  async function saveCurrentLog() {
+    if (!items.length) {
+      setError("请先分析图片或手动添加食物。");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setSaveFeedback(null);
+
+    try {
+      const response = await fetch(apiPath("/food/logs"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date,
+          meal_type: mealType,
+          image_path: imagePath,
+          confidence,
+          note,
+          items
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "保存失败");
+
+      const feedback = await loadSaveFeedback();
+      setSaveFeedback(feedback);
+      setMessage(feedback ? "饮食记录已保存，今日热量差已更新。" : "饮食记录已保存。");
+      setItems([]);
+      window.localStorage.removeItem(foodDraftStorageKey);
+      setSelectedFile(null);
+      setImagePath(null);
+      setLastAiRun(null);
+      setEditorOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      await Promise.all([loadLogs(), loadFavoriteFoods(), loadQuota()]);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function updateItem(index: number, key: keyof MealAnalysisItem, value: string) {
+    setItems((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              [key]: key === "name" ? value : cleanNumber(value)
+            }
+          : item
+      )
+    );
+  }
+
+  function addItem() {
+    setSaveFeedback(null);
+    setItems((current) => [...current, { ...emptyItem, name: "自定义食物" }]);
+    setEditorOpen(true);
+  }
+
+  function clearDraft() {
+    if (!window.confirm("确定清空当前未保存的本餐草稿吗？")) {
+      return;
+    }
+
+    setItems([]);
+    setImagePath(null);
+    setSelectedFile(null);
+    setLastAiRun(null);
+    setSaveFeedback(null);
+    setEditorOpen(false);
+    setMessage("本餐草稿已清空。");
+    setError("");
+    window.localStorage.removeItem(foodDraftStorageKey);
+  }
+
+  function addFavoriteFood(food: FavoriteFood) {
+    setSaveFeedback(null);
+    setItems((current) => [
+      ...current,
+      {
+        name: food.name,
+        estimated_weight_g: food.estimated_weight_g,
+        calories: food.calories,
+        protein: food.protein,
+        carbs: food.carbs,
+        fat: food.fat
+      }
+    ]);
+    setMessage(`已加入常用食物：${food.name}`);
+    setError("");
+    setEditorOpen(true);
+  }
+
+  async function saveItemAsFavorite(index: number) {
+    const item = items[index];
+    if (!item) return;
+
+    if (!item.name.trim()) {
+      setError("请先填写食物名称，再保存为常用食物。");
+      return;
+    }
+
+    setSavingFavoriteIndex(index);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(apiPath("/foods/favorites"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "保存常用食物失败");
+
+      if (Array.isArray(data.foods)) {
+        setFavoriteFoods(data.foods);
+      } else {
+        await loadFavoriteFoods();
+      }
+      setMessage(`已保存「${item.name.trim()}」为常用食物，下次可直接添加。`);
+    } catch (favoriteError) {
+      setError(favoriteError instanceof Error ? favoriteError.message : "保存常用食物失败");
+    } finally {
+      setSavingFavoriteIndex(null);
+    }
+  }
+
+  async function deleteFavoriteFood(food: FavoriteFood) {
+    if (!window.confirm(`删除常用食物「${food.name}」？历史饮食记录不会受影响。`)) return;
+
+    setDeletingFavoriteId(food.id);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(apiPath(`/foods/favorites/${food.id}`), { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "删除常用食物失败");
+
+      setFavoriteFoods((current) => current.filter((item) => item.id !== food.id));
+      setMessage(`已删除常用食物：${food.name}`);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "删除常用食物失败");
+    } finally {
+      setDeletingFavoriteId(null);
+    }
+  }
+
+  function addLibraryFood(food: FoodLibraryItem) {
+    addLibraryFoodItem(buildMealItemFromFood(food), food.name);
+  }
+
+  function addLibraryFoodItem(item: MealAnalysisItem, sourceName = item.name) {
+    setSaveFeedback(null);
+    setItems((current) => [
+      ...current,
+      item
+    ]);
+    setMessage(`已加入食物库条目：${sourceName} ${Math.round(item.estimated_weight_g)}g，请确认后保存。`);
+    setError("");
+    setSelectedLibraryFood(null);
+    setEditorOpen(true);
+  }
+
+  function copyFoodLog(log: FoodLog) {
+    setSaveFeedback(null);
+    setDate(todayLocalDate());
+    setMealType(log.meal_type);
+    setImagePath(null);
+    setSelectedFile(null);
+    setItems(log.items.map((item) => ({ ...item })));
+    setConfidence(log.confidence);
+    setNote(`${log.date} ${log.meal_type} 复制后修正。${log.note ? `原备注：${log.note}` : ""}`);
+    setMessage("已复制历史餐次到编辑区，请按今天实际情况修正后保存。");
+    setError("");
+    setEditorOpen(true);
+  }
+
+  function removeItem(index: number) {
+    const nextItems = items.filter((_, itemIndex) => itemIndex !== index);
+    setItems(nextItems);
+    if (!nextItems.length) setEditorOpen(false);
+  }
+
+  async function deleteLog(log: FoodLog) {
+    if (!window.confirm(`确定删除 ${log.date} ${log.meal_type} 的饮食记录吗？`)) {
+      return;
+    }
+
+    setDeletingLogId(log.id);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(apiPath(`/food/logs/${log.id}`), { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "删除失败");
+
+      setLogs((current) => current.filter((item) => item.id !== log.id));
+      setMessage("饮食记录已删除。");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "删除失败");
+    } finally {
+      setDeletingLogId(null);
+    }
+  }
+
+  function renderFoodLibraryQuickAdd({
+    title = "基础食物库快捷添加",
+    description = "拍照不完整时，可直接补充食物；加入后会打开本餐编辑。",
+    limit,
+    compact = false
+  }: {
+    title?: string;
+    description?: string;
+    limit?: number;
+    compact?: boolean;
+  } = {}) {
+    const visibleFoods = typeof limit === "number" ? libraryFoods.slice(0, limit) : libraryFoods;
+
+    return (
+    <div className={`quick-section inline-library-section ${compact ? "editor-library-section" : ""}`}>
+      <div className="section-head compact">
+        <div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+        <Link className="icon-button ghost" href="/foods" aria-label="查看完整食物库">
+          <BookOpen size={18} />
+        </Link>
+      </div>
+      <div className="library-search">
+        <div className="search-box compact">
+          <Search size={17} />
+          <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." />
+        </div>
+        <select value={libraryCategory} onChange={(event) => setLibraryCategory(event.target.value)}>
+          {foodLibraryCategories.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
+        <select value={libraryQuality} onChange={(event) => setLibraryQuality(event.target.value as FoodDataQualityLevel | "全部")}>
+          {foodQualityFilters.map((quality) => (
+            <option key={quality.value} value={quality.value}>
+              {quality.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="library-result-note">
+        快捷区已加载 {visibleFoods.length} / {libraryTotal || visibleFoods.length} 项；搜索会在完整食物库中查找，更多条目可点右上角进入食物库。
+      </p>
+      <div className="quick-grid library-grid">
+        {visibleFoods.length ? (
+          visibleFoods.map((food) => (
+            <LibraryQuickFoodCard
+              food={food}
+              key={food.id}
+              onAdd={addLibraryFood}
+              onOpen={setSelectedLibraryFood}
+            />
+          ))
+        ) : (
+          <p className="empty-text">{libraryLoading ? "正在搜索食物库..." : "没有匹配的食物"}</p>
+        )}
+      </div>
+    </div>
+    );
+  }
+
+  const foodLibraryQuickAdd = renderFoodLibraryQuickAdd();
+
+  return (
+    <div className="page-stack">
+      <PageHeader title="饮食记录" description="上传照片后得到估算值，再手动修正保存" />
+
+      <section className="panel meal-entry-panel">
+        <div className="section-head">
+          <div>
+            <h2>快速记录本餐</h2>
+            <p>拍照、文字和食物库在这里合并处理，最后统一进入本餐编辑。</p>
+          </div>
+          <Camera size={22} />
+        </div>
+
+        {quota ? (
+          <div className="quota-strip">
+            <strong>{quota.plan === "guest" ? "游客试用" : quota.plan === "pro" ? "Pro" : "免费"} 识别额度</strong>
+            <span>今日剩余 {quota.remaining_today}/{quota.daily_quota} 次</span>
+          </div>
+        ) : null}
+
+        <div className="form-grid two">
+          <label>
+            <span>日期</span>
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          </label>
+          <label>
+            <span>餐次</span>
+            <select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}>
+              {mealTypes.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="upload-box">
+          <input id="meal-image" type="file" accept="image/*" onChange={handleFileChange} />
+          <label htmlFor="meal-image">
+            {previewUrl ? (
+              <img src={previewUrl} alt="饮食照片预览" />
+            ) : (
+              <span>
+                <Camera size={28} />
+                选择饮食照片
+              </span>
+            )}
+          </label>
+        </div>
+
+        <button className="button primary full" type="button" onClick={analyzeImage} disabled={busy}>
+          <UploadCloud size={18} />
+          {busy ? "处理中..." : "分析照片"}
+        </button>
+
+        <p className="estimate-warning">AI 识别仅为估算值，热量和营养素请根据实际重量手动修正。</p>
+        {lastAiRun ? (
+          <div className={lastAiRun.used_fallback ? "status-block error" : "status-block"}>
+            {lastAiRun.used_fallback ? "已降级为本地 Mock，本次不扣额度" : "真实 AI 识别成功"}
+            {lastAiRun.model ? ` · ${lastAiRun.model}` : ""}
+            {lastAiRun.error_message ? ` · ${lastAiRun.error_message}` : ""}
+          </div>
+        ) : null}
+        {message ? <div className="inline-message">{message}</div> : null}
+        {error ? <ErrorBlock message={error} /> : null}
+        {saveFeedback ? (
+          <section className={`save-feedback ${!saveFeedback.assessmentComplete ? "incomplete" : saveFeedback.calorieBalance > 0 ? "surplus" : "deficit"}`}>
+            <div className="save-feedback-main">
+              <span>{saveFeedback.goal}目标 · {saveFeedback.assessmentComplete ? "全天热量估算" : "今日记录进度"}</span>
+              <strong>
+                {saveFeedback.assessmentComplete
+                  ? formatSaveBalanceRange(saveFeedback.calorieBalanceLow, saveFeedback.calorieBalanceHigh)
+                  : `${saveFeedback.loggedMainMeals}/3`}
+                <small>{saveFeedback.assessmentComplete ? "" : " 顿正餐"}</small>
+              </strong>
+              <p>{saveFeedback.message}</p>
+            </div>
+            <div className="save-feedback-grid">
+              <div>
+                <span>今日摄入</span>
+                <strong>{saveFeedback.todayCalories}</strong>
+                <small>/ {saveFeedback.targetCalories} kcal</small>
+              </div>
+              <div>
+                <span>蛋白缺口</span>
+                <strong>{saveFeedback.proteinGap}</strong>
+                <small>g</small>
+              </div>
+            </div>
+            <Link className="button secondary full" href="/">
+              查看首页完整建议
+            </Link>
+          </section>
+        ) : null}
+
+        <div className="quick-section text-estimate-section">
+          <div className="section-head compact">
+            <div>
+              <h3>文字快速录入</h3>
+              <p>适合没有照片时输入“米饭150g、鸡胸肉200g、无糖豆浆一杯”。</p>
+            </div>
+            <FileText size={18} />
+          </div>
+          <textarea
+            value={mealText}
+            onChange={(event) => setMealText(event.target.value)}
+            rows={3}
+            maxLength={1000}
+            placeholder="例如：米饭150g、鸡胸肉200g、无糖豆浆一杯"
+          />
+          <button className="button secondary full" type="button" onClick={analyzeTextMeal} disabled={busy || mealText.trim().length < 2}>
+            <Sparkles size={18} />
+            {busy ? "估算中..." : "解析文字并加入本餐"}
+          </button>
+        </div>
+
+        {foodLibraryQuickAdd}
+      </section>
+
+      {items.length ? (
+        <section className="panel meal-draft-panel">
+          <div className="section-head compact">
+            <div>
+              <h2>本餐草稿</h2>
+              <p>已生成 {items.length} 项估算，打开后修正并保存。</p>
+            </div>
+            <button className="icon-button" type="button" onClick={() => setEditorOpen(true)} aria-label="打开本餐估算">
+              <FileText size={18} />
+            </button>
+          </div>
+
+          <div className="macro-summary compact">
+            <strong>{Math.round(totals.calories)}<small>kcal</small></strong>
+            <span>蛋白 {Math.round(totals.protein)}g</span>
+            <span>碳水 {Math.round(totals.carbs)}g</span>
+            <span>脂肪 {Math.round(totals.fat)}g</span>
+          </div>
+
+          <div className="draft-food-strip">
+            {items.slice(0, 4).map((item, index) => {
+              const health = classifyFoodHealth(item);
+              return (
+                <span key={`${item.name}-${index}`}>
+                  {item.name || "未命名"}
+                  <HealthDot info={health} />
+                </span>
+              );
+            })}
+            {items.length > 4 ? <span>+{items.length - 4}</span> : null}
+          </div>
+
+          <div className="draft-action-row">
+            <button className="button primary full" type="button" onClick={saveCurrentLog} disabled={busy || !items.length}>
+              <Save size={18} />
+              保存饮食
+            </button>
+            <button className="button secondary full" type="button" onClick={() => setEditorOpen(true)}>
+              <FileText size={18} />
+              编辑本餐
+            </button>
+            <button className="button secondary full" type="button" onClick={clearDraft}>
+              <Trash2 size={18} />
+              清空草稿
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>常用与手动添加</h2>
+            <p>保存过的食物会自动沉淀；也可以直接添加自定义食物。</p>
+          </div>
+          <button className="icon-button" type="button" onClick={addItem} aria-label="添加食物">
+            <Plus size={18} />
+          </button>
+        </div>
+
+        {favoriteFoods.length ? (
+          <div className="quick-section">
+            <div className="section-head compact">
+              <div>
+                <h3>常用食物</h3>
+                <p>保存过的食物会自动沉淀到这里</p>
+              </div>
+              <Star size={18} />
+            </div>
+            <div className="quick-grid">
+              {favoriteFoods.slice(0, 8).map((food) => {
+                const health = classifyFoodHealth(food);
+                return (
+                  <article className="quick-food-card favorite-food-card" key={food.id}>
+                    <button className="quick-food-main" type="button" onClick={() => addFavoriteFood(food)}>
+                      <div className="quick-food-top">
+                        <strong>{food.name}</strong>
+                        <HealthBadge info={health} />
+                      </div>
+                      <span>{Math.round(food.calories)} kcal · {Math.round(food.estimated_weight_g)}g</span>
+                      <small className="food-health-reason">{health.health_reason}</small>
+                    </button>
+                    <div className="quick-food-actions">
+                      <button className="mini-action primary" type="button" onClick={() => addFavoriteFood(food)}>
+                        加入
+                      </button>
+                      <button
+                        className="mini-action danger"
+                        type="button"
+                        onClick={() => deleteFavoriteFood(food)}
+                        disabled={deletingFavoriteId === food.id}
+                      >
+                        <Trash2 size={13} />
+                        {deletingFavoriteId === food.id ? "删除中" : "删除"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="quick-section empty-quick-section">
+            <p>还没有常用食物。保存几次饮食记录后，这里会自动出现高频食物。</p>
+            <button className="button secondary full" type="button" onClick={addItem}>
+              <Plus size={18} />
+              添加自定义食物
+            </button>
+          </div>
+        )}
+      </section>
+
+      {editorOpen && items.length ? (
+        <div className="meal-editor-overlay" role="dialog" aria-modal="true" aria-label="本餐估算编辑">
+          <button className="meal-editor-backdrop" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭本餐估算" />
+          <form className="meal-editor-sheet" onSubmit={saveLog}>
+            <div className="meal-editor-header">
+              <div>
+                <h2>本餐估算</h2>
+                <p>这些都是估算值，保存前按实际重量修正。</p>
+              </div>
+              <div className="meal-editor-header-actions">
+                <button className="button primary meal-editor-save-button" type="submit" disabled={busy || !items.length}>
+                  <Save size={16} />
+                  保存
+                </button>
+                <button className="icon-button ghost" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭">
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="meal-editor-content">
+              <div className="macro-summary">
+                <strong>{Math.round(totals.calories)}<small>kcal</small></strong>
+                <span>蛋白 {Math.round(totals.protein)}g</span>
+                <span>碳水 {Math.round(totals.carbs)}g</span>
+                <span>脂肪 {Math.round(totals.fat)}g</span>
+              </div>
+
+              <div className="food-edit-list">
+                {items.map((item, index) => {
+                  const health = classifyFoodHealth(item);
+                  return (
+                    <div className="food-edit-card" key={`${item.name}-${index}`}>
+                      <div className="item-card-head">
+                        <input
+                          aria-label="食物名称"
+                          value={item.name}
+                          onChange={(event) => updateItem(index, "name", event.target.value)}
+                          placeholder="食物名称"
+                        />
+                        <button className="icon-button ghost" type="button" onClick={() => removeItem(index)} aria-label="删除食物">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="item-health-row">
+                        <HealthBadge info={health} />
+                        <span>{health.health_reason}</span>
+                      </div>
+                      <div className="nutrition-grid">
+                        <NumberField label="重量g" value={item.estimated_weight_g} onChange={(value) => updateItem(index, "estimated_weight_g", value)} />
+                        <NumberField label="热量" value={item.calories} onChange={(value) => updateItem(index, "calories", value)} />
+                        <NumberField label="蛋白" value={item.protein} onChange={(value) => updateItem(index, "protein", value)} />
+                        <NumberField label="碳水" value={item.carbs} onChange={(value) => updateItem(index, "carbs", value)} />
+                        <NumberField label="脂肪" value={item.fat} onChange={(value) => updateItem(index, "fat", value)} />
+                      </div>
+                      <div className="item-save-row">
+                        <span>数值修正后可保存为常用食物，之后不用重复改。</span>
+                        <button className="mini-action primary" type="button" onClick={() => saveItemAsFavorite(index)} disabled={savingFavoriteIndex === index}>
+                          <Star size={14} />
+                          {savingFavoriteIndex === index ? "保存中" : "保存为常用"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {renderFoodLibraryQuickAdd({
+                title: "继续补充食物",
+                description: "在编辑面板里直接搜索并加入，当前估算不会丢失。",
+                limit: 12,
+                compact: true
+              })}
+
+              <label>
+                <span>备注</span>
+                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} />
+              </label>
+            </div>
+
+            <div className="meal-editor-actions">
+              <button className="button secondary" type="button" onClick={addItem}>
+                <Plus size={18} />
+                添加食物
+              </button>
+              <Link className="button secondary" href="/foods">
+                <BookOpen size={18} />
+                完整食物库
+              </Link>
+              <button className="button primary" type="submit" disabled={busy || !items.length}>
+                <Save size={18} />
+                保存饮食
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>历史饮食</h2>
+            <p>最近 30 条记录</p>
+          </div>
+        </div>
+        <div className="list-stack">
+          {logs.length ? (
+            logs.map((log) => (
+              <div className="history-card" key={log.id}>
+                {log.image_path ? <img src={assetPath(log.image_path)} alt="" /> : null}
+                <div>
+                  <strong>{log.date} · {log.meal_type}</strong>
+                  <span>{log.items.map((item) => item.name).join("、")}</span>
+                  <small>估算修正后：{Math.round(log.total_calories)} kcal · P {Math.round(log.total_protein)}g · C {Math.round(log.total_carbs)}g · F {Math.round(log.total_fat)}g</small>
+                </div>
+                <div className="history-actions">
+                  <button className="mini-action" type="button" onClick={() => copyFoodLog(log)}>
+                    <Copy size={15} />
+                    复制
+                  </button>
+                  <button className="mini-action danger" type="button" onClick={() => deleteLog(log)} disabled={deletingLogId === log.id}>
+                    <Trash2 size={15} />
+                    删除
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="empty-text">还没有保存饮食记录</p>
+          )}
+        </div>
+      </section>
+
+      {selectedLibraryFood ? (
+        <FoodDetailModal food={selectedLibraryFood} onAdd={addLibraryFoodItem} onClose={() => setSelectedLibraryFood(null)} />
+      ) : null}
+    </div>
+  );
+}
+
+function HealthBadge({ info }: { info: FoodHealthInfo }) {
+  return <span className={`health-badge ${info.health_level}`}>{info.health_label}</span>;
+}
+
+function HealthDot({ info }: { info: FoodHealthInfo }) {
+  return <i className={`health-dot ${info.health_level}`} aria-label={info.health_label} />;
+}
+
+function LibraryQuickFoodCard({
+  food,
+  onAdd,
+  onOpen
+}: {
+  food: FoodLibraryItem;
+  onAdd: (food: FoodLibraryItem) => void;
+  onOpen: (food: FoodLibraryItem) => void;
+}) {
+  const sourceInfo = getFoodSourceInfo(food.source, food.category);
+
+  return (
+    <article className="quick-food-card with-thumb">
+      <img
+        className="quick-food-thumb"
+        src={assetPath(food.image_url)}
+        alt=""
+        loading="lazy"
+        onError={(event) => useFallbackFoodImage(event, food)}
+      />
+      <button className="quick-food-main" type="button" onClick={() => onAdd(food)}>
+        <div className="quick-food-top">
+          <strong>{food.name}</strong>
+          <HealthBadge info={food} />
+        </div>
+        <span>{food.category} · 默认 {Math.round(food.estimated_weight_g)}g · {Math.round(food.calories)} kcal/份</span>
+        <div className="quick-food-macro-row" aria-label={`${food.name} 每 100 克营养参考`}>
+          <small>{Math.round(food.calories_per_100g)} kcal/100g</small>
+          <small>P {round(food.protein_per_100g)}g</small>
+          <small>C {round(food.carbs_per_100g)}g</small>
+          <small>F {round(food.fat_per_100g)}g</small>
+        </div>
+        <small className="food-health-reason">{food.health_reason}</small>
+        <small className={`food-confidence-pill ${sourceInfo.confidenceTone}`}>{sourceInfo.confidenceLabel}</small>
+        <small className={`food-quality-pill ${food.data_quality_level}`}>{food.data_quality_label}</small>
+      </button>
+      <div className="quick-food-actions">
+        <button className="mini-action" type="button" onClick={() => onOpen(food)}>
+          详情
+        </button>
+        <button className="mini-action primary" type="button" onClick={() => onAdd(food)}>
+          加入
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onChange
+}: {
+  label: string;
+  value: number;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label>
+      <span>{label}</span>
+      <input type="number" inputMode="decimal" min="0" step="0.1" value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+function cleanNumber(value: string) {
+  const numberValue = Number(value);
+  return Number.isFinite(numberValue) && numberValue >= 0 ? numberValue : 0;
+}
+
+function buildSaveFeedbackMessage({
+  calorieBalance,
+  calorieDeficit,
+  calorieBalanceLow,
+  calorieBalanceHigh,
+  assessmentComplete,
+  loggedMainMeals,
+  proteinGap,
+  goal,
+  remainingCalories
+}: {
+  calorieBalance: number;
+  calorieDeficit: number;
+  calorieBalanceLow: number;
+  calorieBalanceHigh: number;
+  assessmentComplete: boolean;
+  loggedMainMeals: number;
+  proteinGap: number;
+  goal: string;
+  remainingCalories: number;
+}) {
+  const proteinText = proteinGap > 0 ? `蛋白还差约 ${proteinGap}g` : "蛋白目标已基本达成";
+
+  if (!assessmentComplete) {
+    const calorieText =
+      remainingCalories >= 0
+        ? `目标内还可摄入约 ${remainingCalories} kcal`
+        : `当前已超过摄入目标约 ${Math.abs(remainingCalories)} kcal`;
+    return `已记录 ${loggedMainMeals}/3 顿正餐，${calorieText}，${proteinText}。继续补齐餐食后再判断全天缺口。`;
+  }
+
+  if (goal === "增肌") {
+    const targetSurplus = 250;
+    if (calorieBalance < targetSurplus) {
+      return `距离温和增肌盈余还差约 ${targetSurplus - calorieBalance} kcal，${proteinText}。后续优先补充高蛋白主食或低脂肉蛋奶。`;
+    }
+
+    return `今天已达到增肌所需热量盈余，${proteinText}。后续保持蛋白质量，避免继续堆高油脂零食。`;
+  }
+
+  if (goal === "减脂") {
+    if (calorieBalance <= 0) {
+      return `今天热量缺口约 ${calorieDeficit} kcal，${proteinText}。晚餐建议优先选瘦肉、鱼、豆腐和高纤维蔬菜。`;
+    }
+
+    return `今天暂时热量盈余约 ${calorieBalance} kcal，${proteinText}。下一餐建议减少高油主食，增加清淡蛋白和蔬菜。`;
+  }
+
+  if (Math.abs(calorieBalance) <= 200) {
+    return `今天接近维持区间，${proteinText}。保持规律训练和稳定饮食即可。`;
+  }
+
+  return calorieBalance > 0
+    ? `今天热量盈余约 ${calorieBalance} kcal，${proteinText}。维持目标下建议下一餐清淡一些。`
+    : `今天热量缺口约 ${calorieDeficit} kcal，${proteinText}。维持目标下可适量补充正餐蛋白。`;
+}
+
+function formatSaveBalanceRange(low: number, high: number) {
+  if (high <= 0) return `缺口 ${Math.abs(high)}–${Math.abs(low)} kcal`;
+  if (low >= 0) return `盈余 ${low}–${high} kcal`;
+  return `约 ${low}～+${high} kcal`;
+}
+
+function readPendingFoods(): MealAnalysisItem[] {
+  try {
+    const raw = window.localStorage.getItem(pendingFoodsStorageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isMealAnalysisItem);
+  } catch {
+    return [];
+  }
+}
+
+function readFoodDraft(): FoodDraft | null {
+  try {
+    const raw = window.localStorage.getItem(foodDraftStorageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<FoodDraft>;
+    const items = Array.isArray(parsed.items) ? parsed.items.filter(isMealAnalysisItem) : [];
+    if (!items.length) return null;
+
+    return {
+      date: typeof parsed.date === "string" ? parsed.date : todayLocalDate(),
+      mealType: isMealType(parsed.mealType) ? parsed.mealType : "午餐",
+      imagePath: typeof parsed.imagePath === "string" ? parsed.imagePath : null,
+      items,
+      confidence: isConfidence(parsed.confidence) ? parsed.confidence : "medium",
+      note: typeof parsed.note === "string" ? parsed.note : "图片估算存在误差，建议根据实际重量手动修正。"
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeFoodDraft(draft: FoodDraft) {
+  window.localStorage.setItem(foodDraftStorageKey, JSON.stringify(draft));
+}
+
+function buildDraftRestoreMessage(restoredCount: number, pendingCount: number) {
+  if (restoredCount && pendingCount) {
+    return `已恢复未保存草稿，并从食物库加入 ${pendingCount} 项。`;
+  }
+
+  if (pendingCount) {
+    return `已从食物库加入 ${pendingCount} 项，请按实际份量修正。`;
+  }
+
+  return "已恢复未保存的本餐草稿。";
+}
+
+function isMealType(value: unknown): value is MealType {
+  return typeof value === "string" && mealTypes.includes(value as MealType);
+}
+
+function isConfidence(value: unknown): value is Confidence {
+  return value === "low" || value === "medium" || value === "high";
+}
+
+function isMealAnalysisItem(value: unknown): value is MealAnalysisItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<MealAnalysisItem>;
+  return typeof item.name === "string" && ["estimated_weight_g", "calories", "protein", "carbs", "fat"].every((key) => typeof item[key as keyof MealAnalysisItem] === "number");
+}
+
+function useFallbackFoodImage(event: SyntheticEvent<HTMLImageElement>, food: FoodLibraryItem) {
+  const fallback = buildFoodFallbackImageUrl(food);
+  if (!event.currentTarget.src.endsWith(fallback)) {
+    event.currentTarget.src = fallback;
+  }
+}
+
+function FoodDetailModal({
+  food,
+  onAdd,
+  onClose
+}: {
+  food: FoodLibraryItem;
+  onAdd: (item: MealAnalysisItem, sourceName?: string) => void;
+  onClose: () => void;
+}) {
+  const [portionG, setPortionG] = useState(food.estimated_weight_g || food.default_weight_g || 100);
+  const portionItem = buildMealItemFromFood(food, portionG);
+  const sourceInfo = getFoodSourceInfo(food.source, food.category);
+
+  return (
+    <div className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
+      <button className="detail-modal-backdrop" type="button" onClick={onClose} aria-label="关闭食物详情" />
+      <article className="food-detail-modal">
+        <div className="food-detail-image">
+          <img src={assetPath(food.image_url)} alt={`${food.name} 图示`} onError={(event) => useFallbackFoodImage(event, food)} />
+          <button className="icon-button ghost" type="button" onClick={onClose} aria-label="关闭">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="food-detail-body">
+          <div className="food-library-head">
+            <div>
+              <h2>{food.name}</h2>
+              <p>{food.category} · 默认份量 {Math.round(food.default_weight_g)}g，可按实际份量调整</p>
+            </div>
+            <HealthBadge info={food} />
+          </div>
+
+          <div className="portion-control">
+            <label>
+              <span>本次食用重量</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="10"
+                value={portionG}
+                onChange={(event) => setPortionG(cleanPositiveNumber(event.target.value, food.default_weight_g || 100))}
+              />
+            </label>
+            <div className="portion-presets">
+              {[50, 100, food.default_weight_g, 200].map((value, index) => (
+                <button className="mini-action" type="button" key={`${value}-${index}`} onClick={() => setPortionG(round1(value))}>
+                  {Math.round(value)}g
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="detail-macro-grid">
+            <div className="macro-calories">
+              <span>本份热量</span>
+              <strong>{Math.round(portionItem.calories)} kcal</strong>
+            </div>
+            <div>
+              <span>蛋白质</span>
+              <strong>{round(portionItem.protein)}g</strong>
+            </div>
+            <div>
+              <span>碳水</span>
+              <strong>{round(portionItem.carbs)}g</strong>
+            </div>
+            <div>
+              <span>脂肪</span>
+              <strong>{round(portionItem.fat)}g</strong>
+            </div>
+          </div>
+
+          <div className="food-per100-grid">
+            <div>
+              <span>每 100g</span>
+              <strong>{Math.round(food.calories_per_100g)} kcal</strong>
+            </div>
+            <div>
+              <span>蛋白</span>
+              <strong>{round(food.protein_per_100g)}g</strong>
+            </div>
+            <div>
+              <span>碳水</span>
+              <strong>{round(food.carbs_per_100g)}g</strong>
+            </div>
+            <div>
+              <span>脂肪</span>
+              <strong>{round(food.fat_per_100g)}g</strong>
+            </div>
+          </div>
+
+          <div className={`food-advice-box ${food.health_level}`}>
+            <strong>减脂建议</strong>
+            <p>{food.health_reason}</p>
+          </div>
+          <div className="food-source-note detail">
+            <strong>{sourceInfo.label}</strong>
+            <p>{sourceInfo.note}</p>
+          </div>
+          <div className={`food-quality-note detail ${food.data_quality_level}`}>
+            <strong>{food.data_quality_label}</strong>
+            <p>{food.calibration_hint}</p>
+          </div>
+          {food.aliases ? <p className="food-aliases">别名：{food.aliases}</p> : null}
+
+          <div className="food-card-actions sticky">
+            <button className="button secondary" type="button" onClick={onClose}>
+              关闭
+            </button>
+            <button className="button primary" type="button" onClick={() => onAdd(portionItem, food.name)}>
+              <Plus size={17} />
+              加入本餐
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+function buildMealItemFromFood(food: FoodLibraryItem, grams = food.estimated_weight_g || food.default_weight_g || 100): MealAnalysisItem {
+  const weight = Math.max(0, round1(grams));
+  const factor = weight / 100;
+  return {
+    name: food.name,
+    estimated_weight_g: weight,
+    calories: round1(food.calories_per_100g * factor),
+    protein: round1(food.protein_per_100g * factor),
+    carbs: round1(food.carbs_per_100g * factor),
+    fat: round1(food.fat_per_100g * factor)
+  };
+}
+
+function cleanPositiveNumber(value: string, fallback: number) {
+  const nextValue = Number(value);
+  return Number.isFinite(nextValue) && nextValue >= 0 ? round1(nextValue) : fallback;
+}
+
+function round(value: number) {
+  return Number.isInteger(value) ? value : value.toFixed(1);
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img">
+  <rect width="320" height="180" fill="#111815"/>
+  <path d="M88 34 H232" stroke="#f4f6f2" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="160" cy="70" r="16" fill="#f4f6f2"/>
+  <g transform-origin="160 98">
+    <animateTransform attributeName="transform" type="translate" values="0 12;0 -2;0 12" dur="1.15s" repeatCount="indefinite"/>
+    <path d="M128 42 L150 88 L170 88 L192 42" fill="none" stroke="#18b875" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 90 L132 134" fill="none" stroke="#f28b3c" stroke-width="12" stroke-linecap="round"/>
+    <path d="M170 90 L188 134" fill="none" stroke="#f28b3c" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <path d="M160 144 V118" stroke="#18b875" stroke-width="5" stroke-linecap="round">
+    <animate attributeName="opacity" values=".2;1;.2" dur="1.15s" repeatCount="indefinite"/>
+  </path>
+</svg>

@@ -1,0 +1,25 @@
+node_modules
+.next
+out
+/data/*.sqlite
+/data/*.sqlite-*
+/uploads/*
+!/uploads/.gitkeep
+.env*.local
+.env
+.env.production
+npm-debug.log*
+.DS_Store
+tsconfig.tsbuildinfo
+
+# Private runtime data and local review artifacts (keep files on disk).
+/data/
+/audits/
+/tmp/
+/backups/
+.env*
+*.log
+*.pem
+*.key
+*.p12
+*.pfx

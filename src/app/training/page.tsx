@@ -1,0 +1,680 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
+import { ExerciseGuide } from "@/components/ExerciseGuide";
+import { PageHeader } from "@/components/PageHeader";
+import { ErrorBlock } from "@/components/StatusViews";
+import { apiPath, assetPath } from "@/lib/shared/basePath";
+import { todayLocalDate } from "@/lib/shared/date";
+import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
+import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
+import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingTemplate, TrainingType } from "@/lib/shared/types";
+import { muscleGroups, trainingTypes } from "@/lib/shared/types";
+
+type FormState = {
+  date: string;
+  training_type: TrainingType;
+  muscle_group: string;
+  exercise_name: string;
+  sets: number;
+  reps: number;
+  weight_kg: number;
+  duration_minutes: number;
+  note: string;
+  save_template: boolean;
+  template_name: string;
+};
+
+const defaultForm: FormState = {
+  date: todayLocalDate(),
+  training_type: "力量训练",
+  muscle_group: "胸",
+  exercise_name: "杠铃卧推",
+  sets: 4,
+  reps: 8,
+  weight_kg: 0,
+  duration_minutes: 45,
+  note: "",
+  save_template: false,
+  template_name: ""
+};
+
+const weeklyTargetMuscles = ["胸", "背", "肩", "腿", "臀", "核心"];
+
+export default function TrainingPage() {
+  const [form, setForm] = useState<FormState>(defaultForm);
+  const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [logs, setLogs] = useState<TrainingLog[]>([]);
+  const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deletingTemplateId, setDeletingTemplateId] = useState<number | null>(null);
+  const [timerSeconds, setTimerSeconds] = useState(90);
+  const [timerRemaining, setTimerRemaining] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerCompleted, setTimerCompleted] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (!timerRunning || timerRemaining <= 0) {
+      if (timerRunning && timerRemaining <= 0) {
+        setTimerRunning(false);
+        setTimerCompleted(true);
+        setMessage("休息结束，可以开始下一组。");
+        window.navigator.vibrate?.([180, 80, 180]);
+      }
+      return;
+    }
+
+    const id = window.setInterval(() => {
+      setTimerRemaining((current) => Math.max(0, current - 1));
+    }, 1000);
+
+    return () => window.clearInterval(id);
+  }, [timerRemaining, timerRunning]);
+
+  async function loadData() {
+    const [exerciseResponse, logsResponse, templateResponse] = await Promise.all([
+      fetch(apiPath("/exercises")),
+      fetch(apiPath("/training/logs")),
+      fetch(apiPath("/training/templates"))
+    ]);
+    const exerciseData = await exerciseResponse.json();
+    const logsData = await logsResponse.json();
+    const templateData = await templateResponse.json();
+    setExercises(exerciseData.exercises ?? []);
+    setLogs(logsData.logs ?? []);
+    setTemplates(templateData.templates ?? []);
+
+    const planDraft = readTrainingPlanDraft();
+    if (planDraft) {
+      setForm((current) => ({
+        ...current,
+        ...planDraft,
+        save_template: false,
+        template_name: ""
+      }));
+      setMessage("已套用智能训练计划动作，请确认重量和次数后保存。");
+      setError("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  const filteredExercises = useMemo(
+    () => getExerciseOptions(exercises, form.training_type, form.muscle_group),
+    [exercises, form.muscle_group, form.training_type]
+  );
+
+  const selectedExercise = useMemo(
+    () => filteredExercises.find((exercise) => exercise.name === form.exercise_name) ?? null,
+    [filteredExercises, form.exercise_name]
+  );
+
+  useEffect(() => {
+    if (!exercises.length) return;
+
+    setForm((current) => {
+      const options = getExerciseOptions(exercises, current.training_type, current.muscle_group);
+      if (!options.length) {
+        return current.exercise_name ? { ...current, exercise_name: "" } : current;
+      }
+
+      return options.some((exercise) => exercise.name === current.exercise_name)
+        ? current
+        : { ...current, exercise_name: options[0].name };
+    });
+  }, [exercises, form.muscle_group, form.training_type]);
+
+  const weeklyLogs = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 6);
+    const cutoffText = cutoff.toISOString().slice(0, 10);
+    return logs.filter((log) => log.date >= cutoffText);
+  }, [logs]);
+
+  const weeklyMuscles = useMemo(() => {
+    const counts = new Map<string, number>();
+    weeklyLogs.forEach((log) => counts.set(log.muscle_group, (counts.get(log.muscle_group) ?? 0) + 1));
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [weeklyLogs]);
+
+  const weeklyVolume = useMemo(
+    () => weeklyLogs.reduce((sum, log) => sum + log.sets * log.reps * log.weight_kg, 0),
+    [weeklyLogs]
+  );
+
+  const missingMuscles = useMemo(() => {
+    const covered = new Set(weeklyLogs.map((log) => log.muscle_group));
+    return weeklyTargetMuscles.filter((muscle) => !covered.has(muscle));
+  }, [weeklyLogs]);
+
+  const personalRecords = useMemo(() => {
+    const byExercise = new Map<string, { exercise: string; maxWeight: number; maxVolume: number; lastDate: string }>();
+    for (const log of logs) {
+      const current = byExercise.get(log.exercise_name) ?? {
+        exercise: log.exercise_name,
+        maxWeight: 0,
+        maxVolume: 0,
+        lastDate: log.date
+      };
+      current.maxWeight = Math.max(current.maxWeight, log.weight_kg);
+      current.maxVolume = Math.max(current.maxVolume, log.sets * log.reps * log.weight_kg);
+      current.lastDate = log.date > current.lastDate ? log.date : current.lastDate;
+      byExercise.set(log.exercise_name, current);
+    }
+
+    return Array.from(byExercise.values())
+      .filter((record) => record.maxWeight > 0 || record.maxVolume > 0)
+      .sort((a, b) => b.maxVolume - a.maxVolume)
+      .slice(0, 5);
+  }, [logs]);
+
+  async function saveTraining(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(apiPath("/training/logs"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "保存失败");
+
+      setMessage("训练记录已保存。");
+      setForm((current) => ({ ...current, note: "", save_template: false, template_name: "" }));
+      await loadData();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateTrainingType(trainingType: TrainingType) {
+    setForm((current) => ({
+      ...current,
+      training_type: trainingType,
+      muscle_group: ["有氧运动", "无氧运动"].includes(trainingType) ? "全身" : current.muscle_group
+    }));
+  }
+
+  function applyTemplate(template: TrainingTemplate) {
+    setForm((current) => ({
+      ...current,
+      training_type: template.training_type,
+      muscle_group: template.muscle_group,
+      exercise_name: template.exercise_name,
+      sets: template.sets,
+      reps: template.reps,
+      weight_kg: template.weight_kg,
+      duration_minutes: template.duration_minutes,
+      note: template.note,
+      save_template: false,
+      template_name: template.name
+    }));
+    setMessage(`已套用模板：${template.name}`);
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reuseLog(log: TrainingLog) {
+    setForm((current) => ({
+      ...current,
+      date: todayLocalDate(),
+      training_type: log.training_type,
+      muscle_group: log.muscle_group,
+      exercise_name: log.exercise_name,
+      sets: log.sets,
+      reps: log.reps,
+      weight_kg: log.weight_kg,
+      duration_minutes: log.duration_minutes,
+      note: log.note,
+      save_template: false,
+      template_name: ""
+    }));
+    setMessage(`已套用历史记录：${log.exercise_name}`);
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteTraining(log: TrainingLog) {
+    if (!window.confirm(`删除 ${log.date} 的「${log.exercise_name}」训练记录？`)) return;
+
+    setDeletingId(log.id);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(apiPath(`/training/logs/${log.id}`), { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "删除失败");
+      setMessage("训练记录已删除，首页热量差会同步更新。");
+      await loadData();
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "删除失败");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function deleteTemplate(template: TrainingTemplate) {
+    if (!window.confirm(`删除训练模板「${template.name}」？`)) return;
+
+    setDeletingTemplateId(template.id);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(apiPath(`/training/templates/${template.id}`), { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "删除失败");
+      setTemplates((current) => current.filter((item) => item.id !== template.id));
+      setMessage("训练模板已删除。");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "删除失败");
+    } finally {
+      setDeletingTemplateId(null);
+    }
+  }
+
+  function startTimer(seconds = timerSeconds) {
+    setTimerSeconds(seconds);
+    setTimerRemaining(seconds);
+    setTimerRunning(true);
+    setTimerCompleted(false);
+  }
+
+  function pauseTimer() {
+    setTimerRunning(false);
+  }
+
+  function resumeTimer() {
+    if (timerRemaining > 0) {
+      setTimerRunning(true);
+      setTimerCompleted(false);
+    }
+  }
+
+  function resetTimer() {
+    setTimerRemaining(0);
+    setTimerRunning(false);
+    setTimerCompleted(false);
+  }
+
+  const timerProgress =
+    timerSeconds > 0 && timerRemaining > 0
+      ? Math.min(100, Math.round(((timerSeconds - timerRemaining) / timerSeconds) * 100))
+      : 0;
+
+  return (
+    <div className="page-stack">
+      <PageHeader
+        title="训练记录"
+        description="快速记录力量、有氧、无氧和拉伸"
+        action={
+          <Link className="icon-button ghost" href="/exercises" aria-label="查看动作库" title="查看动作库">
+            <Library size={18} />
+          </Link>
+        }
+      />
+
+      <section className="metric-grid">
+        <div className="metric-card tone-green">
+          <span>本周训练</span>
+          <strong>{weeklyLogs.length}<small>次</small></strong>
+        </div>
+        <div className="metric-card tone-orange">
+          <span>本周时长</span>
+          <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
+        </div>
+        <div className="metric-card">
+          <span>本周容量</span>
+          <strong>{Math.round(weeklyVolume)}<small>kg</small></strong>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>训练部位覆盖</h2>
+            <p>最近 7 天</p>
+          </div>
+        </div>
+        <div className="coverage-grid">
+          {weeklyMuscles.length ? (
+            weeklyMuscles.map(([muscle, count]) => (
+              <div key={muscle}>
+                <span>{muscle}</span>
+                <strong>{count}</strong>
+              </div>
+            ))
+          ) : (
+            <p className="empty-text">本周还没有训练记录</p>
+          )}
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>本周训练计划</h2>
+            <p>按主要部位覆盖给出轻量提醒。</p>
+          </div>
+          <Trophy size={22} />
+        </div>
+        <div className="tag-row">
+          {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
+        </div>
+        {personalRecords.length ? (
+          <div className="record-grid">
+            {personalRecords.map((record) => (
+              <div key={record.exercise}>
+                <strong>{record.exercise}</strong>
+                <span>最大重量 {record.maxWeight} kg</span>
+                <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
+        )}
+      </section>
+
+      {templates.length ? (
+        <section className="panel">
+          <div className="section-head">
+            <div>
+              <h2>训练模板</h2>
+              <p>一键套用常做训练，适合手机快速录入。</p>
+            </div>
+            <ClipboardList size={22} />
+          </div>
+          <div className="quick-grid">
+            {templates.slice(0, 8).map((template) => (
+              <article className="template-card" key={template.id}>
+                <button className="template-main" type="button" onClick={() => applyTemplate(template)}>
+                  <strong>{template.name}</strong>
+                  <span>
+                    {template.exercise_name} · {template.sets}×{template.reps} · {template.duration_minutes} 分钟
+                  </span>
+                </button>
+                <button
+                  className="mini-action danger"
+                  type="button"
+                  onClick={() => deleteTemplate(template)}
+                  disabled={deletingTemplateId === template.id}
+                >
+                  <Trash2 size={14} />
+                  {deletingTemplateId === template.id ? "删除中" : "删除"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <form className="panel" onSubmit={saveTraining}>
+        <div className="section-head">
+          <div>
+            <h2>新增训练</h2>
+            <p>动作可从内置动作库选择，也可以手动输入</p>
+          </div>
+        </div>
+
+        <div className="form-grid two">
+          <label>
+            <span>日期</span>
+            <input type="date" value={form.date} onChange={(event) => update("date", event.target.value)} />
+          </label>
+          <label>
+            <span>训练类型</span>
+            <select value={form.training_type} onChange={(event) => updateTrainingType(event.target.value as TrainingType)}>
+              {trainingTypes.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>肌肉群</span>
+            <select value={form.muscle_group} onChange={(event) => update("muscle_group", event.target.value)}>
+              {muscleGroups.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>动作</span>
+            <select
+              value={selectedExercise ? selectedExercise.name : "__custom"}
+              onChange={(event) => update("exercise_name", event.target.value === "__custom" ? "" : event.target.value)}
+            >
+              {filteredExercises.map((exercise) => (
+                <option key={exercise.id} value={exercise.name}>
+                  {exercise.name}
+                </option>
+              ))}
+              <option value="__custom">自定义动作</option>
+            </select>
+          </label>
+          {!selectedExercise ? (
+            <label>
+              <span>自定义动作名</span>
+              <input value={form.exercise_name} onChange={(event) => update("exercise_name", event.target.value)} placeholder="例如：壶铃摆动" />
+            </label>
+          ) : null}
+          <NumberField label="重量kg" value={form.weight_kg} onChange={(value) => update("weight_kg", value)} />
+          <NumberField label="组数" value={form.sets} onChange={(value) => update("sets", Math.round(value))} />
+          <NumberField label="次数" value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
+          <NumberField label="时长分钟" value={form.duration_minutes} onChange={(value) => update("duration_minutes", Math.round(value))} />
+          <label className="checkbox-row">
+            <input type="checkbox" checked={form.save_template} onChange={(event) => update("save_template", event.target.checked)} />
+            <span>保存为训练模板</span>
+          </label>
+          {form.save_template ? (
+            <label>
+              <span>模板名称</span>
+              <input
+                value={form.template_name}
+                onChange={(event) => update("template_name", event.target.value)}
+                placeholder={form.exercise_name || "例如：胸部主训练"}
+              />
+            </label>
+          ) : null}
+        </div>
+
+        {selectedExercise ? (
+          <div className="selected-exercise">
+            <div className="selected-exercise-head">
+              <strong>{selectedExercise.name}</strong>
+              <span>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · {selectedExercise.equipment}</span>
+              <p>{selectedExercise.tips}</p>
+            </div>
+            {hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
+              <div className="selected-exercise-media">
+                <img src={assetPath(selectedExercise.demo_media_url)} alt={`${selectedExercise.name} 动作教学图`} />
+              </div>
+            ) : (
+              <ExerciseGuide exercise={selectedExercise} compact />
+            )}
+          </div>
+        ) : null}
+
+        <div className="rest-timer">
+          <div className="rest-timer-head">
+            <div>
+              <span>组间休息</span>
+              <strong>{formatTimer(timerRemaining || timerSeconds)}</strong>
+            </div>
+            <div className={timerCompleted ? "timer-status done" : timerRunning ? "timer-status running" : "timer-status"}>
+              {timerCompleted ? <Bell size={15} /> : timerRunning ? <Pause size={15} /> : <TimerReset size={15} />}
+              {timerCompleted ? "休息结束" : timerRunning ? "计时中" : timerRemaining > 0 ? "已暂停" : "待开始"}
+            </div>
+          </div>
+          <div className="timer-progress" aria-hidden="true">
+            <span style={{ width: `${timerCompleted ? 100 : timerProgress}%` }} />
+          </div>
+          <div className="timer-actions">
+            {[60, 90, 120, 180].map((seconds) => (
+              <button className="button secondary" type="button" key={seconds} onClick={() => startTimer(seconds)}>
+                {seconds}s
+              </button>
+            ))}
+            {timerRunning ? (
+              <button className="icon-button ghost" type="button" onClick={pauseTimer} aria-label="暂停计时器">
+                <Pause size={18} />
+              </button>
+            ) : timerRemaining > 0 ? (
+              <button className="icon-button ghost" type="button" onClick={resumeTimer} aria-label="继续计时器">
+                <Play size={18} />
+              </button>
+            ) : null}
+            <button className="icon-button ghost" type="button" onClick={resetTimer} aria-label="重置计时器">
+              <TimerReset size={18} />
+            </button>
+          </div>
+        </div>
+
+        <label>
+          <span>备注</span>
+          <textarea value={form.note} onChange={(event) => update("note", event.target.value)} rows={3} placeholder="训练感受、RPE、疼痛或下次调整" />
+        </label>
+
+        {message ? <div className="inline-message">{message}</div> : null}
+        {error ? <ErrorBlock message={error} /> : null}
+
+        <button className="button primary full" type="submit" disabled={busy}>
+          <Save size={18} />
+          {busy ? "保存中..." : "保存训练记录"}
+        </button>
+      </form>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>训练历史</h2>
+            <p>最近 60 条记录</p>
+          </div>
+        </div>
+        <div className="list-stack">
+          {logs.length ? (
+            logs.map((log) => (
+              <div className="list-row tall" key={log.id}>
+                <div>
+                  <strong>{log.exercise_name}</strong>
+                  <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
+                  <small>
+                    {log.sets} 组 × {log.reps} 次 · {log.weight_kg} kg · {log.duration_minutes} 分钟
+                  </small>
+                </div>
+                <div className="history-actions">
+                  <button className="mini-action primary" type="button" onClick={() => reuseLog(log)}>
+                    <RotateCcw size={14} />
+                    再练一次
+                  </button>
+                  <button className="mini-action danger" type="button" onClick={() => deleteTraining(log)} disabled={deletingId === log.id}>
+                    <Trash2 size={14} />
+                    {deletingId === log.id ? "删除中" : "删除"}
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="empty-text">还没有训练记录</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function formatTimer(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
+function getExerciseOptions(exercises: Exercise[], trainingType: TrainingType, muscleGroup: string) {
+  return exercises.filter(
+    (exercise) =>
+      exercise.training_type === trainingType &&
+      (muscleGroup === "全身" ||
+        exercise.muscle_group === muscleGroup ||
+        (muscleGroup === "手臂" && ["二头", "三头"].includes(exercise.muscle_group)))
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onChange
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min="0"
+        step="0.5"
+        value={value}
+        onChange={(event) => onChange(cleanNumber(event.target.value))}
+      />
+    </label>
+  );
+}
+
+function cleanNumber(value: string) {
+  const numberValue = Number(value);
+  return Number.isFinite(numberValue) && numberValue >= 0 ? numberValue : 0;
+}
+
+function readTrainingPlanDraft(): TrainingPlanDraft | null {
+  const raw = window.localStorage.getItem(trainingPlanDraftStorageKey);
+  if (!raw) return null;
+
+  window.localStorage.removeItem(trainingPlanDraftStorageKey);
+
+  try {
+    const draft = JSON.parse(raw) as Partial<TrainingPlanDraft>;
+    const trainingType = trainingTypes.includes(draft.training_type as TrainingType)
+      ? (draft.training_type as TrainingType)
+      : "力量训练";
+    const exerciseName = typeof draft.exercise_name === "string" ? draft.exercise_name.trim() : "";
+    if (!exerciseName) return null;
+
+    return {
+      date: typeof draft.date === "string" && draft.date ? draft.date : todayLocalDate(),
+      training_type: trainingType,
+      muscle_group: typeof draft.muscle_group === "string" && draft.muscle_group ? draft.muscle_group : "全身",
+      exercise_name: exerciseName,
+      sets: cleanNumber(String(draft.sets ?? 0)),
+      reps: cleanNumber(String(draft.reps ?? 0)),
+      weight_kg: cleanNumber(String(draft.weight_kg ?? 0)),
+      duration_minutes: cleanNumber(String(draft.duration_minutes ?? 0)),
+      note: typeof draft.note === "string" ? draft.note.slice(0, 500) : ""
+    };
+  } catch {
+    return null;
+  }
+}

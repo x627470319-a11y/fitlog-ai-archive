@@ -1,0 +1,17 @@
+[Unit]
+Description=FitLog AI personal fitness tracker
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/fitlog-ai
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=0.0.0.0
+EnvironmentFile=/opt/fitlog-ai/.env.production
+ExecStart=/usr/bin/env node /opt/fitlog-ai/.next/standalone/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
