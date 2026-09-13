@@ -2,7 +2,7 @@
 import {useMemo, useState} from "react";
 import {Plus, Search, X, Check} from "lucide-react";
 import type {GymEquipment} from "./demo";
-import {MachineSymbol} from "./MachineSymbol";
+import {EquipmentArtwork} from "./EquipmentArtwork";
 
 export function GymLibraryPicker({catalog, ids, onAdd, onClose}: {catalog: readonly GymEquipment[]; ids: readonly string[]; onAdd:(id:string)=>void; onClose:()=>void}) {
   const [query, setQuery] = useState("");
@@ -14,7 +14,7 @@ export function GymLibraryPicker({catalog, ids, onAdd, onClose}: {catalog: reado
     <div className="gym-library-grid">{filtered.map(machine => {
       const added=ids.includes(machine.id);
       return <button type="button" key={machine.id} disabled={added} aria-label={`${added ? "已添加" : "添加"}${machine.name}`} onClick={()=>onAdd(machine.id)}>
-        <MachineSymbol kind={machine.kind}/><span><strong>{machine.name}</strong><small>{machine.actions.length} 个库内动作{machine.kind === "generic" ? " · 通用模型" : ""}</small></span>{added ? <Check size={17}/> : <Plus size={17}/>}
+        <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/><span><strong>{machine.name}</strong><small>{machine.actions.length} 个库内动作{machine.kind === "generic" ? " · 通用模型" : ""}</small></span>{added ? <Check size={17}/> : <Plus size={17}/>}
       </button>;
     })}</div>
     {!filtered.length ? <p className="gym-empty">没有匹配的器械或动作，换个词试试。</p> : null}

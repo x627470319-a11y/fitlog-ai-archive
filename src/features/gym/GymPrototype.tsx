@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Box, Check, Home, Info, Map, PlayCircle, RotateCcw, UserRound, X, Plus, Trash2, Undo2 } from "lucide-react";
+import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { assetPath } from "@/lib/shared/basePath";
 import { arrangeGym, type DemoSet, type GymMachine } from "./demo";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
-import { MachineSymbol } from "./MachineSymbol";
+import { CoachArtwork, EquipmentArtwork } from "./EquipmentArtwork";
 import type { CoachMove } from "./coach";
 import { useGymLibrary } from "./useGymLibrary";
 import { GymLibraryPicker } from "./GymLibraryPicker";
@@ -102,10 +102,12 @@ export function GymPrototype() {
             </div> : null)}
           </div>
           : <div className="gym-empty gym-empty-room"><Box size={36}/><h2>场馆还没有器械</h2><p>从训练库选几台常用器械，开始布置。</p><button type="button" onClick={() => setShowLibrary(true)}>添加第一台器械</button></div>}
-          <div className="gym-picker" role="group" aria-label="选择器械">
-            {machines.map((machine, index) => <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
-              <MachineSymbol kind={machine.kind} /><span><small>{String(index + 1).padStart(2, "0")}</small>{machine.name}</span>
-            </button>)}
+          <div className="gym-picker-wrap"><div className="gym-picker-head"><div><strong><Dumbbell size={18}/>器械选择</strong><span>点击器械，快速定位</span></div><small><MapPin size={15}/>当前区域：力量训练区</small></div>
+            <div className="gym-picker" role="group" aria-label="选择器械">
+              {machines.map((machine, index) => <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
+                <span className="gym-picker-number">{String(index + 1).padStart(2, "0")}</span><EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/><strong>{machine.name}</strong><ChevronRight className="gym-picker-arrow" size={17}/>
+              </button>)}
+            </div>
           </div>
           <p className="gym-map-caption">{view === "2d" ? "可滑动地图查看全部器械，或使用下方器械按钮。" : "器械自动对齐，预留通道。点选编号或下方器械进入近景。"}</p>
         </section>
@@ -139,7 +141,7 @@ function MachinePanel({ machine, showCoach, coachMove, onCoachMove, records, onA
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><UserRound size={32} strokeWidth={1.5} /></div><div className="gym-coach-content"><p><strong>积木教练</strong>选择动作，看教练动起来。</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="flex">展示肌肉</option><option value="curl">哑铃弯举</option><option value="squat">徒手深蹲</option><option value="press">哑铃推举</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
+    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><CoachArtwork move={coachMove}/></div><div className="gym-coach-content"><p><strong>积木教练</strong>选择动作，看教练动起来。</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="flex">展示肌肉</option><option value="curl">哑铃弯举</option><option value="squat">徒手深蹲</option><option value="press">哑铃推举</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
     <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{machine.actions.map(item => <label key={item.id} className={actionId === item.id ? "is-selected" : ""}>
       <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={actionId === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} /><span>{item.name}</span>

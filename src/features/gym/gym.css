@@ -43,7 +43,9 @@
 .gym-detail h2 { margin: 0; font-size: clamp(21px, 2.1vw, 28px); letter-spacing: -0.5px; }
 .gym-detail-heading > span { font-size: 12px; color: var(--muted); }
 .gym-coach { display: flex; align-items: center; gap: 12px; padding: 13px 12px; margin: 22px 0; background: #123f2e; border-radius: 9px; color: white; }
-.gym-coach-avatar { display: grid; place-content: center; width: 45px; height: 48px; flex-shrink: 0; background: #238a61; border-radius: 50% 50% 12px 12px; }
+.gym-coach-avatar { display: grid; place-content: center; width: 70px; height: 88px; flex-shrink: 0; overflow: hidden; background: radial-gradient(circle at 50% 35%, #e3faec, #67bb8f); border-radius: 35px 35px 14px 14px; }
+.gym-coach-art { position: relative; display: block; width: 64px; height: 84px; overflow: hidden; filter: drop-shadow(0 5px 4px #0a281a42); }
+.gym-coach-art img { position: absolute; display: block; max-width: none; }
 .gym-coach-content { min-width: 0; flex: 1; }
 .gym-coach-content label { display: grid; gap: 5px; margin-top: 8px; font-size: 11px; }
 .gym-coach-content select { width: 100%; min-height: 36px; border: 1px solid #51816a; border-radius: 6px; background: #20573f; color: white; padding: 5px 8px; font: inherit; font-size: 13px; }
@@ -173,4 +175,70 @@
   .gym-picker button { flex-direction: column; gap: 3px; }
   .gym-scene-label:not(.is-selected) { padding: 5px; min-width: 29px; }
   .gym-scene-label:not(.is-selected) span { display: none; }
+}
+
+/* Visual asset library and map treatment based on the approved gym references. */
+.gym-equipment-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; flex: 0 0 auto; pointer-events: none; filter: drop-shadow(0 5px 5px #21372a24); }
+.gym-equipment-art img { position: absolute; display: block; max-width: none; user-select: none; }
+.gym-equipment-art.is-symbol { display: grid; place-items: center; overflow: visible; }
+.gym-equipment-art.is-symbol .gym-machine-symbol { width: 72%; height: 72%; }
+
+.gym-stage { background: linear-gradient(155deg, #edf8f2, #d5eade); border: 1px solid #bed8ca; box-shadow: 0 12px 38px #395c4930; }
+.gym-map { padding: 48px 18px 24px; background: radial-gradient(circle at 75% 20%, #fafffc 0, transparent 34%), linear-gradient(145deg, #e6f5ee, #cfe7dc); }
+.gym-map-floor { height: 100%; background-color: #f8fcfa; background-image: linear-gradient(#d9eae2 1px, transparent 1px), linear-gradient(90deg, #d9eae2 1px, transparent 1px); background-size: 32px 32px; border: 7px solid #86a99a; border-radius: 18px; box-shadow: inset 0 0 0 3px #c9e0d6, 0 8px 22px #476b5828; }
+.gym-map-zone { z-index: 3; top: -34px; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 24px; border: 1px solid #c5ddd2; border-radius: 0 0 19px 19px; background: #effaf5; color: #295c47; font-size: 15px; font-weight: 800; letter-spacing: 2px; box-shadow: 0 5px 12px #496c5a20; }
+.gym-map-zone svg { color: #17a36c; }
+.gym-map-entry { z-index: 4; bottom: -18px; display: flex; align-items: center; gap: 8px; padding: 8px 24px 6px; border: 1px solid #a5c4b6; border-bottom: 0; border-radius: 16px 16px 0 0; background: #eff8f4; color: #294c3d; font-size: 13px; font-weight: 700; }
+.gym-map-entry svg { color: #6b9180; }
+.gym-map-machine { width: 128px; height: 124px; padding: 12px 9px 10px; gap: 2px; border: 1px solid #cbded4; border-radius: 15px; background: #ffffffeb; box-shadow: 0 7px 18px #31544017; transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease, background 220ms ease; }
+.gym-map-machine:hover { transform: translate(-50%, -52%); border-color: #6eb895; box-shadow: 0 11px 22px #31544029; }
+.gym-map-machine.is-selected { border: 2px solid #19ad73; background: linear-gradient(145deg, #ffffff, #def8e9); box-shadow: 0 0 0 4px #28c48017, 0 12px 25px #16915a31; }
+.gym-map-machine .gym-equipment-art { width: 92px; height: 76px; }
+.gym-map-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #152d23; font-size: 12px; line-height: 1.15; }
+.gym-map-number { left: 10px; top: 8px; color: #598071; font-size: 12px; font-weight: 700; }
+.gym-map-coach { right: -14px; bottom: -17px; display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 16px; background: #139966; font-size: 11px; box-shadow: 0 5px 12px #0d704b45; }
+.gym-map-plant { position: absolute; z-index: 2; width: 26px; height: 34px; border-radius: 80% 15% 70% 20%; background: #46a36c; box-shadow: 12px 3px 0 -3px #2f8053, 5px 16px 0 -5px #b48b65; transform: rotate(-17deg); }
+.gym-map-plant.plant-one { left: 15px; bottom: 18px; }
+.gym-map-plant.plant-two { right: 24px; top: 18px; transform: scaleX(-1) rotate(-17deg); }
+
+.gym-picker-wrap { margin: 12px; padding: 14px; border: 1px solid #d4e4dc; border-radius: 15px; background: #fffffff2; box-shadow: 0 8px 26px #38584716; }
+.gym-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.gym-picker-head > div { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.gym-picker-head strong { display: flex; align-items: center; gap: 8px; color: #183a2c; font-size: 16px; }
+.gym-picker-head strong svg, .gym-picker-head small svg { color: #139966; }
+.gym-picker-head span { color: #73867d; font-size: 11px; }
+.gym-picker-head small { display: flex; align-items: center; gap: 5px; color: #49705f; font-size: 11px; white-space: nowrap; }
+.gym-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-height: 260px; margin: 0; padding: 0; overflow: auto; background: transparent; border-radius: 0; }
+.gym-picker button { position: relative; display: grid; grid-template-columns: 27px 55px minmax(0, 1fr) 22px; align-items: center; gap: 5px; min-height: 72px; padding: 7px; border: 1px solid #dce9e2; border-radius: 11px; background: #fbfdfc; text-align: left; white-space: normal; }
+.gym-picker button:hover { border-color: #75bd9a; background: #f1faf5; }
+.gym-picker button[aria-pressed="true"] { border: 2px solid #17ad72; background: linear-gradient(135deg, #ffffff, #dff8e9); box-shadow: 0 7px 15px #18925d22; }
+.gym-picker .gym-equipment-art { width: 55px; height: 54px; }
+.gym-picker-number { display: grid; place-items: center; align-self: start; min-height: 27px; border-radius: 8px; color: #4c7664; font-size: 11px; font-weight: 800; }
+.gym-picker button[aria-pressed="true"] .gym-picker-number { background: #119e68; color: white; }
+.gym-picker button strong { min-width: 0; color: #1c352a; font-size: 12px; line-height: 1.35; }
+.gym-picker-arrow { color: #6d9583; }
+.gym-picker button[aria-pressed="true"] .gym-picker-arrow { color: #12a76e; }
+.gym-map-caption { margin: 5px 8px 14px; color: #60786c; }
+
+.gym-library-grid button { min-height: 88px; }
+.gym-library-grid button .gym-equipment-art { width: 68px; height: 62px; }
+
+@media (max-width: 1100px) {
+  .gym-map-machine { width: 112px; height: 112px; }
+  .gym-map-machine .gym-equipment-art { width: 78px; height: 68px; }
+  .gym-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .gym-map { padding: 43px 12px 23px; }
+  .gym-map-floor { min-width: 660px !important; }
+  .gym-map-machine { width: 118px; height: 112px; font-size: 10px !important; }
+  .gym-map-machine .gym-equipment-art { width: 80px; height: 66px; }
+  .gym-map-number { font-size: 10px; }
+  .gym-picker-wrap { margin: 9px; padding: 12px; }
+  .gym-picker-head { align-items: flex-start; }
+  .gym-picker-head > div { display: grid; gap: 3px; }
+  .gym-picker-head small { display: none; }
+  .gym-picker { grid-template-columns: repeat(2, minmax(145px, 1fr)); }
+  .gym-picker button { grid-template-columns: 24px 49px minmax(0, 1fr) 18px; min-height: 67px; }
+  .gym-picker .gym-equipment-art { width: 49px; height: 49px; }
 }
