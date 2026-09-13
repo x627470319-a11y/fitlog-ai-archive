@@ -180,6 +180,8 @@
 /* Visual asset library and map treatment based on the approved gym references. */
 .gym-equipment-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; flex: 0 0 auto; pointer-events: none; filter: drop-shadow(0 5px 5px #21372a24); }
 .gym-equipment-art img { position: absolute; display: block; max-width: none; user-select: none; }
+.gym-equipment-art.is-single img { position: static; width: 100%; height: 100%; object-fit: contain; }
+.gym-equipment-art.is-symbol { color: #21845c; }
 .gym-equipment-art.is-symbol { display: grid; place-items: center; overflow: visible; }
 .gym-equipment-art.is-symbol .gym-machine-symbol { width: 72%; height: 72%; }
 
