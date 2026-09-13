@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
+import { TrainingViews } from "@/components/TrainingViews";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
@@ -330,6 +331,8 @@ export default function TrainingPage() {
           </Link>
         }
       />
+
+      <TrainingViews active="records" />
 
       <section className="metric-grid">
         <div className="metric-card tone-green">

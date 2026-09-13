@@ -1,0 +1,4 @@
+.views { display: flex; gap: 24px; align-items: center; min-height: 48px; background: var(--surface); padding: 0 16px; border-radius: 8px; }
+.views a { display: inline-flex; align-items: center; min-height: 48px; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 650; color: var(--muted); white-space: nowrap; }
+.views a[aria-current="page"] { color: var(--green-2); border-color: var(--green); }
+.views a:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
