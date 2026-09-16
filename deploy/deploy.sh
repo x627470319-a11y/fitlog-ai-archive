@@ -28,11 +28,16 @@ run_ssh() {
 
 rsync -az --delete \
   -e "${SSH_COMMAND}" \
+  --exclude ".git" \
+  --exclude ".next" \
+  --exclude "node_modules" \
+  --exclude "audits" \
+  --exclude "tmp" \
+  --exclude "*.log" \
+  --exclude "tsconfig.tsbuildinfo" \
   --exclude ".env.local" \
   --exclude ".env" \
   --exclude ".env.production" \
-  --exclude "/.next" \
-  --exclude "/node_modules" \
   --exclude "/data" \
   --exclude "/uploads" \
   ./ "${REMOTE}:${SERVER_PATH}/"

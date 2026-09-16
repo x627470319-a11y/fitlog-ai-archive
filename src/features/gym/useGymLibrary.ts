@@ -8,6 +8,8 @@ import { buildGymCatalog, readGymSelection } from "./catalog";
 export function useGymLibrary() {
   const [catalog, setCatalog] = useState<GymEquipment[]>([]);
   const [ids, setIds] = useState<string[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [hasSaved, setHasSaved] = useState(false);
   const [storageKey, setStorageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -23,24 +25,38 @@ export function useGymLibrary() {
         if (!account.user?.id || !Array.isArray(data.exercises)) throw new Error("无法读取当前账号的训练库，请重新登录后重试。");
         const nextCatalog = buildGymCatalog(data.exercises as Exercise[]);
         const key = `${apiPath("/exercises")}:gym:v1:${account.user.id}`;
-        let initial: string[];
-        let message = "器械布局保存在当前账号的本机浏览器，暂不同步到其他设备。";
-        try { initial = readGymSelection(localStorage.getItem(key), nextCatalog, DEFAULT_EQUIPMENT); }
-        catch { initial = DEFAULT_EQUIPMENT.filter(id => nextCatalog.some(m => m.id === id)); message = "本地配置无法读取，已显示默认布局；重新增删后会尝试保存。"; }
+        let initial: string[], restored = false;
+        let message = "设置完成后点击保存场馆。仅保存在当前账号的本机浏览器。";
+        try { const raw = localStorage.getItem(key); initial = readGymSelection(raw, nextCatalog, DEFAULT_EQUIPMENT); restored = raw !== null; if(restored) message = "已读取保存的场馆。修改后请再次保存，仅本机有效。"; }
+        catch { initial = DEFAULT_EQUIPMENT.filter(id => nextCatalog.some(m => m.id === id)); message = "本地配置无法读取，已显示默认布局；请点击保存场馆重试。"; }
         if (controller.signal.aborted) return;
-        setCatalog(nextCatalog); setStorageKey(key); setIds(initial); setSaveMessage(message);
+        setCatalog(nextCatalog); setStorageKey(key); setIds(initial); setSavedIds(initial); setHasSaved(restored); setSaveMessage(message);
       } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "训练库加载失败。"); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     }
     void load(); return () => controller.abort();
   }, [attempt]);
-  const save = useCallback((next: string[]) => {
+  const dirty = !loading && !error && (!hasSaved || JSON.stringify(ids) !== JSON.stringify(savedIds));
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const update = useCallback((next: string[]) => {
     setIds(next);
+    setSaveMessage(hasSaved && JSON.stringify(next) === JSON.stringify(savedIds)
+      ? "已恢复到上次保存的场馆。仅当前账号的本机浏览器有效。"
+      : "布局有未保存的修改，请点击保存场馆。仅本机有效。");
+  }, [hasSaved, savedIds]);
+  const save = useCallback(() => {
     try {
-      if (!storageKey) throw new Error("No account");
-      localStorage.setItem(storageKey, JSON.stringify({version:1, ids:next}));
-      setSaveMessage("器械布局已保存在当前账号的本机浏览器，暂不同步到其他设备。");
-    } catch { setSaveMessage("浏览器未能保存，当前增删仅本页有效，请勿刷新。 "); }
-  }, [storageKey]);
-  return {catalog, ids, save, loading, error, saveMessage, retry:() => setAttempt(v => v + 1)};
+      if (!storageKey || loading || error) throw new Error("No account");
+      localStorage.setItem(storageKey, JSON.stringify({version:1, ids}));
+      setSavedIds([...ids]); setHasSaved(true);
+      setSaveMessage("场馆已保存。下次打开将恢复这套器械，仅当前账号的本机浏览器有效。");
+      return true;
+    } catch { setSaveMessage("保存失败，请重试。当前修改仅本页有效，请勿刷新。"); return false; }
+  }, [storageKey, ids, loading, error]);
+  return {catalog, ids, update, save, dirty, loading, error, saveMessage, retry:() => setAttempt(v => v + 1)};
 }

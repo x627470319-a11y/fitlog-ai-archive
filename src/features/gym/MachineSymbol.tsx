@@ -1,9 +1,18 @@
 import type { MachineKind } from "./demo";
+import { DETAILED_SIZES } from "./equipmentKinds";
 
 // Code-native equipment silhouettes, shared by the map and accessible picker.
 export function MachineSymbol({ kind }: { kind: MachineKind }) {
   return <svg viewBox="0 0 64 54" fill="none" aria-hidden="true" className="gym-machine-symbol">
     <g stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      {kind in DETAILED_SIZES ? <>
+        {kind === "bike" || kind === "air-bike" || kind === "elliptical" ? <><circle cx="18" cy="39" r="9"/><path d="M18 39l13-21 12 21H18m13-21h8m-5-2V9h13M43 39l7-13M27 13h10"/></>
+          : kind === "rower" ? <><circle cx="16" cy="30" r="11"/><path d="M18 42h39M30 34h17m-9 0v8M19 19V8h10"/></>
+          : kind === "stairs" ? <path d="M10 48h45V10H43v10H32v10H21v10H10zM9 34V8h44"/>
+          : kind === "ski" || kind === "bodyweight" || kind === "assisted-pullup" ? <><path d="M12 48V7h40v41M8 48h48M17 9v17m30-17v17"/><path d="M20 36h24" stroke="#18b875" strokeWidth="6"/></>
+          : kind === "leg-press" || kind === "hack-squat" || kind === "roman-chair" || kind === "tbar-row" ? <><path d="M8 48h48M16 44L43 9m-7 35L53 13M12 36h14m14-22h13"/><path d="M25 32l8-12" stroke="#18b875" strokeWidth="8"/></>
+          : <><path d="M12 48V8h15v40M8 48h48M38 44V31m-5-15h19v14M30 25l-2-9M47 32l9 8"/><path d="M33 33h17M34 18v9" stroke="#18b875" strokeWidth="5"/></>}
+      </> : null}
       {kind === "dumbbells" ? <><path d="M10 46V17h44v29M10 33h44M8 47h8m32 0h8" />{[20, 32, 44].map(x => <g key={x}><path d={`M${x - 3} 12v10m6-10v10m-6-5h6M${x - 3} 29v10m6-10v10m-6-5h6`} /></g>)}</> : null}
       {kind === "bench" ? <><path d="M12 28h40v7H12zM21 36v12m23-12v12M14 48h13m10 0h14" /><path d="M14 25h26" stroke="#18b875" strokeWidth="6" /></> : null}
       {kind === "squat" || kind === "smith" ? <><path d="M14 48V7h36v41M14 7l7 5h22l7-5M10 48h12m21 0h12M7 27h50M10 21v12m44-12v12" />{kind === "smith" ? <path d="M21 12v34m22-34v34" stroke="#18b875" /> : <path d="M14 17h5m26 0h5" />}</> : null}

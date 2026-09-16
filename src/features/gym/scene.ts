@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { coachPosition, type GymMachine, type GymRoom } from "./demo";
 import { makeGymModels } from "./models";
-import type { CoachMove } from "./coach";
+import { STILL_COACH, type CoachFrame } from "./horseFrames";
 
-export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; coachMove: CoachMove };
+export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; coachFrame: CoachFrame };
 
 export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, MACHINES: readonly GymMachine[], roomSize: GymRoom) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   const scene = new THREE.Scene();
-  const { room, machines, selection, coach, animateCoach } = makeGymModels(MACHINES, roomSize);
+  const { room, machines, selection, coach, animateCoach, onCoachReady, disposeCoach } = makeGymModels(MACHINES, roomSize);
   scene.add(room);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -26,7 +26,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   const currentTarget = fullTarget.clone(), targetPosition = fullPosition.clone(), targetLook = fullTarget.clone();
   const fromPosition = camera.position.clone(), fromLook = currentTarget.clone();
   let fromZoom = 1, targetZoom = 1, cameraStart: number | null = null, cameraPending = false;
-  let state: SceneState = { selectedId: null, focusId: null, motion: false, showCoach: true, coachMove: "flex" };
+  let state: SceneState = { selectedId: null, focusId: null, motion: false, showCoach: true, coachFrame: STILL_COACH };
   let disposed = false, lastFrame = 0, labelsDirty = true, animationTime = 0, appearance = 1;
   let viewport = { width: 1, height: 1 }, span = 10;
   const projection = new THREE.Vector3();
@@ -34,7 +34,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
 
   function render(time: number) {
     if (disposed) return;
-    // A slow halo and minifigure poses do not require a 60fps render loop.
+    // A slow halo and coach poses do not require a 60fps render loop.
     if (lastFrame && time - lastFrame < 1000 / 30) return;
     const dt = lastFrame ? Math.min((time - lastFrame) / 1000, 0.05) : 1 / 60;
     lastFrame = time;
@@ -48,7 +48,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     selection.material.uniforms.time.value = animationTime;
     selection.material.uniforms.animated.value = state.motion ? 1 : 0;
     if (coach.visible) {
-      animateCoach(animationTime, state.motion, state.coachMove);
+      animateCoach(state.coachFrame);
       appearance = state.motion ? Math.min(appearance + dt / 0.5, 1) : 1;
       coach.scale.setScalar(0.9 + 0.1 * (1 - Math.pow(1 - appearance, 3)));
     }
@@ -67,10 +67,12 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     host.dataset.focus = state.focusId || "all";
     host.dataset.moving = String(cameraPending);
     host.dataset.halo = state.motion ? "pulsing" : "static";
-    host.dataset.coachMove = state.coachMove;
+    host.dataset.coachMove = state.coachFrame.clip;
+    host.dataset.coachFrame = String(state.coachFrame.index);
     if (!cameraPending && !(state.motion && selection.visible)) { renderer.setAnimationLoop(null); lastFrame = 0; }
   }
   function wake() { if (!disposed && !document.hidden) renderer.setAnimationLoop(render); }
+  onCoachReady(wake);
   function startCamera() {
     fromPosition.copy(camera.position); fromLook.copy(currentTarget); fromZoom = camera.zoom;
     cameraPending = camera.position.distanceTo(targetPosition) > 0.002 || currentTarget.distanceTo(targetLook) > 0.002 || Math.abs(camera.zoom - targetZoom) > 0.002;
@@ -128,7 +130,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   return {
     update,
     dispose() {
-      disposed = true; observer.disconnect(); renderer.setAnimationLoop(null);
+      disposed = true; disposeCoach(); observer.disconnect(); renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener("pointerup", pick); renderer.domElement.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", visibility);
       const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();

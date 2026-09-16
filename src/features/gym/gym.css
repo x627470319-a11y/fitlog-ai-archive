@@ -198,7 +198,11 @@
 .gym-map-machine .gym-equipment-art { width: 92px; height: 76px; }
 .gym-map-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #152d23; font-size: 12px; line-height: 1.15; }
 .gym-map-number { left: 10px; top: 8px; color: #598071; font-size: 12px; font-weight: 700; }
-.gym-map-coach { right: -14px; bottom: -17px; display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 16px; background: #139966; font-size: 11px; box-shadow: 0 5px 12px #0d704b45; }
+.gym-map-coach { position: absolute; z-index: 6; display: block; width: 66px; height: 66px; transform: translate(34%, 30%); border-radius: 50%; pointer-events: none; filter: drop-shadow(0 8px 8px #173d2b47); transition: left 620ms cubic-bezier(.2,.78,.22,1), top 620ms cubic-bezier(.2,.78,.22,1), transform 220ms ease; }
+.gym-map-coach[data-placement="above"] { transform: translate(34%, -130%); }
+.gym-map-coach::after { content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -7px; height: 12px; border-radius: 50%; background: #183f2c32; filter: blur(4px); }
+.gym-map-coach img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.gym-page[data-motion="false"] .gym-map-coach { transition: none; }
 .gym-map-plant { position: absolute; z-index: 2; width: 26px; height: 34px; border-radius: 80% 15% 70% 20%; background: #46a36c; box-shadow: 12px 3px 0 -3px #2f8053, 5px 16px 0 -5px #b48b65; transform: rotate(-17deg); }
 .gym-map-plant.plant-one { left: 15px; bottom: 18px; }
 .gym-map-plant.plant-two { right: 24px; top: 18px; transform: scaleX(-1) rotate(-17deg); }
@@ -244,3 +248,17 @@
   .gym-picker button { grid-template-columns: 24px 49px minmax(0, 1fr) 18px; min-height: 67px; }
   .gym-picker .gym-equipment-art { width: 49px; height: 49px; }
 }
+
+/* Supplied horse frames remain in the 3D scene and panel; the map uses its round portrait. */
+.gym-coach-avatar { width: 98px; height: 164px; border-radius: 16px; background: #d9ece3; }
+.gym-coach-art { width: 96px; height: 164px; filter: drop-shadow(0 3px 3px #09251c26); }
+.gym-coach-art canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gym-coach-error { position: absolute; inset: 25% 5%; font-size: 11px; color: #203d32; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .gym-map-coach { transition: none; } }
+
+.gym-save-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 10px 16px; border: 1px solid #168260; border-radius: 9px; background: #f2fff8; color: #106648; font: inherit; font-weight: 700; cursor: pointer; }
+.gym-save-button:disabled { opacity: .45; cursor: wait; }
+.gym-save-badge { color: #39785e; font-size: 12px; white-space: nowrap; }
+.gym-save-badge.is-dirty { color: #9b611c; }
+.gym-manage { flex-wrap: wrap; }
+.gym-manage > p { flex: 1 1 240px; }

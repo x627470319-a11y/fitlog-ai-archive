@@ -1,16 +1,16 @@
+import { addDetailedModel } from "./detailedModels";
 import * as THREE from "three";
 import { type GymMachine, type GymRoom } from "./demo";
 import { makeSelectionHalo } from "./halo";
 import { makeCoach } from "./coach";
 
-export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
-  const steel = new THREE.MeshStandardMaterial({ color: "#74817c", metalness: 0.65, roughness: 0.35 });
+export function createEquipmentModel(machine: GymMachine) {
+  const steel = new THREE.MeshStandardMaterial({ color: "#424a49", metalness: 0.65, roughness: 0.35 });
   const dark = new THREE.MeshStandardMaterial({ color: "#28332e", roughness: 0.8 });
   const pad = new THREE.MeshStandardMaterial({ color: "#178b61", roughness: 0.8 });
   const orange = new THREE.MeshStandardMaterial({ color: "#eb9955", roughness: 0.6 });
   const white = new THREE.MeshStandardMaterial({ color: "#e9eee9", roughness: 0.9 });
   const floor = new THREE.MeshStandardMaterial({ color: "#39433e", roughness: 1 });
-  const room = new THREE.Group();
 
   function box(parent: THREE.Object3D, size: [number, number, number], pos: [number, number, number], material = steel) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -60,7 +60,7 @@ export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
   function machineModel(machine: GymMachine) {
     const group = new THREE.Group();
     group.name = machine.name; group.userData.machineId = machine.id;
-    switch (machine.kind) {
+    if (!addDetailedModel(group, machine.kind, {box,tube,plate,stack,steel,dark,pad,orange})) switch (machine.kind) {
       case "dumbbells":
         for (const x of [-1, 1]) box(group, [0.15, 1.2, 0.7], [x, 0.65, 0], steel);
         for (const y of [0.62, 1.08]) {
@@ -136,6 +136,16 @@ export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
     return group;
   }
 
+  return machineModel(machine);
+}
+
+export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
+  const room = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({color:"#e9eee9",roughness:.9});
+  const floor = new THREE.MeshStandardMaterial({color:"#39433e",roughness:1});
+  function box(parent: THREE.Object3D, size:[number,number,number], pos:[number,number,number], material:THREE.Material) {
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),material);mesh.position.set(...pos);mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  }
   box(room, [ROOM.width + 0.25, 0.18, ROOM.depth + 0.25], [0, -0.085, 0], floor);
   const grid = new THREE.GridHelper(ROOM.width, Math.round(ROOM.width), "#7c8780", "#65736b");
   grid.scale.z = ROOM.depth / ROOM.width; grid.position.y = 0.025; room.add(grid);
@@ -146,9 +156,9 @@ export function makeGymModels(layout: readonly GymMachine[], ROOM: GymRoom) {
     box(room, [1.4, 1.65, 0.04], [x, 1.55, -ROOM.depth / 2 + 0.08], new THREE.MeshStandardMaterial({ color: "#b5d7c9", roughness: 0.6 }));
     box(room, [0.07, 1.65, 0.07], [x, 1.55, -ROOM.depth / 2 + 0.12], white);
   }
-  const machines = layout.map(machineModel); room.add(...machines);
+  const machines = layout.map(createEquipmentModel); room.add(...machines);
   const selection = makeSelectionHalo(); room.add(selection);
 
   const actor = makeCoach(); room.add(actor.model);
-  return { room, machines, selection, coach: actor.model, animateCoach: actor.animate };
+  return { room, machines, selection, coach: actor.model, animateCoach: actor.animate, onCoachReady: actor.onReady, disposeCoach: actor.dispose };
 }

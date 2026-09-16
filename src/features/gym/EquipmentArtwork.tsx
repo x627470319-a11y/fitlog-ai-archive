@@ -1,10 +1,10 @@
+"use client";
+import { useEffect, useState } from "react";
 import { assetPath } from "@/lib/shared/basePath";
 import { MachineSymbol } from "./MachineSymbol";
 import type { MachineKind } from "./demo";
-import type { CoachMove } from "./coach";
 import { Activity, CircleHelp, Dumbbell, Footprints, PersonStanding, StretchHorizontal } from "lucide-react";
 
-type Crop = { file: string; sheetWidth: number; sheetHeight: number; x: number; y: number; width: number; height: number };
 
 
 const SINGLE_IMAGES: Record<string, string> = {
@@ -32,27 +32,20 @@ function EquipmentFallback({kind, name}: {kind: MachineKind; name: string}) {
   return <Icon className="gym-machine-symbol" strokeWidth={1.8}/>;
 }
 
+function ModelArtwork({kind,name}:{kind:MachineKind;name:string}) {
+  const [image,setImage]=useState("");
+  useEffect(()=>{let cancelled=false;setImage("");
+    import("./equipmentThumbnails").then(m=>m.equipmentThumbnail(kind)).then(url=>{if(!cancelled)setImage(url);}).catch(()=>{});
+    return ()=>{cancelled=true;};
+  },[kind]);
+  return <span className={`gym-equipment-art ${image?"is-single":"is-symbol"}`} aria-hidden="true" data-model-art={kind}>
+    {image?<img src={image} alt="" draggable={false}/>:<EquipmentFallback kind={kind} name={name}/>}
+  </span>;
+}
 export function EquipmentArtwork({id, kind, name}: {id: string; kind: MachineKind; name: string}) {
   const single = SINGLE_IMAGES[id] ?? SINGLE_IMAGES[`equipment:${name}`];
   if (single) return <span className="gym-equipment-art is-single" aria-hidden="true">
     <img src={assetPath(`/gym-assets/equipment/${single}.png`)} alt="" draggable={false} loading="lazy"/>
   </span>;
-  return <span className="gym-equipment-art is-symbol" aria-hidden="true"><EquipmentFallback kind={kind} name={name}/></span>;
-}
-
-const COACH_CROPS: Record<CoachMove, Omit<Crop, "file">> = {
-  flex: {sheetWidth:1448, sheetHeight:1086, x:1137, y:489, width:306, height:489},
-  curl: {sheetWidth:1448, sheetHeight:1086, x:704, y:13, width:416, height:416},
-  squat: {sheetWidth:1448, sheetHeight:1086, x:23, y:13, width:364, height:416},
-  press: {sheetWidth:1448, sheetHeight:1086, x:704, y:13, width:416, height:416},
-};
-
-export function CoachArtwork({move}: {move: CoachMove}) {
-  const crop = COACH_CROPS[move];
-  return <span className="gym-coach-art">
-    <img src={assetPath("/gym-assets/coach-poses.png")} alt="" aria-hidden="true" draggable={false} style={{
-      width:`${crop.sheetWidth / crop.width * 100}%`, height:`${crop.sheetHeight / crop.height * 100}%`,
-      left:`${-crop.x / crop.width * 100}%`, top:`${-crop.y / crop.height * 100}%`,
-    }}/>
-  </span>;
+  return <ModelArtwork kind={kind} name={name}/>;
 }

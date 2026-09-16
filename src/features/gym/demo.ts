@@ -1,10 +1,12 @@
+import { DETAILED_SIZES, type DetailedKind } from "./equipmentKinds";
 // Scene configuration only. Actions are read from the existing exercise library.
-export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic";
+export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | DetailedKind;
 export type GymAction = { id: string; name: string; image?: string; timed: boolean; steps: string };
 export type GymEquipment = { id: string; kind: MachineKind; name: string; note: string; size: { width: number; height: number; depth: number }; actions: GymAction[] };
 export type GymMachine = GymEquipment & { x: number; z: number; rotation: number };
 export type GymRoom = { width: number; depth: number; columns: number; rows: number };
 export const MODEL_SIZES: Record<MachineKind, GymEquipment["size"]> = {
+  ...DETAILED_SIZES,
   dumbbells: {width:2.1,height:1.05,depth:0.75}, bench: {width:0.7,height:0.5,depth:1.45},
   squat: {width:2.4,height:2.3,depth:1.7}, smith: {width:2.25,height:2.25,depth:1.6},
   lat: {width:1.3,height:2.3,depth:1.65}, row: {width:1.1,height:1.6,depth:2.15},

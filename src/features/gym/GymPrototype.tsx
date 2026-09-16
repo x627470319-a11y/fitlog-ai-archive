@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2 } from "lucide-react";
+import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { assetPath } from "@/lib/shared/basePath";
 import { arrangeGym, type DemoSet, type GymMachine } from "./demo";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
-import { CoachArtwork, EquipmentArtwork } from "./EquipmentArtwork";
-import type { CoachMove } from "./coach";
+import { EquipmentArtwork } from "./EquipmentArtwork";
+import { CoachArtwork } from "./CoachArtwork";
+import type { CoachMove, CoachFrame } from "./horseFrames";
+import { useCoachAnimation } from "./useCoachAnimation";
 import { useGymLibrary } from "./useGymLibrary";
 import { GymLibraryPicker } from "./GymLibraryPicker";
 import "./gym.css";
@@ -22,7 +24,7 @@ export function GymPrototype() {
   const {machines, room} = useMemo(() => arrangeGym(library.ids.flatMap(id => { const item = library.catalog.find(m => m.id === id); return item ? [item] : []; })), [library.ids, library.catalog]);
   const [view, setView] = useState<"2d" | "3d">("3d");
   const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
-  const [coachMove, setCoachMove] = useState<CoachMove>("flex");
+  const [coachMove, setCoachMove] = useState<CoachMove>("auto");
   const [selectedId, setSelectedId] = useState<string | null>("lat");
   const [focusId, setFocusId] = useState<string | null>(null);
   const [motion, setMotion] = useState(true);
@@ -56,7 +58,7 @@ export function GymPrototype() {
   const activeFocus = machines.some(m => m.id === focusId) ? focusId : null;
   function addMachine(id: string) {
     if (library.ids.includes(id)) return;
-    library.save([...library.ids, id]); setSelectedId(id); setFocusId(null);
+    library.update([...library.ids, id]); setSelectedId(id); setFocusId(null);
     if (removed?.id === id) setRemoved(null);
     setEditMessage(`已添加${library.catalog.find(m => m.id === id)?.name}，并自动排列。`);
   }
@@ -64,15 +66,16 @@ export function GymPrototype() {
     if (!selected) return;
     const next = library.ids.filter(id => id !== selected.id);
     setRemoved({id:selected.id, index:library.ids.indexOf(selected.id), name:selected.name});
-    library.save(next); setSelectedId(next[0] ?? null); setFocusId(null);
+    library.update(next); setSelectedId(next[0] ?? null); setFocusId(null);
     setEditMessage(`已从场馆移除${selected.name}，训练库和记录保留。`);
   }
   function undoRemove() {
     if (!removed || library.ids.includes(removed.id)) return;
     const next = [...library.ids]; next.splice(removed.index, 0, removed.id);
-    library.save(next); setSelectedId(removed.id); setFocusId(null); setRemoved(null); setEditMessage("已恢复器械。");
+    library.update(next); setSelectedId(removed.id); setFocusId(null); setRemoved(null); setEditMessage("已恢复器械。");
   }
-  const sceneState = useMemo(() => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, coachMove }), [activeId, activeFocus, animate, showCoach, coachMove]);
+  const coachFrame = useCoachAnimation(coachMove, animate && showCoach && Boolean(selected));
+  const sceneState = useMemo(() => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, coachFrame }), [activeId, activeFocus, animate, showCoach, coachFrame]);
   return <div className="page-stack gym-page" data-motion={animate}>
     <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
     <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局本机保存 · 训练记录仅演示</p></div>
@@ -87,7 +90,7 @@ export function GymPrototype() {
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
         <label className="gym-toggle"><input type="checkbox" checked={showCoach} onChange={event => setShowCoach(event.target.checked)} />教练</label>
       </div>
-      <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>从训练库添加器械</button><p role="status">{library.saveMessage}</p></div>
+      <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>从训练库添加器械</button><button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error)} onClick={() => { if(library.save()) setShowLibrary(false); }}><Save size={17}/>保存场馆</button><span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`}>{library.loading ? "读取中" : library.error ? "未加载" : library.dirty ? "未保存" : "已保存"}</span><p role="status">{library.saveMessage}</p></div>
       {library.loading ? <p className="gym-notice" role="status">正在读取训练库和场馆布局…</p> : null}
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={library.ids} onAdd={addMachine} onClose={() => setShowLibrary(false)}/> : null}
@@ -98,7 +101,7 @@ export function GymPrototype() {
         <section className="gym-stage" aria-label="场馆地图">
           {machines.length ? <div className="gym-viewport">
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
-              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach} />}
+              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach} motion={animate} />}
             </div> : null)}
           </div>
           : <div className="gym-empty gym-empty-room"><Box size={36}/><h2>场馆还没有器械</h2><p>从训练库选几台常用器械，开始布置。</p><button type="button" onClick={() => setShowLibrary(true)}>添加第一台器械</button></div>}
@@ -111,7 +114,7 @@ export function GymPrototype() {
           </div>
           <p className="gym-map-caption">{view === "2d" ? "可滑动地图查看全部器械，或使用下方器械按钮。" : "器械自动对齐，预留通道。点选编号或下方器械进入近景。"}</p>
         </section>
-        {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} coachMove={coachMove} onCoachMove={setCoachMove} records={records} onAdd={addRecord} /> : null}
+        {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} coachMove={coachMove} coachFrame={coachFrame} onCoachMove={setCoachMove} records={records} onAdd={addRecord} /> : null}
       </div> : null}
     </section>
     <section className="gym-session" aria-label="本页演示记录">
@@ -122,7 +125,7 @@ export function GymPrototype() {
   </div>;
 }
 
-function MachinePanel({ machine, showCoach, coachMove, onCoachMove, records, onAdd, onRemove }: { onRemove: () => void; machine: GymMachine; showCoach: boolean; coachMove: CoachMove; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
+function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, records, onAdd, onRemove }: { onRemove: () => void; machine: GymMachine; showCoach: boolean; coachMove: CoachMove; coachFrame: CoachFrame; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
   const [actionId, setActionId] = useState(machine.actions[0].id);
   const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5");
   const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
@@ -141,7 +144,7 @@ function MachinePanel({ machine, showCoach, coachMove, onCoachMove, records, onA
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><CoachArtwork move={coachMove}/></div><div className="gym-coach-content"><p><strong>积木教练</strong>选择动作，看教练动起来。</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="flex">展示肌肉</option><option value="curl">哑铃弯举</option><option value="squat">徒手深蹲</option><option value="press">哑铃推举</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
+    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><CoachArtwork frame={coachFrame}/></div><div className="gym-coach-content"><p><strong>肌肉马教练</strong>{coachFrame.clip === "idle" ? "休息一下，随时开练。" : coachFrame.clip === "curl" ? "哑铃弯举" : "舒展拉伸"}</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="auto">空闲自动切换</option><option value="curl">哑铃弯举</option><option value="stretch">舒展拉伸</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
     <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{machine.actions.map(item => <label key={item.id} className={actionId === item.id ? "is-selected" : ""}>
       <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={actionId === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} /><span>{item.name}</span>
