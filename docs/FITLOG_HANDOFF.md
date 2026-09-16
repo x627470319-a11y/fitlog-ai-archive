@@ -1,5 +1,15 @@
 # Fitlog 接手记录
 
+## 2026-09-16 云端合并与部署
+
+- 将训练馆完整功能并入 `main`，提交 `a16b345`：35 类器械专用程序化模型/缩略图、明确的“保存场馆”流程、肌肉马动作帧与 2D 地图移动均已进入现有 Fitlog，未拆成独立站点。
+- 部署到现有生产目录 `/opt/fitlog-ai`，继续使用原 systemd 服务 `fitlog-ai`、生产环境文件和 `/fitlog` 子路径。部署脚本新增排除 `.git`、`.next`、`node_modules`、`data`、`uploads`、环境文件、审计/临时/日志目录，避免覆盖运行数据或同步本机构建产物。
+- 部署前备份保存在 `/opt/fitlog-backups/predeploy-20260916-223415/`：`preserved-state.tgz` SHA256 `f9c8f2d38532534f98feb603a201285381bb06301cf00f10a54660cecb14f3ba`，`source.tgz` SHA256 `efc4bc7661f2e6585cf1c9421dc3cd0827e8581f8bb15f1f1c67d334259072fc`。
+- 锁文件依赖升级到 Next.js 16.3.5，并更新 `baseline-browser-mapping`、`postcss`、`sharp`；`npm audit --audit-level=moderate` 为 0 漏洞。源码 `npm run lint`、隔离生产构建、服务器 `npm ci` 和生产构建均通过。
+- 上线后 systemd 为 `active`，应用内部与公开健康接口均返回 200。使用一次性云端游客会话验证 `/fitlog/training/gym`、`/fitlog/api/auth/me`、圆形地图头像和教练动作帧均返回 200，页面包含“我的训练馆”“保存场馆”“从训练库添加器械”；测试游客随后已从生产库清理。
+- 数据核对：部署前 4.1 MB SQLite WAL 在重启时正常 checkpoint，主库由 438,272 字节增长到 442,368 字节；历史数据库备份和 `uploads` 均保留。未新增数据库迁移，场馆布局仍按账号保存在当前浏览器 localStorage。
+- 公开入口：<https://prompttomotion.com.cn/fitlog/training/gym>。未登录访问会按现有认证规则 307 跳转到登录页。
+
 ## 2026-09-16 2D 地图肌肉马移动
 
 - 用户提供的圆形肌肉马 PNG 保存为 `public/gym-assets/horse-coach/map-avatar.png`，仅替换 2D 地图角色；3D 场馆和动作面板继续使用原有弯举/拉伸帧。
