@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
+import { ArrowRight, Bell, ChevronDown, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
@@ -334,105 +334,133 @@ export default function TrainingPage() {
 
       <TrainingViews active="records" />
 
-      <section className="metric-grid">
-        <div className="metric-card tone-green">
-          <span>本周训练</span>
-          <strong>{weeklyLogs.length}<small>次</small></strong>
+      <section className="training-start-panel" aria-labelledby="training-start-title">
+        <div>
+          <span className="eyebrow">今天的训练入口</span>
+          <h2 id="training-start-title">先选器械，再开始训练</h2>
+          <p>在场馆里点选器械，直接进入相关动作；也可以快速记录一组训练。</p>
         </div>
-        <div className="metric-card tone-orange">
-          <span>本周时长</span>
-          <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
-        </div>
-        <div className="metric-card">
-          <span>本周容量</span>
-          <strong>{Math.round(weeklyVolume)}<small>kg</small></strong>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>训练部位覆盖</h2>
-            <p>最近 7 天</p>
-          </div>
-        </div>
-        <div className="coverage-grid">
-          {weeklyMuscles.length ? (
-            weeklyMuscles.map(([muscle, count]) => (
-              <div key={muscle}>
-                <span>{muscle}</span>
-                <strong>{count}</strong>
-              </div>
-            ))
-          ) : (
-            <p className="empty-text">本周还没有训练记录</p>
-          )}
+        <div className="training-start-actions">
+          <Link className="button primary" href="/training/gym">
+            进入我的训练馆
+            <ArrowRight size={17} />
+          </Link>
+          <a className="button secondary" href="#quick-log">
+            快速记录
+          </a>
         </div>
       </section>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>本周训练计划</h2>
-            <p>按主要部位覆盖给出轻量提醒。</p>
-          </div>
-          <Trophy size={22} />
-        </div>
-        <div className="tag-row">
-          {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
-        </div>
-        {personalRecords.length ? (
-          <div className="record-grid">
-            {personalRecords.map((record) => (
-              <div key={record.exercise}>
-                <strong>{record.exercise}</strong>
-                <span>最大重量 {record.maxWeight} kg</span>
-                <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
-        )}
-      </section>
-
-      {templates.length ? (
-        <section className="panel">
-          <div className="section-head">
-            <div>
-              <h2>训练模板</h2>
-              <p>一键套用常做训练，适合手机快速录入。</p>
+      <details className="training-secondary">
+        <summary>
+          <span>
+            <strong>本周训练概览</strong>
+            <small>{weeklyLogs.length} 次训练 · {Math.round(weeklyVolume)} kg 总容量</small>
+          </span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </summary>
+        <div className="training-secondary-content">
+          <section className="metric-grid">
+            <div className="metric-card tone-green">
+              <span>本周训练</span>
+              <strong>{weeklyLogs.length}<small>次</small></strong>
             </div>
-            <ClipboardList size={22} />
-          </div>
-          <div className="quick-grid">
-            {templates.slice(0, 8).map((template) => (
-              <article className="template-card" key={template.id}>
-                <button className="template-main" type="button" onClick={() => applyTemplate(template)}>
-                  <strong>{template.name}</strong>
-                  <span>
-                    {template.exercise_name} · {template.sets}×{template.reps} · {template.duration_minutes} 分钟
-                  </span>
-                </button>
-                <button
-                  className="mini-action danger"
-                  type="button"
-                  onClick={() => deleteTemplate(template)}
-                  disabled={deletingTemplateId === template.id}
-                >
-                  <Trash2 size={14} />
-                  {deletingTemplateId === template.id ? "删除中" : "删除"}
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+            <div className="metric-card tone-orange">
+              <span>本周时长</span>
+              <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
+            </div>
+            <div className="metric-card">
+              <span>本周容量</span>
+              <strong>{Math.round(weeklyVolume)}<small>kg</small></strong>
+            </div>
+          </section>
 
-      <form className="panel" onSubmit={saveTraining}>
+          <section className="panel">
+            <div className="section-head">
+              <div>
+                <h2>训练部位覆盖</h2>
+                <p>最近 7 天</p>
+              </div>
+            </div>
+            <div className="coverage-grid">
+              {weeklyMuscles.length ? (
+                weeklyMuscles.map(([muscle, count]) => (
+                  <div key={muscle}>
+                    <span>{muscle}</span>
+                    <strong>{count}</strong>
+                  </div>
+                ))
+              ) : (
+                <p className="empty-text">本周还没有训练记录</p>
+              )}
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="section-head">
+              <div>
+                <h2>本周训练计划</h2>
+                <p>按主要部位覆盖给出轻量提醒。</p>
+              </div>
+              <Trophy size={22} />
+            </div>
+            <div className="tag-row">
+              {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
+            </div>
+            {personalRecords.length ? (
+              <div className="record-grid">
+                {personalRecords.map((record) => (
+                  <div key={record.exercise}>
+                    <strong>{record.exercise}</strong>
+                    <span>最大重量 {record.maxWeight} kg</span>
+                    <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
+            )}
+          </section>
+
+          {templates.length ? (
+            <section className="panel">
+              <div className="section-head">
+                <div>
+                  <h2>训练模板</h2>
+                  <p>一键套用常做训练，适合手机快速录入。</p>
+                </div>
+                <ClipboardList size={22} />
+              </div>
+              <div className="quick-grid">
+                {templates.slice(0, 8).map((template) => (
+                  <article className="template-card" key={template.id}>
+                    <button className="template-main" type="button" onClick={() => applyTemplate(template)}>
+                      <strong>{template.name}</strong>
+                      <span>
+                        {template.exercise_name} · {template.sets}×{template.reps} · {template.duration_minutes} 分钟
+                      </span>
+                    </button>
+                    <button
+                      className="mini-action danger"
+                      type="button"
+                      onClick={() => deleteTemplate(template)}
+                      disabled={deletingTemplateId === template.id}
+                    >
+                      <Trash2 size={14} />
+                      {deletingTemplateId === template.id ? "删除中" : "删除"}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </details>
+
+      <form id="quick-log" className="panel training-log-form" onSubmit={saveTraining}>
         <div className="section-head">
           <div>
-            <h2>新增训练</h2>
+            <h2>快速记录训练</h2>
             <p>动作可从内置动作库选择，也可以手动输入</p>
           </div>
         </div>
@@ -568,41 +596,44 @@ export default function TrainingPage() {
         </button>
       </form>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>训练历史</h2>
-            <p>最近 60 条记录</p>
+      <details className="training-secondary training-history">
+        <summary>
+          <span>
+            <strong>训练历史</strong>
+            <small>最近 60 条记录 · {logs.length} 条</small>
+          </span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </summary>
+        <div className="training-secondary-content">
+          <div className="list-stack">
+            {logs.length ? (
+              logs.map((log) => (
+                <div className="list-row tall" key={log.id}>
+                  <div>
+                    <strong>{log.exercise_name}</strong>
+                    <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
+                    <small>
+                      {log.sets} 组 × {log.reps} 次 · {log.weight_kg} kg · {log.duration_minutes} 分钟
+                    </small>
+                  </div>
+                  <div className="history-actions">
+                    <button className="mini-action primary" type="button" onClick={() => reuseLog(log)}>
+                      <RotateCcw size={14} />
+                      再练一次
+                    </button>
+                    <button className="mini-action danger" type="button" onClick={() => deleteTraining(log)} disabled={deletingId === log.id}>
+                      <Trash2 size={14} />
+                      {deletingId === log.id ? "删除中" : "删除"}
+                    </button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="empty-text">还没有训练记录</p>
+            )}
           </div>
         </div>
-        <div className="list-stack">
-          {logs.length ? (
-            logs.map((log) => (
-              <div className="list-row tall" key={log.id}>
-                <div>
-                  <strong>{log.exercise_name}</strong>
-                  <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
-                  <small>
-                    {log.sets} 组 × {log.reps} 次 · {log.weight_kg} kg · {log.duration_minutes} 分钟
-                  </small>
-                </div>
-                <div className="history-actions">
-                  <button className="mini-action primary" type="button" onClick={() => reuseLog(log)}>
-                    <RotateCcw size={14} />
-                    再练一次
-                  </button>
-                  <button className="mini-action danger" type="button" onClick={() => deleteTraining(log)} disabled={deletingId === log.id}>
-                    <Trash2 size={14} />
-                    {deletingId === log.id ? "删除中" : "删除"}
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="empty-text">还没有训练记录</p>
-          )}
-        </div>
-      </section>
+      </details>
     </div>
   );
 }
