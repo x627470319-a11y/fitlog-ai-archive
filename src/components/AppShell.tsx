@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, CalendarDays, Dumbbell, LogOut, Settings, Shield, UserPlus, Utensils } from "lucide-react";
+import { Activity, ClipboardList, Dumbbell, LogOut, Settings, Shield, UserPlus } from "lucide-react";
 import type { PublicUser } from "@/lib/shared/types";
 import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
 
 const navItems = [
-  { href: "/", label: "首页", icon: Activity },
-  { href: "/food", label: "饮食", icon: Utensils },
-  { href: "/training", label: "训练", icon: Dumbbell },
-  { href: "/plan", label: "计划", icon: CalendarDays },
+  { href: "/", label: "今日", icon: Activity },
+  { href: "/training", label: "记录", icon: ClipboardList },
+  { href: "/training/gym", label: "训练馆", icon: Dumbbell },
   { href: "/settings", label: "我的", icon: Settings }
 ];
 
@@ -75,7 +74,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="bottom-nav" aria-label="主导航">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || (item.href !== "/training" && pathname.startsWith(`${item.href}/`));
             return (
               <Link key={item.href} className={active ? "nav-item active" : "nav-item"} href={item.href} aria-current={active ? "page" : undefined}>
                 <Icon aria-hidden="true" size={20} strokeWidth={2.2} />
