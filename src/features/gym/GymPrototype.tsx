@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
-import { assetPath } from "@/lib/shared/basePath";
+import { apiPath, assetPath } from "@/lib/shared/basePath";
+import { todayLocalDate } from "@/lib/shared/date";
 import { arrangeGym, type DemoSet, type GymMachine } from "./demo";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
@@ -78,7 +79,7 @@ export function GymPrototype() {
   const sceneState = useMemo(() => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, coachFrame }), [activeId, activeFocus, animate, showCoach, coachFrame]);
   return <div className="page-stack gym-page" data-motion={animate}>
     <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
-    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局本机保存 · 训练记录仅演示</p></div>
+    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局本机保存 · 训练记录写入账户</p></div>
     <section className="gym-workspace" aria-label="训练馆体验样机">
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{machines.length} 类器械</small></strong>
@@ -95,7 +96,7 @@ export function GymPrototype() {
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={library.ids} onAdd={addMachine} onClose={() => setShowLibrary(false)}/> : null}
       <div className="gym-edit-status" role="status">{editMessage}{removed ? <button type="button" onClick={undoRemove}><Undo2 size={15}/>撤销移除</button> : null}</div>
-      {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和试记。</p> : null}
+      {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和记录训练。</p> : null}
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
@@ -117,9 +118,9 @@ export function GymPrototype() {
         {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} coachMove={coachMove} coachFrame={coachFrame} onCoachMove={setCoachMove} records={records} onAdd={addRecord} /> : null}
       </div> : null}
     </section>
-    <section className="gym-session" aria-label="本页演示记录">
-      <div><strong>本页演示记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>仅本页有效，刷新或离开页面后清空；不会计入训练历史。</p></div>
-      <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空演示</button>
+    <section className="gym-session" aria-label="本次训练记录">
+      <div><strong>本次训练记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>训练已保存到训练记录；这里仅显示本次操作，清空只会清理本页列表。</p></div>
+      <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button>
       {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{record.timed ? `${record.minutes} 分钟` : `${record.weight} kg × ${record.reps} 次`}</b></li>)}</ul> : null}
     </section>
   </div>;
@@ -128,19 +129,45 @@ export function GymPrototype() {
 function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, records, onAdd, onRemove }: { onRemove: () => void; machine: GymMachine; showCoach: boolean; coachMove: CoachMove; coachFrame: CoachFrame; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
   const [actionId, setActionId] = useState(machine.actions[0].id);
   const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5");
-  const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
+  const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState(""), [saving, setSaving] = useState(false);
   const action = machine.actions.find(item => item.id === actionId)!;
   const count = records.filter(record => record.machineId === machine.id && record.actionId === actionId).length;
   const isCardio = action.timed;
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (records.length >= 200) { setMessage("本页演示已达 200 组，请清空后继续体验。"); return; }
+    if (records.length >= 200) { setMessage("本页列表已达 200 组，请清空后继续记录。"); return; }
     const w = Number(weight), r = Number(reps), m = Number(minutes);
     if (isCardio ? !Number.isFinite(m) || m <= 0 || m > 600 : !Number.isFinite(w) || w < 0 || w > 1000 || !Number.isInteger(r) || r < 1 || r > 500) {
-      setMessage("请填写有效的演示数值。"); return;
+      setMessage("请填写有效的训练数值。"); return;
     }
-    onAdd({ machineId: machine.id, machineName: machine.name, timed: isCardio, actionId, actionName: action.name, weight: w, reps: r, minutes: m });
-    setMessage(`已试记「${action.name}」一组，仅保留在本页。`);
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch(apiPath("/training/logs"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: todayLocalDate(),
+          training_type: action.trainingType,
+          muscle_group: action.muscleGroup,
+          exercise_name: action.name,
+          sets: isCardio ? 0 : 1,
+          reps: isCardio ? 0 : r,
+          weight_kg: isCardio ? 0 : w,
+          duration_minutes: isCardio ? m : 0,
+          note: `训练馆 · ${machine.name}`,
+          save_template: false
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "训练记录保存失败");
+      onAdd({ machineId: machine.id, machineName: machine.name, timed: isCardio, actionId, actionName: action.name, weight: w, reps: r, minutes: m });
+      setMessage(`已保存「${action.name}」训练记录。`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "训练记录保存失败，请重试。");
+    } finally {
+      setSaving(false);
+    }
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
@@ -150,16 +177,16 @@ function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, 
       <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={actionId === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} /><span>{item.name}</span>
     </label>)}</fieldset>
     <form className="gym-record-form" onSubmit={submit}>
-      <div className="gym-record-heading"><h3>演示记录</h3><span>当前动作 {count} 组</span></div>
+      <div className="gym-record-heading"><h3>记录训练</h3><span>本次动作 {count} 组</span></div>
       <div className="gym-fields">
         {isCardio ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label> : <>
           <label><span>重量（kg）</span><input aria-label="演示重量（kg）" type="number" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
           <label><span>次数（次）</span><input aria-label="演示次数" type="number" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
         </>}
       </div>
-      <button type="submit" className="gym-primary">试记一组</button>
+      <button type="submit" className="gym-primary" disabled={saving}>{saving ? "保存中…" : "保存一组"}</button>
       <button type="button" className="gym-teaching-button" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}><PlayCircle size={18} />查看教学</button>
-      <p className="gym-feedback" role="status">{message || "数值仅用于操作演示，不是训练建议。"}</p>
+      <p className="gym-feedback" role="status">{message || "填写重量和次数后保存训练记录。"}</p>
     </form>
     {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
       <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>

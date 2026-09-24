@@ -14,7 +14,9 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
     if (!group.actions.some(a => a.id === String(exercise.id))) group.actions.push({
       id:String(exercise.id), name:exercise.name,
       image:hasRealExerciseMedia(exercise.demo_media_url) ? exercise.demo_media_url : undefined,
-      timed:["有氧运动", "拉伸"].includes(exercise.training_type), steps:exercise.steps
+      timed:["有氧运动", "拉伸"].includes(exercise.training_type), steps:exercise.steps,
+      trainingType: exercise.training_type as GymEquipment["actions"][number]["trainingType"],
+      muscleGroup: exercise.muscle_group || "全身"
     });
   }
   for (const exercise of exercises) {

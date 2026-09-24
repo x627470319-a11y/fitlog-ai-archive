@@ -1,7 +1,8 @@
 import { DETAILED_SIZES, type DetailedKind } from "./equipmentKinds";
+import type { TrainingType } from "@/lib/shared/types";
 // Scene configuration only. Actions are read from the existing exercise library.
 export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | DetailedKind;
-export type GymAction = { id: string; name: string; image?: string; timed: boolean; steps: string };
+export type GymAction = { id: string; name: string; image?: string; timed: boolean; steps: string; trainingType: TrainingType; muscleGroup: string };
 export type GymEquipment = { id: string; kind: MachineKind; name: string; note: string; size: { width: number; height: number; depth: number }; actions: GymAction[] };
 export type GymMachine = GymEquipment & { x: number; z: number; rotation: number };
 export type GymRoom = { width: number; depth: number; columns: number; rows: number };
