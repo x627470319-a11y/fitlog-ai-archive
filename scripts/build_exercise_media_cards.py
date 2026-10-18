@@ -12,8 +12,15 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "tmp" / "exercise-media-raw"
 OUT_DIR = ROOT / "public" / "exercise-media" / "machines"
-FONT_PATH = Path("/System/Library/Fonts/STHeiti Medium.ttc")
-NUMBER_FONT_PATH = Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf")
+def _first_existing(*paths: str) -> Path:
+  for p in paths:
+    if Path(p).exists():
+      return Path(p)
+  return Path(paths[0])
+
+
+FONT_PATH = _first_existing("/System/Library/Fonts/STHeiti Medium.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc")
+NUMBER_FONT_PATH = _first_existing("/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", str(FONT_PATH))
 CANVAS_SIZE = (1672, 941)
 ART_BOX = (372, 112, 1608, 706)
 BLUE = (20, 105, 185, 255)
@@ -56,6 +63,14 @@ CARDS: list[ExerciseCard] = [
   ExerciseCard(21, "爬楼机", "stair-climber.png", "臀腿、心肺", "稳定踩踏台阶，逐步降速", "不要把身体压在扶手上"),
   ExerciseCard(22, "风阻单车间歇", "air-bike-interval.png", "全身、心肺", "手脚同步冲刺，再低强度恢复", "先热身，冲刺时间不要过长"),
   ExerciseCard(23, "滑雪机", "ski-erg.png", "背、核心、三头、心肺", "手柄向下拉，控制回到头顶", "髋部参与，不要只用手臂拉"),
+  ExerciseCard(24, "雪橇推拉", "sled-push-pull.png", "腿、臀、核心、心肺", "身体前倾向前推，转身握绳拉回", "低重心小步蹬地，背部保持中立"),
+  ExerciseCard(25, "沙袋弓步走", "sandbag-lunges.png", "股四头肌、臀大肌、核心", "向前迈步下蹲，前脚蹬地站起", "沙袋放肩后，膝盖跟脚尖同向"),
+  ExerciseCard(26, "药球墙球", "wall-ball.png", "股四头肌、臀、三角肌、心肺", "下蹲后起身，把球推向墙上目标", "蹲到位再起，接球后顺势下蹲"),
+  ExerciseCard(27, "地雷架单臂推举", "landmine-press.png", "三角肌前束、上胸、三头肌", "沿斜上方推出，控制下放", "核心收紧，不要腰部后仰"),
+  ExerciseCard(28, "腰带深蹲", "belt-squat.png", "股四头肌、臀大肌、内收肌", "垂直下蹲，再站起", "膝盖跟脚尖同向，腰带固定在髋部"),
+  ExerciseCard(29, "钟摆深蹲", "pendulum-squat.png", "股四头肌、臀大肌", "沿弧形轨迹下蹲，再推起", "背部贴垫，膝盖不要内扣"),
+  ExerciseCard(30, "双杠臂屈伸自重", "bodyweight-dips-station.png", "肱三头肌、胸大肌、肩前束", "屈肘下放，再推起", "沉肩不耸肩，下放不过深"),
+  ExerciseCard(31, "GHD背伸", "ghd-back-extension.png", "竖脊肌、臀大肌、腿后侧", "髋部折叠下放，再伸髋起身", "背部中立，起身到水平即可"),
 ]
 
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { coachPosition, type GymMachine, type GymRoom } from "./demo";
 import { makeGymModels } from "./models";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { STILL_COACH, type CoachFrame } from "./horseFrames";
 
 export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; coachFrame: CoachFrame };
@@ -10,15 +11,22 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   const scene = new THREE.Scene();
   const { room, machines, selection, coach, animateCoach, onCoachReady, disposeCoach } = makeGymModels(MACHINES, roomSize);
   scene.add(room);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+  // Image-based lighting from a procedural studio room gives metals real reflections.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose();
+  scene.environment = envMap; scene.environmentIntensity = 0.55;
   renderer.domElement.setAttribute("aria-label", "可点选器械的三维场馆；也可使用下方器械按钮");
   renderer.domElement.setAttribute("role", "img");
   host.prepend(renderer.domElement);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#82998a", 2.7));
-  const sun = new THREE.DirectionalLight("#fffcf2", 3.1); sun.position.set(-3, Math.max(roomSize.width, roomSize.depth), 10); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -roomSize.width; sun.shadow.camera.right = roomSize.width;
+  scene.add(new THREE.HemisphereLight("#f4fbff", "#5c6e64", 1.15));
+  const fill = new THREE.DirectionalLight("#cfe6ff", 0.7); fill.position.set(12, 6, -6); scene.add(fill);
+  const sun = new THREE.DirectionalLight("#fff1dc", 2.6); sun.position.set(-3, Math.max(roomSize.width, roomSize.depth), 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0004; sun.shadow.camera.left = -roomSize.width; sun.shadow.camera.right = roomSize.width;
   sun.shadow.camera.top = roomSize.depth; sun.shadow.camera.bottom = -roomSize.depth; sun.shadow.camera.far = 160; sun.shadow.normalBias = 0.04; scene.add(sun);
   const camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 250);
   const fullPosition = new THREE.Vector3(12, 13, 18).multiplyScalar(Math.max(roomSize.width, roomSize.depth) / 14), fullTarget = new THREE.Vector3(0, 0.65, 0);
@@ -121,9 +129,35 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     while (object && !object.userData.machineId) object = object.parent;
     if (object) onSelect(object.userData.machineId as string);
   }
+  let hovered: THREE.Object3D | null = null, hoverFrame = 0, hoverEvent: PointerEvent | null = null;
+  function setHighlight(group: THREE.Object3D | null, on: boolean) {
+    group?.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m instanceof THREE.MeshStandardMaterial) {
+      m.emissive.setHex(on ? 0x1fae74 : (m.userData.baseEmissive ?? 0)); m.emissiveIntensity = on ? 0.28 : 1;
+    } });
+  }
+  function hover(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    hoverEvent = event; if (hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0; const e = hoverEvent; if (!e || disposed) return;
+      const bounds = renderer.domElement.getBoundingClientRect();
+      pointer.set((e.clientX - bounds.left) / bounds.width * 2 - 1, -((e.clientY - bounds.top) / bounds.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      let object: THREE.Object3D | null = raycaster.intersectObjects(machines, true)[0]?.object ?? null;
+      while (object && !object.userData.machineId) object = object.parent;
+      if (object === hovered) return;
+      setHighlight(hovered, false); hovered = object; setHighlight(hovered, true);
+      renderer.domElement.style.cursor = hovered ? "pointer" : "default";
+      host.dataset.hover = hovered ? String(hovered.userData.machineId) : "";
+      labelsDirty = true; wake();
+    });
+  }
+  function leave() { if (!hovered) return; setHighlight(hovered, false); hovered = null; host.dataset.hover = ""; wake(); }
   function lost(event: Event) { event.preventDefault(); renderer.setAnimationLoop(null); onUnavailable(); }
   function visibility() { if (document.hidden) renderer.setAnimationLoop(null); else wake(); }
   renderer.domElement.addEventListener("pointerup", pick);
+  renderer.domElement.addEventListener("pointermove", hover);
+  renderer.domElement.addEventListener("pointerleave", leave);
   renderer.domElement.addEventListener("webglcontextlost", lost);
   document.addEventListener("visibilitychange", visibility);
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
@@ -131,6 +165,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     update,
     dispose() {
       disposed = true; disposeCoach(); observer.disconnect(); renderer.setAnimationLoop(null);
+      if (hoverFrame) cancelAnimationFrame(hoverFrame);
+      renderer.domElement.removeEventListener("pointermove", hover); renderer.domElement.removeEventListener("pointerleave", leave);
       renderer.domElement.removeEventListener("pointerup", pick); renderer.domElement.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", visibility);
       const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
@@ -140,7 +176,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
           for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
         }
       });
-      geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose();
+      geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose(); envMap.dispose();
+      for (const m of materials) for (const t of [(m as THREE.MeshStandardMaterial).map]) if (t && t.image instanceof HTMLCanvasElement) t.dispose();
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     }
   };

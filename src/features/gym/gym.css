@@ -262,3 +262,167 @@
 .gym-save-badge.is-dirty { color: #9b611c; }
 .gym-manage { flex-wrap: wrap; }
 .gym-manage > p { flex: 1 1 240px; }
+
+/* Premium floor-plan polish: rubber zones, legend, glass cards, dark-mode. */
+.gym-scene {
+  background:
+    radial-gradient(ellipse 70% 55% at 58% 42%, #f7fbf8 0%, transparent 62%),
+    linear-gradient(160deg, #e8f4ec 0%, #c5ddd0 55%, #b3d0c0 100%);
+}
+.gym-scene-label {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid #ffffff55;
+  background: linear-gradient(180deg, #1c322be6, #12241ee8);
+  box-shadow: 0 6px 18px #0a1a1233, inset 0 1px 0 #ffffff22;
+  letter-spacing: .02em;
+}
+.gym-scene-label.is-selected {
+  border-color: #7af0bc;
+  background: linear-gradient(180deg, #127a52, #0a4a34);
+  box-shadow: 0 0 0 3px #28c48033, 0 10px 22px #0a503640;
+}
+.gym-scene[data-hover] .gym-scene-label:not(.is-selected) { opacity: .88; }
+
+.gym-map {
+  padding: 52px 22px 28px;
+  background:
+    radial-gradient(circle at 18% 82%, #d8f0e4aa 0, transparent 28%),
+    radial-gradient(circle at 82% 18%, #ffffffcc 0, transparent 30%),
+    linear-gradient(150deg, #eaf7f0, #c9e4d6 60%, #b7d8c8);
+}
+.gym-map-floor {
+  position: relative;
+  overflow: hidden;
+  background-color: #2a312e;
+  background-image:
+    linear-gradient(#3a444055 1px, transparent 1px),
+    linear-gradient(90deg, #3a444055 1px, transparent 1px),
+    radial-gradient(circle at 30% 40%, #46524c 0, #2f3733 55%, #232a27 100%);
+  background-size: 28px 28px, 28px 28px, auto;
+  border: 8px solid #6f8f80;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 0 0 3px #a8c4b6,
+    inset 0 0 40px #00000055,
+    0 16px 36px #2f4a3a33;
+}
+.gym-map-zones {
+  position: absolute; inset: 10px; pointer-events: none; z-index: 1;
+  display: grid; grid-template-rows: 1fr 18px 0.42fr; gap: 0;
+}
+.gym-map-zone-band { border-radius: 14px; }
+.gym-map-zone-band.is-strength {
+  background: linear-gradient(180deg, #2d6b5244, #1d403444);
+  box-shadow: inset 0 0 0 1px #5ea88766;
+}
+.gym-map-zone-band.is-aisle {
+  margin: 0 8%; border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #c4a57466, transparent);
+}
+.gym-map-zone-band.is-cardio {
+  background: linear-gradient(180deg, #2a4f6d33, #1a304033);
+  box-shadow: inset 0 0 0 1px #6a9cbc44;
+}
+.gym-map-zone-band.is-empty { opacity: 0; }
+.gym-map-zone {
+  z-index: 3; top: 12px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  padding: 0 18px; border: 1px solid #c5ddd2; border-radius: 999px;
+  background: linear-gradient(180deg, #ffffffee, #eefaf4ee);
+  color: #1f4a38; font-size: 13px; font-weight: 800; letter-spacing: 2px;
+  box-shadow: 0 8px 18px #00000044; backdrop-filter: blur(8px);
+}
+.gym-map-zone.is-cardio {
+  left: auto; right: 18px; top: auto; bottom: 14px; transform: none;
+  border-radius: 999px; min-height: 30px; padding: 0 14px;
+  background: #e8f3faee; border-color: #9bbcd0; color: #2a4f66;
+  font-size: 11px; letter-spacing: 1px; box-shadow: 0 4px 12px #2a4f6622;
+}
+.gym-map-legend {
+  position: absolute; z-index: 5; left: 14px; top: 14px;
+  display: flex; gap: 10px; flex-wrap: wrap; margin: 0; padding: 8px 10px;
+  list-style: none; border-radius: 12px; border: 1px solid #ffffff55;
+  background: #ffffffd0; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px #1a302418;
+}
+.gym-map-legend li { display: flex; align-items: center; gap: 6px; color: #355245; font-size: 11px; font-weight: 700; }
+.gym-map-legend i { display: block; width: 14px; height: 14px; border-radius: 5px; border: 1px solid #b7cfc3; background: #fff; box-shadow: 0 2px 4px #0001; }
+.gym-map-legend i.is-selected { border-color: #19ad73; background: #def8e9; box-shadow: 0 0 0 2px #28c48033; }
+.gym-map-legend i.is-coach { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #8fd9b0, #154c34); border-color: #0f6b45; }
+.gym-map-machine {
+  z-index: 4; width: 132px; height: 128px; padding: 12px 10px 10px; gap: 3px;
+  border: 1px solid #d5e6dc; border-radius: 18px;
+  background: linear-gradient(165deg, #fffffff5, #f3faf6ee);
+  box-shadow: 0 10px 24px #1a302428, inset 0 1px 0 #ffffff;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease, background 220ms ease;
+}
+.gym-map-machine.is-cardio { border-color: #b7cfe0; background: linear-gradient(165deg, #fffffff5, #eef6fbee); }
+.gym-map-machine:hover {
+  transform: translate(-50%, -54%) scale(1.03);
+  border-color: #57b889;
+  box-shadow: 0 16px 28px #1a302438, 0 0 0 3px #28c48022;
+}
+.gym-map-machine.is-selected {
+  border: 2px solid #17ad72;
+  background: linear-gradient(150deg, #ffffff, #d8f7e7);
+  box-shadow: 0 0 0 5px #28c4801f, 0 16px 30px #16915a40;
+}
+.gym-map-machine .gym-equipment-art { width: 94px; height: 78px; }
+.gym-map-name { color: #12261c; font-size: 12px; font-weight: 700; }
+.gym-map-number {
+  left: 10px; top: 8px; min-width: 22px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 999px;
+  background: #e7f3ec; color: #2f6a52; font-size: 10px; font-weight: 800;
+}
+.gym-map-machine.is-selected .gym-map-number { background: #119e68; color: #fff; }
+.gym-map-entry {
+  z-index: 4; bottom: -20px; padding: 8px 22px 7px;
+  border: 1px solid #a5c4b6; border-bottom: 0; border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #f5fcf8, #e4f3eb); color: #243f32; font-weight: 800;
+  box-shadow: 0 -4px 14px #3d615020;
+}
+.gym-map-plant { filter: drop-shadow(0 6px 4px #0d241850); opacity: .92; }
+
+@media (max-width: 740px) {
+  .gym-map-legend { left: 8px; top: 8px; padding: 6px 8px; gap: 7px; }
+  .gym-map-legend span { font-size: 10px; }
+  .gym-map-zone.is-cardio { right: 10px; bottom: 10px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .gym-stage { background: linear-gradient(155deg, #1a2420, #121a17); border-color: #2d4038; box-shadow: 0 12px 38px #0008; }
+  .gym-scene { background: radial-gradient(ellipse at center, #24352e, #121a17); }
+  .gym-map {
+    background:
+      radial-gradient(circle at 75% 20%, #2a3d34 0, transparent 34%),
+      linear-gradient(145deg, #1c2823, #121a17);
+  }
+  .gym-map-floor {
+    border-color: #3d5a4c;
+    box-shadow: inset 0 0 0 3px #2a3d34, inset 0 0 40px #000a, 0 12px 28px #0006;
+  }
+  .gym-map-zone, .gym-map-entry, .gym-map-legend {
+    background: #1e2c26ee; border-color: #3d5a4c; color: #d5ebe0;
+    box-shadow: 0 6px 16px #0005;
+  }
+  .gym-map-zone.is-cardio { background: #1c2a33ee; border-color: #3d5568; color: #c5dcec; }
+  .gym-map-legend li { color: #b7cfc3; }
+  .gym-map-machine {
+    background: linear-gradient(165deg, #24332cee, #1a2420ee);
+    border-color: #3a5247; color: #e8f5ee;
+    box-shadow: 0 10px 22px #0006, inset 0 1px 0 #ffffff10;
+  }
+  .gym-map-machine.is-cardio { background: linear-gradient(165deg, #1f2c33ee, #172027ee); border-color: #3d5568; }
+  .gym-map-machine.is-selected {
+    background: linear-gradient(145deg, #1f3a2d, #163227);
+    border-color: #2ad08a;
+    box-shadow: 0 0 0 4px #28c48022, 0 12px 26px #0008;
+  }
+  .gym-map-name { color: #e8f5ee; }
+  .gym-map-number { background: #2a4036; color: #9fd9bc; }
+  .gym-map-machine.is-selected .gym-map-number { background: #19ad73; color: #fff; }
+  .gym-map-caption { color: #8aa396; }
+  .gym-scene-label { background: #0e1a15f0; border-color: #3d5a4c; }
+}

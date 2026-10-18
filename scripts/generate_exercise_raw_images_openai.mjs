@@ -153,6 +153,46 @@ const TARGETS = [
     name: "滑雪机",
     filename: "ski-erg.png",
     hint: "ski erg machine, athlete pulls two handles downward from overhead using lats and hips, controlled return"
+  },
+  {
+    name: "雪橇推拉",
+    filename: "sled-push-pull.png",
+    hint: "weighted sled push and pull on gym turf, left: athlete leaning about 45 degrees pushing sled poles with arms extended, right: athlete pulling sled toward him with a rope hand over hand, low hips"
+  },
+  {
+    name: "沙袋弓步走",
+    filename: "sandbag-lunges.png",
+    hint: "sandbag walking lunges, heavy fabric sandbag resting across upper back behind neck, left: tall standing start, right: deep lunge with back knee near floor, torso upright"
+  },
+  {
+    name: "药球墙球",
+    filename: "wall-ball.png",
+    hint: "wall ball shot, athlete facing a plain wall with a high target ring (no markings), left: deep front squat holding medicine ball at chest, right: standing tall throwing ball upward to wall target, ball in air"
+  },
+  {
+    name: "地雷架单臂推举",
+    filename: "landmine-press.png",
+    hint: "landmine single-arm press, barbell end anchored in a floor landmine pivot, athlete in staggered stance, left: bar end at front of shoulder, right: arm extended pressing bar up and forward diagonally"
+  },
+  {
+    name: "腰带深蹲",
+    filename: "belt-squat.png",
+    hint: "belt squat machine, athlete standing on platform with a hip belt attached by chain to the machine lever below, hands lightly on front handles, left: standing tall, right: deep squat, torso upright"
+  },
+  {
+    name: "钟摆深蹲",
+    filename: "pendulum-squat.png",
+    hint: "pendulum squat machine with shoulder pads on a swinging arm pivoting from the rear, athlete on angled foot platform, left: standing near top, right: deep squat with arm swung down along an arc"
+  },
+  {
+    name: "双杠臂屈伸自重",
+    filename: "bodyweight-dips-station.png",
+    hint: "free-standing dip and pull-up power tower station, athlete on parallel dip bars, left: arms locked out supporting body, right: elbows bent lowered with upper arms near parallel, legs crossed behind"
+  },
+  {
+    name: "GHD背伸",
+    filename: "ghd-back-extension.png",
+    hint: "glute ham developer GHD machine, ankles locked under foot rollers, hips on large pad, left: torso folded down toward floor, right: body horizontal in a straight line, arms crossed on chest"
   }
 ];
 

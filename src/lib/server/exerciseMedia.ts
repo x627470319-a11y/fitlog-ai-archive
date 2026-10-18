@@ -29,7 +29,16 @@ export const generatedExerciseMediaTargets: ExerciseMediaTarget[] = [
   { name: "罗马椅背伸", url: "/exercise-media/machines/roman-chair-back-extension.png" },
   { name: "爬楼机", url: "/exercise-media/machines/stair-climber.png" },
   { name: "风阻单车间歇", url: "/exercise-media/machines/air-bike-interval.png" },
-  { name: "滑雪机", url: "/exercise-media/machines/ski-erg.png" }
+  { name: "滑雪机", url: "/exercise-media/machines/ski-erg.png" },
+  { name: "雪橇推拉", url: "/exercise-media/machines/sled-push-pull.png" },
+  { name: "沙袋弓步走", url: "/exercise-media/machines/sandbag-lunges.png" },
+  { name: "药球墙球", url: "/exercise-media/machines/wall-ball.png" },
+  { name: "地雷架单臂推举", url: "/exercise-media/machines/landmine-press.png" },
+  { name: "腰带深蹲", url: "/exercise-media/machines/belt-squat.png" },
+  { name: "钟摆深蹲", url: "/exercise-media/machines/pendulum-squat.png" },
+  { name: "双杠臂屈伸自重", url: "/exercise-media/machines/bodyweight-dips-station.png" },
+  { name: "GHD背伸", url: "/exercise-media/machines/ghd-back-extension.png" },
+  { name: "臀桥", url: "/exercise-media/machines/barbell-glute-bridge.png" }
 ];
 
 const mediaByName = new Map(generatedExerciseMediaTargets.map((target) => [target.name, target.url]));
