@@ -172,7 +172,7 @@ export function GymPrototype() {
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
-          {<div className="gym-viewport">
+          {<div className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
               {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} />}
             </div> : null)}
@@ -220,7 +220,7 @@ function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, 
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
     {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><CoachArtwork frame={coachFrame}/></div><div className="gym-coach-content"><p><strong>肌肉马教练</strong>{coachFrame.clip === "idle" ? "休息一下，随时开练。" : coachFrame.clip === "curl" ? "哑铃弯举" : "舒展拉伸"}</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="auto">空闲自动切换</option><option value="curl">哑铃弯举</option><option value="stretch">舒展拉伸</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
     <div className="gym-demo-info" data-testid="coach-demo"><span className={demo.specific ? "is-specific" : ""}>{demo.specific ? "专属动作" : "通用姿势"}</span><p><strong>3D 教练演示：{demo.label}</strong>{demo.specific ? "教练走到器械旁就位后循环演示。" : "该器械暂用通用讲解示范，专属动作待后续制作。"}</p></div>
-    {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 朝向 {["朝通道（默认）", "顺时针 90°", "180°", "270°"][machine.rot]}</p>
+    {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
     <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{machine.actions.map(item => <label key={item.id} className={actionId === item.id ? "is-selected" : ""}>

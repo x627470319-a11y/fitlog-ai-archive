@@ -88,7 +88,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const span = Math.max(machine.footprint.w, machine.footprint.d) + 1.6;
     const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
     const dist = Math.max(span / 2 / Math.tan(hfov / 2), 2.6 / Math.tan(vfov / 2)) * 1.15;
-    out.pos.copy(out.look).addScaledVector(new THREE.Vector3(0.35, 0.78, 1).normalize(), dist);
+    // Front-row machines face the aisle (away from the camera): look down more steeply so the coach is not hidden behind the frame.
+    const dir = machine.front.z < 0 ? new THREE.Vector3(0.4, 1.55, 0.75) : new THREE.Vector3(0.35, 0.78, 1);
+    out.pos.copy(out.look).addScaledVector(dir.normalize(), dist);
   }
   function retarget(animate: boolean) {
     const out = { pos: toPos, look: toLook };

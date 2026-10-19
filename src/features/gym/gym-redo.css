@@ -65,6 +65,7 @@
 .gym-library-grid em.is-featured { background: #dff6ea; color: #0e7a50; font-weight: 700; }
 @media (max-width: 740px) {
   .gym-viewport { height: 380px; }
+  .gym-viewport.is-map { height: 300px; }
   .gym-grid-map { padding: 32px 12px 20px 26px; }
   .gym-library-grid { grid-template-columns: 1fr; }
   .gym-place-tools .gym-rotate { margin-left: 0; }
