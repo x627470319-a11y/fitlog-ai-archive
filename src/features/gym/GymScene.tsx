@@ -9,17 +9,21 @@ export function GymScene({ state, onSelect, onUnavailable, machines, room }: { m
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const runtime = useRef<ReturnType<typeof createGymScene> | null>(null);
   const [ready, setReady] = useState(false);
-  const latestState = useRef(state);
-  useEffect(() => { latestState.current = state; runtime.current?.update(state); }, [state]);
+  const latest = useRef({ state, machines, room, onSelect, onUnavailable });
+  latest.current = { state, machines, room, onSelect, onUnavailable };
+  useEffect(() => { runtime.current?.update(state); }, [state]);
+  useEffect(() => { runtime.current?.setLayout(machines, room); }, [machines, room]);
   useEffect(() => {
     let cancelled = false; setReady(false);
+    // three.js and the scene code are loaded only when the 3D view is opened.
     import("./scene").then(({ createGymScene: create }) => {
       if (cancelled || !host.current) return;
-      const instance = create(host.current, labels.current, onSelect, onUnavailable, machines, room);
-      runtime.current = instance; instance.update(latestState.current); setReady(true);
-    }).catch(() => { if (!cancelled) onUnavailable(); });
+      const l = latest.current;
+      const instance = create(host.current, labels.current, id => latest.current.onSelect(id), () => latest.current.onUnavailable(), l.machines, l.room);
+      runtime.current = instance; instance.update(latest.current.state); setReady(true);
+    }).catch(() => { if (!cancelled) latest.current.onUnavailable(); });
     return () => { cancelled = true; runtime.current?.dispose(); runtime.current = null; };
-  }, [onSelect, onUnavailable, machines, room]);
+  }, []);
   return <div className="gym-scene" ref={host} data-testid="gym-scene" aria-busy={!ready}>
     {!ready ? <div className="gym-scene-loading" role="status">正在搭建三维场馆…</div> : null}
     {machines.map((machine, index) => <button key={machine.id} type="button"

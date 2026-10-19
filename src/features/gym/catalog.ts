@@ -1,14 +1,15 @@
 import { detailedKind } from "./equipmentKinds";
 import type { Exercise } from "@/lib/shared/types";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
-import { MODEL_SIZES, type GymEquipment, type MachineKind } from "./demo";
+import { type GymEquipment, type MachineKind } from "./demo";
+import { gymAsset } from "./assets";
 
 export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] {
   const groups = new Map<string, GymEquipment>();
   function add(exercise: Exercise, id: string, name: string, kind: MachineKind) {
     let group = groups.get(id);
     if (!group) {
-      group = {id, name, kind, size:MODEL_SIZES[kind], note:kind === "generic" ? "通用模型 · 来自训练库" : "来自训练库", actions:[]};
+      group = {id, name, kind, size:gymAsset(kind).size, note:kind === "generic" ? "通用模型 · 来自训练库" : "来自训练库", actions:[]};
       groups.set(id, group);
     }
     if (!group.actions.some(a => a.id === String(exercise.id))) group.actions.push({
@@ -39,11 +40,4 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
     if (["哑铃卧推", "杠铃卧推", "上斜卧推", "单臂哑铃划船"].includes(exercise.name)) add(exercise, "bench", "训练凳", "bench");
   }
   return [...groups.values()];
-}
-export function readGymSelection(raw: string | null, catalog: readonly GymEquipment[], defaults: readonly string[]): string[] {
-  if (raw === null) return defaults.filter(id => catalog.some(item => item.id === id));
-  const stored: unknown = JSON.parse(raw);
-  if (!stored || typeof stored !== "object" || !("version" in stored) || stored.version !== 1 || !("ids" in stored) || !Array.isArray(stored.ids) || !stored.ids.every(id => typeof id === "string")) throw new Error("Invalid gym configuration");
-  const available = new Set(catalog.map(item => item.id));
-  return [...new Set(stored.ids as string[])].filter(id => available.has(id));
 }
