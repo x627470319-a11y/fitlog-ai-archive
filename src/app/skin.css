@@ -718,3 +718,79 @@ input[type="radio"] {
   --block: #15110e;
   --on-block: #ffffff;
 }
+
+/* 训练馆外框面板：跟随皮肤圆角 + 配色高亮色；3D 场景、2D 地图本体不改 */
+html .gym-page .gym-intro,
+html .gym-page .gym-toolbar,
+html .gym-page .gym-detail,
+html .gym-page .gym-session,
+html .gym-page .gym-stage {
+  border-radius: var(--r-xl);
+  box-shadow: var(--skin-shadow);
+}
+
+html .gym-page .gym-picker,
+html .gym-page .gym-demo-info,
+html .gym-page .gym-place-tools,
+html .gym-page .gym-library-actions,
+html .gym-page .gym-empty-overlay {
+  border-radius: var(--r-lg);
+}
+
+html .gym-page .gym-coach {
+  border-radius: var(--r-lg);
+  background: var(--f1);
+}
+
+html .gym-page .gym-primary,
+html .gym-page .gym-add-button,
+html .gym-page .gym-save-button,
+html .gym-page .gym-teaching-button,
+html .gym-page .gym-edit-button,
+html .gym-page .gym-tidy-button,
+html .gym-page .gym-overview,
+html .gym-page .gym-view-switch,
+html .gym-page .gym-view-switch button,
+html .gym-page .gym-library-tabs button,
+html .gym-page .gym-library-actions button,
+html .gym-page .gym-empty-overlay button,
+html .gym-page .gym-remove-button,
+html .gym-page .gym-place-tools button {
+  border-radius: var(--r-pill);
+}
+
+html .gym-page .gym-primary,
+html .gym-page .gym-add-button,
+html .gym-page .gym-view-switch button[aria-pressed="true"],
+html .gym-page .gym-library-tabs button[aria-selected="true"],
+html .gym-page .gym-library-actions button.is-add,
+html .gym-page .gym-empty-overlay button,
+html .gym-page .gym-place-tools .gym-rotate,
+html .gym-page .gym-demo-info span.is-specific {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+html .gym-page .gym-edit-button.is-active,
+html .gym-page .gym-place-tools {
+  border-color: var(--block);
+  background: var(--f1);
+  color: #fff;
+}
+
+html .gym-page .gym-actions input,
+html .gym-page .gym-toggle input {
+  accent-color: var(--accent);
+}
+
+html .gym-page .gym-save-button {
+  border-color: var(--block);
+  background: var(--card);
+  color: var(--block);
+}
+
+html .gym-page .gym-coach-content select {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+}
