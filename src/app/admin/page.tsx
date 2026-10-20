@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { Activity, Apple, Database, HardDriveDownload, KeyRound, Link2, Plus, RefreshCw, Save, Search, Shield, Sparkles, Trash2, UserCheck, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -469,6 +470,16 @@ export default function AdminPage() {
 
       {error ? <ErrorBlock message={error} /> : null}
       {message ? <div className="inline-message">{message}</div> : null}
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>名师计划（内测）</h2>
+            <p>名师入驻、计划内容和内测名单。只有管理员和名单里的账号能看到。</p>
+          </div>
+          <Link className="button secondary" href="/admin/programs">管理</Link>
+        </div>
+      </section>
 
       {overview ? (
         <>

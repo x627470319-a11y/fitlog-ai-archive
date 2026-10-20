@@ -1,0 +1,191 @@
+"use client";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { Check, Search, X } from "lucide-react";
+import { apiPath, assetPath } from "@/lib/shared/basePath";
+import type { Exercise } from "@/lib/shared/types";
+import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
+import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
+import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportPlan } from "./gymImport";
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(apiPath(path), { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`);
+  return data as T;
+}
+
+export function CoachAvatar({ coach, size = 46 }: { coach: Pick<CoachPublic, "display_name" | "avatar_url" | "slug"> | null; size?: number }) {
+  const editorial = !coach || coach.slug === "ranji-editorial";
+  const label = editorial ? "燃记" : coach.display_name.replace(/^名师\s*/, "").slice(0, 1) || coach.display_name.slice(0, 1);
+  return <span className={editorial ? "pg-avatar editorial" : "pg-avatar"} style={{ width: size, height: size }} aria-hidden="true">
+    {coach?.avatar_url ? <img src={assetPath(coach.avatar_url)} alt="" /> : label}
+  </span>;
+}
+
+/** 7-day strip; labels: map day_index → short label (e.g. 推 / 拉 / 腿 / A). */
+export function WeekStrip({ schedule, label }: { schedule: (number | null)[]; label: (dayIndex: number) => string }) {
+  return <div className="pg-week" role="list" aria-label="每周安排">
+    {WEEKDAY_LABELS.map((wd, i) => {
+      const d = schedule[i];
+      return <div key={wd} role="listitem" className={d ? "pg-wd train" : "pg-wd"} aria-label={`周${wd}${d ? `：${label(d)}` : "：休息"}`}>
+        <span>{wd}</span><b>{d ? label(d) : "休"}</b>
+      </div>;
+    })}
+  </div>;
+}
+
+export function dayShortLabel(title: string, index: number) {
+  const first = title.split(/[·\s]/)[0]?.trim() ?? "";
+  if (/^(推|拉|腿)$/.test(first)) return first;
+  const m = title.match(/([A-ZＡ-Ｚ])\b/);
+  if (m) return m[1];
+  if (first.length <= 2) return first;
+  return `D${index}`;
+}
+
+/** Renders sheets on <body> so they sit above the app shell (bottom nav, sticky bars). */
+function Portal({ children, onEscape }: { children: ReactNode; onEscape?: () => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    document.body.classList.add("pg-sheet-open");
+    return () => document.body.classList.remove("pg-sheet-open");
+  }, []);
+  useEffect(() => {
+    if (!onEscape) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
+    window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
+  }, [onEscape]);
+  return ready ? createPortal(children, document.body) : null;
+}
+
+export function MatchBadge({ match }: { match: ExerciseMatch }) {
+  if (match === "exact") return null;
+  return <span className={match === "none" ? "pg-match none" : "pg-match"}>{MATCH_LABELS[match]}</span>;
+}
+
+export function weeksLabel(weeks: number | null) { return weeks ? `${weeks} 周` : "循环"; }
+export function freqLabel(days: number) {
+  if (days === 3) return "每周 3 练"; return `每周 ${days} 练`;
+}
+
+// ---------------------------------------------------------------------------
+// Gym import sheet (preview diff → confirm)
+// ---------------------------------------------------------------------------
+function DiffMap({ ctx, plan }: { ctx: GymContext; plan: GymImportPlan }) {
+  const map = useMemo(() => catalogMap(ctx.catalog), [ctx.catalog]);
+  const layout: GymLayout = plan.after;
+  const before = new Set(plan.before.items.map((i) => i.id));
+  const W = layout.length, D = ROOM_DEPTH_CELLS;
+  return <svg className="pg-map" viewBox={`-1 -1 ${W + 2} ${D + 2}`} role="img" aria-label="场馆平面预览：橙色是新加入的器材">
+    <rect x={0} y={0} width={W} height={D} rx={0.6} fill="var(--surface)" stroke="var(--line)" strokeWidth={0.15} />
+    <rect x={0} y={AISLE_CELLS.from} width={W} height={AISLE_CELLS.to - AISLE_CELLS.from} fill="var(--line)" opacity={0.45} />
+    <text x={W - 0.4} y={(AISLE_CELLS.from + AISLE_CELLS.to) / 2 + 0.5} textAnchor="end" fontSize={1.2} fill="var(--muted)">入口 →</text>
+    {layout.items.map((item) => {
+      const eq = map.get(item.id); if (!eq) return null;
+      const { w, d } = footprintCells(eq, item.rot);
+      const isNew = !before.has(item.id);
+      return <g key={item.id}>
+        <rect x={item.col + 0.05} y={item.row + 0.05} width={w - 0.1} height={d - 0.1} rx={0.35}
+          fill={isNew ? "var(--accent)" : "var(--f3)"} opacity={isNew ? 1 : 0.55} stroke={isNew ? "var(--block)" : "none"} strokeWidth={0.12} />
+      </g>;
+    })}
+  </svg>;
+}
+
+export function GymImportSheet({ exercises, title, onClose, onApplied }: {
+  exercises: { id: number | null; name: string }[]; title: string; onClose: () => void;
+  onApplied?: (plan: GymImportPlan) => Promise<void> | void;
+}) {
+  const [ctx, setCtx] = useState<GymContext | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => { loadGymContext().then(setCtx).catch((e) => setError(e instanceof Error ? e.message : "加载失败")); }, []);
+  const plan = useMemo(() => (ctx ? planGymImport(ctx, exercises) : null), [ctx, exercises]);
+  const added = plan?.needs.filter((n) => n.status === "new") ?? [];
+  const present = plan?.needs.filter((n) => n.status === "present") ?? [];
+  const nospace = plan?.needs.filter((n) => n.status === "nospace") ?? [];
+  async function confirm() {
+    if (!ctx || !plan) return;
+    setBusy(true); setError("");
+    try { await applyGymImport(ctx, plan); await onApplied?.(plan); setDone(true); }
+    catch (e) { setError(e instanceof Error ? e.message : "保存失败，请重试。"); }
+    finally { setBusy(false); }
+  }
+  const lengthChanged = plan && plan.after.length !== plan.before.length;
+  return <Portal onEscape={busy ? undefined : onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <section className="pg-sheet" role="dialog" aria-modal="true" aria-labelledby="pg-gym-title" data-testid="gym-import-sheet">
+      <span className="pg-sheet-grab" />
+      <div className="pg-row"><h2 id="pg-gym-title">一键加入场馆</h2><span className="pg-spacer" />
+        <button className="pg-icon-btn" onClick={onClose} aria-label="关闭" disabled={busy}><X size={16} /></button></div>
+      <p className="pg-muted" style={{ margin: 0 }}>「{title}」需要的器材，没有的会自动摆进你的场馆。确认前不会改动任何东西。</p>
+      {error ? <div className="pg-msg">{error}</div> : null}
+      {!plan && !error ? <div className="pg-empty">正在读取你的场馆…</div> : null}
+      {plan && ctx ? <>
+        <div className="pg-diff-sum">
+          <div><b>{added.length}</b><span>将新增</span></div>
+          <div><b>{present.length}</b><span>场馆已有</span></div>
+          <div><b>{plan.unmatched.length}</b><span>无需器材/暂无</span></div>
+        </div>
+        <DiffMap ctx={ctx} plan={plan} />
+        <div className="pg-legend"><span><i style={{ background: "var(--accent)" }} />新加入</span><span><i style={{ background: "var(--f3)", opacity: .55 }} />已有器材</span><span><i style={{ background: "var(--line)" }} />中间通道</span></div>
+        {!ctx.hadSaved ? <div className="pg-msg">你还没保存过场馆，会在默认的 {plan.before.items.length} 件器材基础上加入。</div> : null}
+        {lengthChanged ? <div className="pg-msg">场地会从 {plan.before.length * CELL} 米加长到 {plan.after.length * CELL} 米，才放得下新器材。</div> : null}
+        <div className="pg-section" style={{ gap: 6 }}>
+          {[...added, ...nospace, ...present].map((n) => <div key={n.equipmentId} className={`pg-diff-row ${n.status}`}>
+            <span className="pg-diff-dot">{n.status === "new" ? "新增" : n.status === "nospace" ? "放不下" : "已有"}</span>
+            <div><strong>{n.name}</strong>
+              <small>{n.status === "new" ? n.where : n.status === "nospace" ? "场地已到最大长度，请先在场馆里整理" : "不用再加"} · 用于 {n.exercises.join("、")}</small></div>
+          </div>)}
+          {plan.unmatched.length ? <div className="pg-diff-row"><span className="pg-diff-dot">暂无</span><div><strong>动作库还没有的动作</strong>
+            <small>{plan.unmatched.join("、")}：不会加器材，可以在「我的训练」里换成库里的动作。</small></div></div> : null}
+        </div>
+        <p className="pg-muted" style={{ margin: 0 }}>{gymLayoutStore.scopeNote}</p>
+        {done ? <div className="pg-section">
+          <div className="pg-msg ok" role="status"><Check size={14} /> 已加入场馆{added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。</div>
+          <Link className="pg-btn full" href="/training/gym">去我的场馆看看</Link>
+        </div> : <div className="pg-actions">
+          <button className="pg-btn ghost" onClick={onClose} disabled={busy}>取消</button>
+          <button className="pg-btn accent" onClick={confirm} disabled={busy} data-testid="gym-import-confirm">{busy ? "正在加入…" : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
+        </div>}
+      </> : null}
+    </section>
+  </div></Portal>;
+}
+
+// ---------------------------------------------------------------------------
+// Exercise picker (swap / add)
+// ---------------------------------------------------------------------------
+let exerciseCache: Promise<Exercise[]> | null = null;
+export function loadExercises() {
+  exerciseCache ??= api<{ exercises: Exercise[] }>("/exercises").then((d) => d.exercises).catch((e) => { exerciseCache = null; throw e; });
+  return exerciseCache;
+}
+export function ExercisePicker({ title, hintMuscle, onPick, onClose }: { title: string; hintMuscle?: string; onPick: (e: Exercise) => void; onClose: () => void }) {
+  const [all, setAll] = useState<Exercise[]>([]);
+  const [q, setQ] = useState("");
+  const [muscle, setMuscle] = useState(hintMuscle || "全部");
+  const [error, setError] = useState("");
+  useEffect(() => { loadExercises().then(setAll).catch((e) => setError(e instanceof Error ? e.message : "加载失败")); }, []);
+  const muscles = useMemo(() => ["全部", ...new Set(all.map((e) => e.muscle_group))], [all]);
+  const list = all.filter((e) => (muscle === "全部" || e.muscle_group === muscle) && (!q || e.name.includes(q.trim()) || e.equipment.includes(q.trim())));
+  return <Portal onEscape={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="pg-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <span className="pg-sheet-grab" />
+      <div className="pg-row"><h2>{title}</h2><span className="pg-spacer" /><button className="pg-icon-btn" onClick={onClose} aria-label="关闭"><X size={16} /></button></div>
+      <label className="pg-row" style={{ position: "relative" }}>
+        <Search size={16} style={{ position: "absolute", left: 10, color: "var(--muted)" }} />
+        <input className="pg-input" style={{ paddingLeft: 32 }} placeholder="搜索动作或器械" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <div className="pg-chips">{muscles.map((m) => <button key={m} className="pg-chip small" aria-pressed={muscle === m} onClick={() => setMuscle(m)}>{m}</button>)}</div>
+      {error ? <div className="pg-msg">{error}</div> : null}
+      <div className="pg-picker-list">
+        {list.map((e) => <button key={e.id} onClick={() => onPick(e)}><span>{e.name}</span><small>{e.muscle_group} · {e.equipment}</small></button>)}
+        {!list.length && !error ? <div className="pg-empty">没有找到动作</div> : null}
+      </div>
+    </section>
+  </div></Portal>;
+}

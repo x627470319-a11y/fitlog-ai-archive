@@ -7,6 +7,8 @@ import { buildGymCatalog } from "./catalog";
 import { autoPlace, catalogMap, MIN_LENGTH_CELLS, readStoredLayout, serializeLayout, type GymLayout } from "./layout";
 
 const EMPTY: GymLayout = { length: MIN_LENGTH_CELLS, items: [] };
+/** Legacy browser storage key of a user's gym layout (pre server storage; read once for migration). */
+export function gymStorageKey(userId: number) { return `${apiPath("/exercises")}:gym:v1:${userId}`; }
 const SYNC_NOTE = "保存到你的账号，手机、电脑和 App 都能看到。";
 
 async function putLayout(json: string) {
@@ -40,7 +42,7 @@ export function useGymLibrary() {
         if (!account?.user?.id || !Array.isArray(data?.exercises)) throw new Error("无法读取当前账号的训练库，请重新登录后重试。");
         const nextCatalog = buildGymCatalog(data.exercises as Exercise[]);
         // Same key as the v1 format so gyms saved in this browser before server storage are found.
-        const localKey = `${apiPath("/exercises")}:gym:v1:${account.user.id}`;
+        const localKey = gymStorageKey(account.user.id);
         let initial: GymLayout, savedJson = "", message = "";
         let upload = false;
         try {

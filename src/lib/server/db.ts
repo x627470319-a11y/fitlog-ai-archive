@@ -7,6 +7,7 @@ import { generatedExerciseMediaTargets, getAvailableGeneratedExerciseMediaUrl } 
 import { foodLibrarySeed } from "@/lib/server/foodLibrarySeed";
 import usdaFoodData from "@/lib/server/data/usdaFoods.json";
 import { getDefaultExerciseDemoMedia } from "@/lib/shared/exerciseDemo";
+import { initializeProgramTables } from "@/lib/server/programsDb";
 
 type DbGlobal = typeof globalThis & {
   fitlogDb?: Database.Database;
@@ -420,6 +421,7 @@ function initializeDb(db: Database.Database) {
   seedExercises(db);
   backfillExerciseDemoMedia(db);
   refreshBuiltinDemoMedia(db);
+  initializeProgramTables(db);
 }
 
 function seedFoodLibrary(db: Database.Database) {

@@ -1,0 +1,156 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
+import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
+import type { Exercise } from "@/lib/shared/types";
+import { WEEKDAY_LABELS, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
+import { ExercisePicker, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel } from "@/features/programs/ui";
+
+type PickerTarget = { day: number; uid?: string } | null;
+
+export default function MyProgramPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [program, setProgram] = useState<UserProgram | null>(null);
+  const [title, setTitle] = useState("");
+  const [data, setData] = useState<UserProgramData | null>(null);
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState<PickerTarget>(null);
+  const [gymOpen, setGymOpen] = useState(false);
+  const [openDay, setOpenDay] = useState<number | null>(null);
+
+  function load(p: UserProgram) {
+    setProgram(p); setTitle(p.title); setData(p.data); setSaved(JSON.stringify({ t: p.title, d: p.data }));
+    setOpenDay((v) => v ?? p.data.days[0]?.day_index ?? null);
+  }
+  useEffect(() => {
+    api<{ program: UserProgram }>(`/programs/mine/${id}`).then((r) => load(r.program)).catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
+  }, [id]);
+  const dirty = data !== null && JSON.stringify({ t: title, d: data }) !== saved;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const allExercises = useMemo(() => data?.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_id, name: e.display_name }))) ?? [], [data]);
+
+  if (error && !data) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs?tab=mine">返回</Link></div>;
+  if (!data || !program) return <LoadingBlock label="正在加载我的计划…" />;
+  const labelOf = (i: number) => { const d = data.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
+
+  function patchExercise(day: number, uid: string, patch: Partial<UserProgramExercise>) {
+    setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.map((e) => e.uid === uid ? { ...e, ...patch } : e) }) }));
+  }
+  function move(day: number, uid: string, delta: number) {
+    setData((d) => d && ({ ...d, days: d.days.map((x) => {
+      if (x.day_index !== day) return x;
+      const list = [...x.exercises]; const i = list.findIndex((e) => e.uid === uid); const j = i + delta;
+      if (i < 0 || j < 0 || j >= list.length) return x;
+      [list[i], list[j]] = [list[j], list[i]]; return { ...x, exercises: list };
+    }) }));
+  }
+  function remove(day: number, uid: string) {
+    setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.filter((e) => e.uid !== uid) }) }));
+  }
+  function picked(e: Exercise) {
+    if (!picker) return;
+    const target = picker;
+    const fresh: Partial<UserProgramExercise> = { display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact", gym_equipment_id: undefined };
+    if (target.uid) patchExercise(target.day, target.uid, fresh);
+    else setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== target.day ? x : { ...x, exercises: [...x.exercises, {
+      uid: `n${Date.now().toString(36)}`, display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact",
+      sets: 3, reps: 10, reps_label: "", weight_kg: null, rest_seconds: 60, note: "" }] }) }));
+    setPicker(null);
+  }
+  async function save(extra: Record<string, unknown> = {}, nextData = data) {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (nextData!.days.some((d) => !d.exercises.length)) throw new Error("每个训练日至少保留 1 个动作。");
+      const r = await api<{ program: UserProgram }>(`/programs/mine/${id}`, { method: "PUT", body: JSON.stringify({ title, data: nextData, ...extra }) });
+      load(r.program); setMessage("已保存。"); return true;
+    } catch (e) { setError(e instanceof Error ? e.message : "保存失败"); return false; }
+    finally { setBusy(false); }
+  }
+  async function removeCopy() {
+    if (!window.confirm("删除这份计划？原计划库不受影响。")) return;
+    try { await api(`/programs/mine/${id}`, { method: "DELETE" }); router.push("/programs?tab=mine"); }
+    catch (e) { setError(e instanceof Error ? e.message : "删除失败"); }
+  }
+
+  return <div className="pg-page" data-testid="my-program">
+    <div className="pg-row"><Link className="pg-icon-btn" href="/programs?tab=mine" aria-label="返回"><ArrowLeft size={16} /></Link>
+      <span className="pg-eyebrow">我的训练 · 来自名师计划</span><span className="pg-spacer" /><span className="pg-badge-test">内测</span></div>
+
+    <section className="pg-card tone-block pg-hero">
+      <label className="pg-muted" style={{ color: "inherit", opacity: .7 }} htmlFor="pg-title">计划名称</label>
+      <input id="pg-title" className="pg-input" style={{ fontSize: 20, fontWeight: 800, background: "transparent", color: "inherit", borderColor: "var(--f2)" }} value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
+      <div className="pg-tags">
+        {program.customized || dirty ? <span className="pg-tag">已个性化</span> : <span className="pg-tag ghost">原版</span>}
+        <span className="pg-tag ghost">{program.coach_display_name || "燃记编辑部"} · {program.source_title}</span>
+        {program.gym_imported_at ? <span className="pg-tag ghost">已加入场馆</span> : null}
+      </div>
+      <WeekStrip schedule={data.schedule} label={labelOf} />
+    </section>
+
+    <section className="pg-section">
+      <h2>训练日安排 <small>每天选一个训练日，或休息</small></h2>
+      <div className="pg-wd-select">
+        {WEEKDAY_LABELS.map((wd, i) => <label key={wd}>周{wd}
+          <select aria-label={`周${wd}`} className={data.schedule[i] ? "train" : ""} value={data.schedule[i] ?? ""} onChange={(e) => {
+            const v = e.target.value ? Number(e.target.value) : null;
+            setData((d) => d && ({ ...d, schedule: d.schedule.map((x, k) => (k === i ? v : x)) }));
+          }}>
+            <option value="">休</option>
+            {data.days.map((d) => <option key={d.day_index} value={d.day_index}>{labelOf(d.day_index)}</option>)}
+          </select>
+        </label>)}
+      </div>
+    </section>
+
+    <section className="pg-section">
+      <h2>动作 <small>点「换」可以替换成动作库里的动作</small></h2>
+      <div className="pg-chips">{data.days.map((d) => <button key={d.day_index} className="pg-chip" aria-pressed={openDay === d.day_index} onClick={() => setOpenDay(d.day_index)}>{labelOf(d.day_index)} · {d.title.replace(/^[^·]*·\s*/, "") || d.title}</button>)}</div>
+      {data.days.filter((d) => d.day_index === openDay).map((day) => <div key={day.day_index} className="pg-section">
+        {day.exercises.map((e, idx) => <div key={e.uid} className="pg-edit-ex" data-testid="edit-exercise">
+          <header>
+            <strong>{e.display_name}<MatchBadge match={e.match} />{e.exercise_id && e.exercise_name !== e.display_name ? <span className="pg-ex-meta">动作库：{e.exercise_name}</span> : null}</strong>
+            <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, -1)} disabled={idx === 0} aria-label="上移"><ArrowUp size={14} /></button>
+            <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, 1)} disabled={idx === day.exercises.length - 1} aria-label="下移"><ArrowDown size={14} /></button>
+            <button className="pg-icon-btn" onClick={() => setPicker({ day: day.day_index, uid: e.uid })} aria-label={`替换${e.display_name}`} title="换动作"><Repeat2 size={14} /></button>
+            <button className="pg-icon-btn" onClick={() => remove(day.day_index, e.uid)} aria-label={`删除${e.display_name}`} disabled={day.exercises.length <= 1}><Trash2 size={14} /></button>
+          </header>
+          <div className="pg-edit-grid">
+            <label>组数<input type="number" inputMode="numeric" min={1} max={20} value={e.sets} onChange={(ev) => patchExercise(day.day_index, e.uid, { sets: Number(ev.target.value) || 1 })} /></label>
+            <label>次数<input type="number" inputMode="numeric" min={0} max={200} value={e.reps} onChange={(ev) => patchExercise(day.day_index, e.uid, { reps: Number(ev.target.value) || 0, reps_label: "" })} /></label>
+            <label>重量 kg<input type="number" inputMode="decimal" min={0} step={0.5} placeholder="—" value={e.weight_kg ?? ""} onChange={(ev) => patchExercise(day.day_index, e.uid, { weight_kg: ev.target.value === "" ? null : Number(ev.target.value) })} /></label>
+            <label>休息 秒<input type="number" inputMode="numeric" min={0} max={900} step={15} value={e.rest_seconds} onChange={(ev) => patchExercise(day.day_index, e.uid, { rest_seconds: Number(ev.target.value) || 0 })} /></label>
+          </div>
+          {e.reps_label ? <span className="pg-muted">原计划：{e.sets} 组 × {e.reps_label}</span> : null}
+          {e.match === "none" ? <span className="pg-muted">动作库暂无这个动作：可以照常训练，或点「换」选库里的动作，场馆才能关联器材。</span> : null}
+        </div>)}
+        <button className="pg-btn ghost full" onClick={() => setPicker({ day: day.day_index })}><Plus size={18} /> 添加动作</button>
+      </div>)}
+    </section>
+
+    {error ? <ErrorBlock message={error} /> : null}
+    {message ? <div className="pg-msg ok" role="status">{message}</div> : null}
+    <div className="pg-actions pg-actions-sticky">
+      <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={18} /> 一键加入场馆</button>
+      <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={18} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
+    </div>
+    <button className="pg-btn ghost small" style={{ justifySelf: "start" }} onClick={removeCopy}><Trash2 size={14} /> 删除这份计划</button>
+
+    {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
+    {gymOpen ? <GymImportSheet exercises={allExercises} title={title} onClose={() => setGymOpen(false)} onApplied={async (plan) => {
+      const next: UserProgramData = { ...data, days: data.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.exercise_id && plan.links[e.exercise_id] ? { ...e, gym_equipment_id: plan.links[e.exercise_id] } : e)) })) };
+      setData(next);
+      const ok = await save({ gym_imported: true }, next);
+      if (!ok) throw new Error("场馆已更新，但动作关联没保存成功，请点保存。");
+    }} /> : null}
+  </div>;
+}

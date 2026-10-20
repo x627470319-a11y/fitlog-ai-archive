@@ -1,0 +1,343 @@
+import type { NextRequest } from "next/server";
+import { AuthError, hashSessionToken, requireCurrentUser } from "@/lib/server/auth";
+import { getDb } from "@/lib/server/db";
+import { upsertProgram } from "@/lib/server/programsDb";
+import { buildGymCatalog } from "@/features/gym/catalog";
+import {
+  PROGRAMS_FEATURE, normalizeSchedule, parseProgramInput, publishProblem, userProgramFromDetail,
+  type CoachAdmin, type CoachPublic, type ExerciseMatch, type ProgramAdminRow, type ProgramDetail, type ProgramExerciseResolved,
+  type ProgramInput, type ProgramLicenseStatus, type ProgramSummary, type ProgramVisibility, type UserProgram, type UserProgramData,
+  licenseStatuses, visibilities
+} from "@/lib/shared/programs";
+import type { Exercise, PublicUser } from "@/lib/shared/types";
+
+// ---------------------------------------------------------------------------
+// Feature flag: 名师计划 is internal-test only. Admins + an admin-managed allowlist.
+// FITLOG_PROGRAMS=off disables it for everyone (including admins).
+// ---------------------------------------------------------------------------
+export function programsFeatureDisabled() {
+  return (process.env.FITLOG_PROGRAMS ?? "").trim().toLowerCase() === "off";
+}
+export function canUsePrograms(user: PublicUser | null) {
+  if (!user || programsFeatureDisabled()) return false;
+  if (user.role === "admin") return true;
+  return Boolean(getDb().prepare("SELECT 1 FROM feature_access WHERE feature = ? AND user_id = ?").get(PROGRAMS_FEATURE, user.id));
+}
+/** Users outside the test group get a plain 404 so the feature is not discoverable. */
+export function requireProgramsAccess(request: NextRequest) {
+  const user = requireCurrentUser(request);
+  if (!canUsePrograms(user)) throw new AuthError("Not found", 404);
+  return user;
+}
+
+export function listFeatureAccess() {
+  return getDb().prepare(`SELECT fa.user_id, fa.note, fa.created_at, u.email, u.name, u.role FROM feature_access fa
+    JOIN users u ON u.id = fa.user_id WHERE fa.feature = ? ORDER BY fa.created_at DESC`).all(PROGRAMS_FEATURE) as
+    Array<{ user_id: number; note: string; created_at: string; email: string; name: string; role: string }>;
+}
+export function grantFeatureAccess(userId: number, note: string, grantedBy: number) {
+  const db = getDb();
+  if (!db.prepare("SELECT 1 FROM users WHERE id = ?").get(userId)) throw new Error(`用户 #${userId} 不存在。`);
+  db.prepare(`INSERT INTO feature_access (feature, user_id, note, granted_by_user_id, created_at) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(feature, user_id) DO UPDATE SET note = excluded.note`).run(PROGRAMS_FEATURE, userId, note.slice(0, 120), grantedBy, new Date().toISOString());
+}
+export function revokeFeatureAccess(userId: number) {
+  getDb().prepare("DELETE FROM feature_access WHERE feature = ? AND user_id = ?").run(PROGRAMS_FEATURE, userId);
+}
+
+// ---------------------------------------------------------------------------
+// Rows
+// ---------------------------------------------------------------------------
+type CoachRow = { id: number; slug: string; display_name: string; title: string; avatar_url: string; bio: string; is_editorial: number;
+  license_status: ProgramLicenseStatus; license_note: string; visibility: ProgramVisibility; sort_order: number; created_at: string; updated_at: string };
+type ProgramRow = { id: number; slug: string; coach_id: number | null; title: string; subtitle: string; summary: string; goal: string; level: string;
+  days_per_week: number; duration_weeks: number | null; session_minutes: number | null; tags_json: string; schedule_json: string; schedule_note: string;
+  phases_json: string; rules_json: string; sources_json: string; attribution: string; license_status: string; license_note: string; visibility: string;
+  status: string; sort_order: number; is_builtin: number; admin_locked: number; version: number; updated_at: string };
+type DayRow = { id: number; program_id: number; day_index: number; title: string; focus: string; warmup: string; notes: string };
+type ExerciseRow = { id: number; day_id: number; position: number; display_name: string; exercise_name: string; match_level: string; sets: number; reps: number;
+  reps_label: string; rest_seconds: number; rpe: number | null; weight_kg: number | null; note: string; key_points_json: string; regression: string; sources_json: string };
+
+const parse = <T,>(raw: string, fallback: T): T => { try { return JSON.parse(raw) as T; } catch { return fallback; } };
+const coachPublic = (c: CoachRow): CoachPublic => ({ id: c.id, slug: c.slug, display_name: c.display_name, title: c.title, avatar_url: c.avatar_url, bio: c.bio });
+
+function exerciseLibrary() {
+  const rows = getDb().prepare("SELECT * FROM exercises").all() as Exercise[];
+  return { rows, byName: new Map(rows.map((e) => [e.name, e])) };
+}
+
+/** Test users see: published, visibility internal/public, licence cleared, and coach not hidden/unlicensed. */
+function visibleToTesters(p: ProgramRow, coach: CoachRow | undefined) {
+  if (p.status !== "published" || p.visibility === "hidden") return false;
+  if (p.license_status !== "original" && p.license_status !== "authorized") return false;
+  if (coach) {
+    if (coach.visibility === "hidden") return false;
+    if (!coach.is_editorial && coach.license_status !== "authorized") return false;
+  }
+  return true;
+}
+
+function loadAll() {
+  const db = getDb();
+  const coaches = new Map((db.prepare("SELECT * FROM coaches").all() as CoachRow[]).map((c) => [c.id, c]));
+  const programs = db.prepare("SELECT * FROM programs ORDER BY sort_order, id").all() as ProgramRow[];
+  return { coaches, programs };
+}
+
+function resolveDays(programId: number, library: ReturnType<typeof exerciseLibrary>) {
+  const db = getDb();
+  const days = db.prepare("SELECT * FROM program_days WHERE program_id = ? ORDER BY day_index").all(programId) as DayRow[];
+  const exStmt = db.prepare("SELECT * FROM program_exercises WHERE day_id = ? ORDER BY position");
+  return days.map((d) => ({
+    day_index: d.day_index, title: d.title, focus: d.focus, warmup: d.warmup, notes: d.notes,
+    exercises: (exStmt.all(d.id) as ExerciseRow[]).map((e): ProgramExerciseResolved => {
+      const lib = e.exercise_name ? library.byName.get(e.exercise_name) : undefined;
+      return {
+        position: e.position, display_name: e.display_name, exercise_name: lib ? e.exercise_name : "",
+        match: (lib ? e.match_level : "none") as ExerciseMatch, sets: e.sets, reps: e.reps, reps_label: e.reps_label, rest_seconds: e.rest_seconds,
+        rpe: e.rpe, weight_kg: e.weight_kg, note: e.note, key_points: parse(e.key_points_json, []), regression: e.regression, sources: parse(e.sources_json, []),
+        exercise_id: lib?.id ?? null, muscle_group: lib?.muscle_group ?? "", training_type: lib?.training_type ?? "", equipment: lib?.equipment ?? "",
+        demo_media_url: lib?.demo_media_url ?? ""
+      };
+    })
+  }));
+}
+
+/** Gym equipment names a program needs (via the same mapping as the gym library). */
+function equipmentFor(days: ReturnType<typeof resolveDays>, library: ReturnType<typeof exerciseLibrary>) {
+  const ids = new Set(days.flatMap((d) => d.exercises.map((e) => e.exercise_id)).filter((v): v is number => v !== null));
+  const catalog = buildGymCatalog(library.rows.filter((e) => ids.has(e.id)));
+  const art = catalog.find((g) => !["bench", "generic"].includes(g.kind)) ?? catalog[0];
+  return { names: catalog.map((g) => g.name), art_kind: art?.kind ?? "mat" };
+}
+
+function toSummary(p: ProgramRow, coach: CoachRow | undefined, days: ReturnType<typeof resolveDays>, library: ReturnType<typeof exerciseLibrary>): ProgramSummary {
+  const all = days.flatMap((d) => d.exercises);
+  const linked = all.filter((e) => e.exercise_id !== null);
+  const equipment = equipmentFor(days, library);
+  return {
+    id: p.id, slug: p.slug, title: p.title, subtitle: p.subtitle, summary: p.summary, goal: p.goal as ProgramSummary["goal"], level: p.level as ProgramSummary["level"],
+    days_per_week: p.days_per_week, duration_weeks: p.duration_weeks, session_minutes: p.session_minutes, tags: parse(p.tags_json, []),
+    equipment: equipment.names, art_kind: equipment.art_kind, bodyweight_only: linked.length > 0 && linked.every((e) => e.equipment === "自重"),
+    exercise_count: all.length, missing_count: all.length - linked.length, coach: coach ? coachPublic(coach) : null,
+    license_status: p.license_status as ProgramLicenseStatus, visibility: p.visibility as ProgramVisibility, status: p.status as ProgramSummary["status"],
+    attribution: p.attribution, version: p.version, updated_at: p.updated_at
+  };
+}
+
+function toDetail(p: ProgramRow, coach: CoachRow | undefined, library: ReturnType<typeof exerciseLibrary>): ProgramDetail {
+  const days = resolveDays(p.id, library);
+  return {
+    ...toSummary(p, coach, days, library), schedule: normalizeSchedule(parse(p.schedule_json, []), days.map((d) => d.day_index)),
+    schedule_note: p.schedule_note, phases: parse(p.phases_json, []), rules: parse(p.rules_json, []), sources: parse(p.sources_json, []), days
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Tester-facing reads
+// ---------------------------------------------------------------------------
+export function listVisiblePrograms(): { programs: ProgramSummary[]; coaches: (CoachPublic & { program_count: number })[] } {
+  const { coaches, programs } = loadAll();
+  const library = exerciseLibrary();
+  const visible = programs.filter((p) => visibleToTesters(p, p.coach_id ? coaches.get(p.coach_id) : undefined));
+  const summaries = visible.map((p) => toSummary(p, p.coach_id ? coaches.get(p.coach_id) : undefined, resolveDays(p.id, library), library));
+  const coachList = [...coaches.values()].filter((c) => summaries.some((s) => s.coach?.id === c.id)).sort((a, b) => a.sort_order - b.sort_order)
+    .map((c) => ({ ...coachPublic(c), program_count: summaries.filter((s) => s.coach?.id === c.id).length }));
+  return { programs: summaries, coaches: coachList };
+}
+
+/** Admins may preview drafts; testers only see visible programs. */
+export function getProgramDetail(slug: string, user: PublicUser): ProgramDetail | null {
+  const db = getDb();
+  const p = db.prepare("SELECT * FROM programs WHERE slug = ?").get(slug) as ProgramRow | undefined;
+  if (!p) return null;
+  const coach = p.coach_id ? db.prepare("SELECT * FROM coaches WHERE id = ?").get(p.coach_id) as CoachRow | undefined : undefined;
+  if (user.role !== "admin" && !visibleToTesters(p, coach)) return null;
+  return toDetail(p, coach, exerciseLibrary());
+}
+
+// ---------------------------------------------------------------------------
+// User copies
+// ---------------------------------------------------------------------------
+type UserProgramRow = { id: number; user_id: number; program_id: number | null; program_slug: string; program_version: number; title: string; source_title: string;
+  coach_display_name: string; data_json: string; customized: number; gym_imported_at: string | null; created_at: string; updated_at: string };
+const toUserProgram = (r: UserProgramRow): UserProgram => ({
+  id: r.id, program_id: r.program_id, program_slug: r.program_slug, program_version: r.program_version, title: r.title, source_title: r.source_title,
+  coach_display_name: r.coach_display_name, data: parse(r.data_json, { schedule: [], days: [] }), customized: Boolean(r.customized),
+  gym_imported_at: r.gym_imported_at, created_at: r.created_at, updated_at: r.updated_at
+});
+
+export function listUserPrograms(userId: number) {
+  return (getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC").all(userId) as UserProgramRow[]).map(toUserProgram);
+}
+export function getUserProgram(userId: number, id: number) {
+  const row = getDb().prepare("SELECT * FROM user_programs WHERE id = ? AND user_id = ?").get(id, userId) as UserProgramRow | undefined;
+  return row ? toUserProgram(row) : null;
+}
+export function copyProgramToUser(user: PublicUser, slug: string, force = false) {
+  const detail = getProgramDetail(slug, user);
+  if (!detail) throw new AuthError("Not found", 404);
+  const db = getDb();
+  if (!force) {
+    const existing = db.prepare("SELECT * FROM user_programs WHERE user_id = ? AND program_id = ? ORDER BY id DESC LIMIT 1").get(user.id, detail.id) as UserProgramRow | undefined;
+    if (existing) return { program: toUserProgram(existing), existed: true };
+  }
+  const now = new Date().toISOString();
+  const data = userProgramFromDetail(detail);
+  const id = Number(db.prepare(`INSERT INTO user_programs (user_id, program_id, program_slug, program_version, title, source_title, coach_display_name, data_json, customized, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`).run(user.id, detail.id, detail.slug, detail.version, detail.title, detail.title,
+    detail.coach?.display_name ?? "", JSON.stringify(data), now, now).lastInsertRowid);
+  return { program: getUserProgram(user.id, id)!, existed: false };
+}
+
+/** Validates an edited copy. Exercises may be swapped to any library exercise (by id) or kept as free text. */
+export function updateUserProgram(userId: number, id: number, body: { title?: unknown; data?: unknown; gym_imported?: unknown }) {
+  const current = getUserProgram(userId, id);
+  if (!current) throw new AuthError("Not found", 404);
+  const library = exerciseLibrary();
+  const byId = new Map(library.rows.map((e) => [e.id, e]));
+  let data: UserProgramData = current.data;
+  if (body.data !== undefined) {
+    const raw = body.data as Partial<UserProgramData>;
+    if (!raw || !Array.isArray(raw.days) || !raw.days.length) throw new Error("计划里至少要有 1 个训练日。");
+    let n = 0;
+    const days = raw.days.slice(0, 7).map((d, i) => {
+      const exercises = Array.isArray(d?.exercises) ? d.exercises.slice(0, 20) : [];
+      return {
+        day_index: Number.isInteger(d?.day_index) ? d.day_index : i + 1,
+        title: String(d?.title ?? `训练日 ${i + 1}`).slice(0, 40), focus: String(d?.focus ?? "").slice(0, 80),
+        exercises: exercises.map((e) => {
+          const lib = typeof e?.exercise_id === "number" ? byId.get(e.exercise_id) : undefined;
+          const num = (v: unknown, lo: number, hi: number, fb: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fb);
+          const name = String(e?.display_name ?? "").trim().slice(0, 40) || lib?.name || "";
+          if (!name) throw new Error("动作名称不能为空。");
+          return {
+            uid: String(e?.uid || `e${++n}`).slice(0, 20), display_name: name, exercise_name: lib?.name ?? "", exercise_id: lib?.id ?? null,
+            match: (lib ? (e?.match && e.match !== "none" ? e.match : "exact") : "none") as ExerciseMatch,
+            sets: Math.round(num(e?.sets, 1, 20, 3)), reps: Math.round(num(e?.reps, 0, 200, 10)), reps_label: String(e?.reps_label ?? "").slice(0, 40),
+            weight_kg: e?.weight_kg === null || e?.weight_kg === undefined ? null : num(e.weight_kg, 0, 500, 0),
+            rest_seconds: Math.round(num(e?.rest_seconds, 0, 900, 0)), note: String(e?.note ?? "").slice(0, 300),
+            ...(typeof e?.gym_equipment_id === "string" && e.gym_equipment_id ? { gym_equipment_id: e.gym_equipment_id.slice(0, 80) } : {})
+          };
+        })
+      };
+    });
+    data = { schedule: normalizeSchedule(raw.schedule, days.map((d) => d.day_index)), days };
+  }
+  const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 40) : current.title;
+  const now = new Date().toISOString();
+  const strip = (d: UserProgramData) => JSON.stringify({ ...d, days: d.days.map((x) => ({ ...x, exercises: x.exercises.map(({ gym_equipment_id: _g, ...e }) => e) })) });
+  const changed = strip(data) !== strip(current.data) || title !== current.title;
+  getDb().prepare(`UPDATE user_programs SET title = ?, data_json = ?, customized = CASE WHEN ? THEN 1 ELSE customized END,
+    gym_imported_at = CASE WHEN ? THEN ? ELSE gym_imported_at END, updated_at = ? WHERE id = ? AND user_id = ?`)
+    .run(title, JSON.stringify(data), changed ? 1 : 0, body.gym_imported ? 1 : 0, now, now, id, userId);
+  return getUserProgram(userId, id)!;
+}
+export function deleteUserProgram(userId: number, id: number) {
+  const r = getDb().prepare("DELETE FROM user_programs WHERE id = ? AND user_id = ?").run(id, userId);
+  if (!r.changes) throw new AuthError("Not found", 404);
+}
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+export function adminListCoaches(): CoachAdmin[] {
+  const db = getDb();
+  return (db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM programs p WHERE p.coach_id = c.id) AS program_count FROM coaches c ORDER BY c.sort_order, c.id`).all() as (CoachRow & { program_count: number })[])
+    .map((c) => ({ ...coachPublic(c), license_status: c.license_status, license_note: c.license_note, visibility: c.visibility, sort_order: c.sort_order,
+      program_count: c.program_count, created_at: c.created_at, updated_at: c.updated_at, is_editorial: Boolean(c.is_editorial) } as CoachAdmin & { is_editorial: boolean }));
+}
+
+export function adminSaveCoach(input: Record<string, unknown>, id?: number) {
+  const db = getDb();
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const slug = str(input.slug, 60);
+  const display_name = str(input.display_name, 30);
+  if (!display_name) throw new Error("请填写展示名。");
+  const license_status = licenseStatuses.includes(input.license_status as ProgramLicenseStatus) ? input.license_status as ProgramLicenseStatus : "pending";
+  const visibility = visibilities.includes(input.visibility as ProgramVisibility) ? input.visibility as ProgramVisibility : "hidden";
+  const avatar = str(input.avatar_url, 300);
+  if (avatar && !/^(https:\/\/|\/)/.test(avatar)) throw new Error("头像地址需要以 https:// 或 / 开头。");
+  const row = { display_name, title: str(input.title, 40), avatar_url: avatar, bio: str(input.bio, 600), license_status,
+    license_note: str(input.license_note, 600), visibility, sort_order: Number.isFinite(Number(input.sort_order)) ? Math.round(Number(input.sort_order)) : 100, now: new Date().toISOString() };
+  if (id) {
+    const r = db.prepare(`UPDATE coaches SET display_name=@display_name, title=@title, avatar_url=@avatar_url, bio=@bio, license_status=@license_status,
+      license_note=@license_note, visibility=@visibility, sort_order=@sort_order, updated_at=@now WHERE id=@id`).run({ ...row, id });
+    if (!r.changes) throw new AuthError("Not found", 404);
+    if (license_status !== "authorized") {
+      // Losing authorisation unpublishes that coach's programs immediately.
+      db.prepare("UPDATE programs SET status = 'draft', updated_at = ? WHERE coach_id = ? AND status = 'published' AND coach_id NOT IN (SELECT id FROM coaches WHERE is_editorial = 1)").run(row.now, id);
+    }
+    return id;
+  }
+  if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug)) throw new Error("slug 只能用小写字母、数字和短横线。");
+  if (db.prepare("SELECT 1 FROM coaches WHERE slug = ?").get(slug)) throw new Error("这个 slug 已经存在。");
+  return Number(db.prepare(`INSERT INTO coaches (slug, display_name, title, avatar_url, bio, is_editorial, license_status, license_note, visibility, sort_order, created_at, updated_at)
+    VALUES (@slug, @display_name, @title, @avatar_url, @bio, 0, @license_status, @license_note, @visibility, @sort_order, @now, @now)`).run({ ...row, slug }).lastInsertRowid);
+}
+
+export function adminListPrograms(): ProgramAdminRow[] {
+  const { coaches, programs } = loadAll();
+  const library = exerciseLibrary();
+  return programs.map((p) => {
+    const coach = p.coach_id ? coaches.get(p.coach_id) : undefined;
+    return { ...toSummary(p, coach, resolveDays(p.id, library), library), coach_slug: coach?.slug ?? null, license_note: p.license_note,
+      sort_order: p.sort_order, is_builtin: Boolean(p.is_builtin), admin_locked: Boolean(p.admin_locked) };
+  });
+}
+
+/** Export a program in the same JSON shape the admin import accepts. */
+export function adminExportProgram(id: number): ProgramInput | null {
+  const db = getDb();
+  const p = db.prepare("SELECT * FROM programs WHERE id = ?").get(id) as ProgramRow | undefined;
+  if (!p) return null;
+  const coach = p.coach_id ? db.prepare("SELECT * FROM coaches WHERE id = ?").get(p.coach_id) as CoachRow | undefined : undefined;
+  const days = resolveDays(p.id, exerciseLibrary());
+  const raw = (db.prepare("SELECT d.day_index, e.exercise_name FROM program_exercises e JOIN program_days d ON d.id = e.day_id WHERE d.program_id = ? ORDER BY d.day_index, e.position").all(id) as { exercise_name: string }[]);
+  let k = 0;
+  return {
+    slug: p.slug, coach_slug: coach?.slug ?? null, title: p.title, subtitle: p.subtitle, summary: p.summary, goal: p.goal as ProgramInput["goal"], level: p.level as ProgramInput["level"],
+    days_per_week: p.days_per_week, duration_weeks: p.duration_weeks, session_minutes: p.session_minutes, tags: parse(p.tags_json, []), schedule: parse(p.schedule_json, []),
+    schedule_note: p.schedule_note, phases: parse(p.phases_json, []), rules: parse(p.rules_json, []), sources: parse(p.sources_json, []), attribution: p.attribution,
+    license_status: p.license_status as ProgramLicenseStatus, license_note: p.license_note, visibility: p.visibility as ProgramVisibility, status: p.status as ProgramInput["status"],
+    sort_order: p.sort_order,
+    days: days.map((d) => ({ ...d, exercises: d.exercises.map(({ exercise_id: _a, muscle_group: _b, training_type: _c, equipment: _d, demo_media_url: _e, ...e }) => ({ ...e, exercise_name: raw[k++]?.exercise_name ?? e.exercise_name })) }))
+  };
+}
+
+/** Creates or replaces a program from admin JSON. Enforces the licence/publish rule. Returns warnings for unknown exercises. */
+export function adminSaveProgram(raw: unknown) {
+  const program = parseProgramInput(raw);
+  const db = getDb();
+  const coach = program.coach_slug ? db.prepare("SELECT * FROM coaches WHERE slug = ?").get(program.coach_slug) as CoachRow | undefined : undefined;
+  if (program.coach_slug && !coach) throw new Error(`找不到名师 ${program.coach_slug}。`);
+  const problem = publishProblem(program, coach ? { license_status: coach.license_status, is_editorial: Boolean(coach.is_editorial) } : null);
+  if (problem) throw new Error(problem);
+  const library = exerciseLibrary();
+  const missing = program.days.flatMap((d) => d.exercises.filter((e) => e.exercise_name && !library.byName.has(e.exercise_name)).map((e) => `${d.title} · ${e.display_name}（${e.exercise_name}）`));
+  const id = upsertProgram(db, program, { lock: true });
+  return { id, warnings: missing.length ? [`以下动作在动作库里找不到，会标记为「动作库暂无」：${missing.join("、")}`] : [] };
+}
+
+export function adminSetProgramStatus(id: number, patch: { status?: unknown; visibility?: unknown }) {
+  const exported = adminExportProgram(id);
+  if (!exported) throw new AuthError("Not found", 404);
+  return adminSaveProgram({ ...exported, ...(patch.status ? { status: patch.status } : {}), ...(patch.visibility ? { visibility: patch.visibility } : {}) });
+}
+
+/** Built-in programs are archived (and locked) instead of deleted, so the seed does not bring them back. */
+export function adminDeleteProgram(id: number) {
+  const db = getDb();
+  const row = db.prepare("SELECT is_builtin FROM programs WHERE id = ?").get(id) as { is_builtin: number } | undefined;
+  if (!row) throw new AuthError("Not found", 404);
+  if (row.is_builtin) db.prepare("UPDATE programs SET status = 'archived', admin_locked = 1, updated_at = ? WHERE id = ?").run(new Date().toISOString(), id);
+  else db.prepare("DELETE FROM programs WHERE id = ?").run(id);
+}
+
+/** Session lookup for server components (layouts) that only have the cookie value. */
+export function userFromSessionToken(token: string | undefined): PublicUser | null {
+  if (!token) return null;
+  return (getDb().prepare(`SELECT users.id, users.email, users.name, users.role, users.status, users.created_at FROM user_sessions
+    JOIN users ON users.id = user_sessions.user_id WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > ? AND users.status = 'active'`)
+    .get(hashSessionToken(token), new Date().toISOString()) as PublicUser | undefined) ?? null;
+}
