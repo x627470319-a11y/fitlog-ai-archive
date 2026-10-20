@@ -5,6 +5,7 @@ import Link from "next/link";
 import { KeyRound } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -38,7 +39,10 @@ export default function ForgotPasswordPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
+          <div className="auth-brand">
+            <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
+            <BrandWordmark height={26} />
+          </div>
           <h1>找回密码</h1>
           <p>内测阶段由管理员核验后生成 30 分钟有效的一次性重置链接。</p>
         </div>

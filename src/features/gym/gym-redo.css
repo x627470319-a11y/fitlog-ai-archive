@@ -7,7 +7,7 @@
   box-shadow: 0 0 0 4px #1d2321, 0 14px 30px #1d3a2c40; }
 .gym-grid-map.is-editing .gym-grid-floor { background-image: linear-gradient(#7df0bd40 1px, transparent 1px), linear-gradient(90deg, #7df0bd40 1px, transparent 1px), linear-gradient(#7df0bd66 1px, transparent 1px), linear-gradient(90deg, #7df0bd66 1px, transparent 1px); }
 .gym-grid-wall.is-back { position: absolute; left: -4px; right: -4px; top: -22px; height: 18px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 5px 5px 0 0; background: #e3e7e3; color: #1d2321; font-size: 10px; letter-spacing: 1px; }
-.gym-grid-wall.is-back b { color: #11845a; font-weight: 800; }
+.gym-grid-wall.is-back b { display: flex; color: #1d2321; line-height: 0; }
 .gym-grid-wall.is-back i { font-style: normal; margin-left: auto; margin-right: 18%; padding: 1px 30px; border-radius: 3px; background: linear-gradient(90deg, #c8d4d2, #f2f6f5, #c8d4d2); color: #51625c; }
 .gym-grid-wall.is-left { position: absolute; left: -16px; top: -4px; bottom: -4px; width: 12px; border-radius: 4px 0 0 4px; background: repeating-linear-gradient(#e3e7e3 0 18%, #bfe3f0 18% 34%); }
 .gym-grid-aisle { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(90deg, #1e7a52 0 3px, #22875b 3px 6px); border-top: 2px solid #eef3f0; border-bottom: 2px solid #eef3f0; opacity: .92; }

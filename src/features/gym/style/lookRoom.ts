@@ -5,6 +5,7 @@ import { mergeStatic } from "../models/kit";
 import { assetPath } from "@/lib/shared/basePath";
 import type { Look } from "./looks";
 import { mix } from "./gymPalette";
+import { drawWordmark, WORDMARK_COMPACT } from "@/lib/shared/wordmark";
 
 // Look-dev room shell: faceted floor, zone mats, muted track, ribbed walls, brand wall,
 // cove/linear lights, windows and cheap baked AO. Same interface as buildRoom().
@@ -69,10 +70,8 @@ function brandCanvas(look: Look, onReady: () => void) {
   const draw = (img?: HTMLImageElement) => {
     g.fillStyle = look.room.brandPanel; g.fillRect(0, 0, 1024, 320);
     if (img) g.drawImage(img, 70, 50, 220 * 564 / 804, 220);
-    g.textBaseline = "middle"; g.fillStyle = look.room.brandText;
-    g.font = "900 132px 'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif"; g.fillText("燃记", 290, 140);
-    g.font = "800 46px Arial, Helvetica, sans-serif"; g.fillStyle = "#ff6a1a"; g.fillText("FITLOG", 296, 238);
-    g.font = "600 26px Arial, sans-serif"; g.fillStyle = look.room.brandSub; g.fillText("TRAIN · RECORD · REPEAT", 500, 240);
+    drawWordmark(g, 300, 62, 168, { letters: look.room.brandText, glyphs: WORDMARK_COMPACT });
+    g.textBaseline = "middle"; g.font = "600 26px Arial, sans-serif"; g.fillStyle = look.room.brandSub; g.fillText("TRAIN · RECORD · REPEAT", 304, 272);
   };
   draw();
   const img = new Image(); img.onload = () => { draw(img); onReady(); }; img.src = assetPath("/gym-assets/brand/ranji-mark.svg") ?? "";
@@ -261,10 +260,8 @@ export function buildLookRoom(room: GymRoom, look: Look) {
     const drawEtch = (img?: HTMLImageElement) => {
       eg.clearRect(0, 0, 1024, 320);
       if (img) { eg.globalAlpha = 0.95; eg.drawImage(img, 70, 50, 220 * 564 / 804, 220); eg.globalAlpha = 1; }
-      eg.textBaseline = "middle"; eg.fillStyle = G.etch;
-      eg.font = "900 132px 'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif"; eg.fillText("燃记", 290, 140);
-      eg.font = "800 46px Arial, Helvetica, sans-serif"; eg.fillStyle = "#ff6a1a"; eg.fillText("FITLOG", 296, 238);
-      eg.font = "600 26px Arial, sans-serif"; eg.fillStyle = G.etch; eg.fillText("TRAIN · RECORD · REPEAT", 500, 240);
+      drawWordmark(eg, 300, 62, 168, { letters: G.etch, glyphs: WORDMARK_COMPACT });
+      eg.textBaseline = "middle"; eg.font = "600 26px Arial, sans-serif"; eg.fillStyle = G.etch; eg.fillText("TRAIN · RECORD · REPEAT", 304, 272);
       if (etchTex) etchTex.needsUpdate = true;
     };
     drawEtch();

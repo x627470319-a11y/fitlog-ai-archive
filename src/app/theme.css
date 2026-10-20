@@ -127,11 +127,14 @@
 
 /* ---- 皮肤层（默认 soft，flat 可选） ---- */
 :root {
-  --r-xl: 34px;
-  --r-lg: 28px;
-  --r-md: 20px;
-  --r-sm: 14px;
+  --r-xl: 22px;
+  --r-lg: 18px;
+  --r-md: 14px;
+  --r-sm: 10px;
   --r-pill: 999px;
+  --r-btn: 14px;
+  --r-input: 12px;
+  --r-chip: 999px;
   --bw: 0px;
   --skin-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28);
   --font-head: "Quicksand", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
@@ -148,6 +151,9 @@
   --r-md: 16px;
   --r-sm: 12px;
   --r-pill: 999px;
+  --r-btn: 999px;
+  --r-input: 16px;
+  --r-chip: 999px;
   --bw: 2px;
   --skin-shadow: none;
   --font-head: "Outfit", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
@@ -159,11 +165,14 @@
   --icon-sw: 2.4;
 }
 [data-skin="soft"] {
-  --r-xl: 34px;
-  --r-lg: 28px;
-  --r-md: 20px;
-  --r-sm: 14px;
+  --r-xl: 22px;
+  --r-lg: 18px;
+  --r-md: 14px;
+  --r-sm: 10px;
   --r-pill: 999px;
+  --r-btn: 14px;
+  --r-input: 12px;
+  --r-chip: 999px;
   --bw: 0px;
   --skin-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28);
   --font-head: "Quicksand", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
@@ -174,3 +183,5 @@
   --ls-num: 0;
   --icon-sw: 1.8;
 }
+
+/* soft 圆角 = 方案 D（2026-10-21 定稿）：按钮 14 / 输入 12 / 卡片 22·18·14·10，chip、tab、分段、底栏保持胶囊。flat 皮肤不变。 */

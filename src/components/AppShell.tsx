@@ -7,6 +7,7 @@ import { Activity, CalendarDays, Dumbbell, LogOut, Settings, Shield, UserPlus, U
 import type { PublicUser } from "@/lib/shared/types";
 import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
 import { syncThemeWithServer } from "@/lib/client/themeClient";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const navItems = [
   { href: "/", label: "首页", icon: Activity },
@@ -50,12 +51,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <Link className="brand" href="/">
+        <Link className="brand" href="/" aria-label="燃记 FitLog 首页">
           <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
-          <span>
-            <strong>燃记</strong>
-            <small>饮食训练助手</small>
-          </span>
+          <BrandWordmark height={22} label={null} />
         </Link>
         {!isAuthPage && user ? (
           <div className="topbar-user">

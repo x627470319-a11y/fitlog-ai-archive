@@ -6,6 +6,7 @@ import { CheckCircle2, UserPlus } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import type { PublicUser } from "@/lib/shared/types";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export default function UpgradeGuestPage() {
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -68,7 +69,10 @@ export default function UpgradeGuestPage() {
     <div className="auth-page guest-upgrade-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
+          <div className="auth-brand">
+            <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
+            <BrandWordmark height={26} />
+          </div>
           <h1>保存试用记录</h1>
           <p>创建正式账号后，当前饮食、训练、体重和训练计划会原样保留。</p>
         </div>

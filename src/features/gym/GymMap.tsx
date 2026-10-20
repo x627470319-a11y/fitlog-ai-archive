@@ -6,6 +6,7 @@ import type { GymMachine, GymRoom } from "./demo";
 import { CELL, type Rot } from "./layout";
 import { sampleWalk, type CoachWalk } from "./nav";
 import { StyleTile } from "./style/StyleTile";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 type Drag = { id: string; startX: number; startY: number; col: number; row: number; dc: number; dr: number; moved: boolean };
 export type MapMoveCheck = (id: string, col: number, row: number) => string | null;
@@ -88,7 +89,7 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
 
   return <div ref={viewport} className={`gym-grid-map${editing ? " is-editing" : ""}`} aria-label="训练馆二维地图">
     <div className="gym-grid-floor" style={{ width: W * scale, height: D * scale, ["--cell" as string]: `${scale * CELL}px` }}>
-      <span className="gym-grid-wall is-back" aria-hidden="true"><b>燃记 FITLOG</b><i>镜面墙</i></span>
+      <span className="gym-grid-wall is-back" aria-hidden="true"><b><BrandWordmark height={11} label={null} /></b><i>镜面墙</i></span>
       <span className="gym-grid-wall is-left" aria-hidden="true" />
       <span className="gym-grid-aisle" style={{ top: aisleTop, height: aisleH }} aria-hidden="true"><em>通道</em></span>
       <span className="gym-grid-entry" style={{ top: aisleTop, height: aisleH }}><ChevronsLeft size={14} />入口</span>

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export default function SetupPage() {
   const [name, setName] = useState("管理员");
@@ -38,7 +39,10 @@ export default function SetupPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
+          <div className="auth-brand">
+            <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
+            <BrandWordmark height={26} />
+          </div>
           <h1>初始化管理员</h1>
           <p>仅首次启动可用。创建后，普通用户必须通过邀请码注册。</p>
         </div>

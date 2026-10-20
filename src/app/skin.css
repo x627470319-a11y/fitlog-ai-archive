@@ -48,6 +48,55 @@ h3 {
   color: var(--muted);
 }
 
+/* 燃记 wordmark R2「一点橙」: letters = currentColor, dot = brand orange. */
+.wordmark {
+  --wm-h: 24px;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: calc(var(--wm-h) * 0.26);
+  flex: none;
+  line-height: 0;
+}
+
+.wordmark svg {
+  display: block;
+  width: auto;
+  height: var(--wm-h);
+  overflow: visible;
+}
+
+.brand {
+  color: var(--text);
+}
+
+.brand .wordmark {
+  margin-left: 2px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.welcome-hero h1.welcome-wordmark {
+  display: flex;
+  margin: 0;
+  color: var(--on-block);
+  line-height: 0;
+}
+
+.welcome-wordmark .wordmark {
+  --wm-h: clamp(46px, 11vw, 72px) !important;
+}
+
+@media (max-width: 560px) {
+  .wordmark-latin-desktop .wordmark-latin {
+    display: none;
+  }
+}
+
 .topbar-user button,
 .topbar-user > a {
   border-radius: 50%;
@@ -165,7 +214,7 @@ h3 {
 /* ---------- 按钮：胶囊 ---------- */
 .button,
 .mini-action {
-  border-radius: var(--r-pill);
+  border-radius: var(--r-btn);
   font-weight: var(--fw-strong);
 }
 
@@ -201,13 +250,13 @@ h3 {
 .segmented button,
 .tab-row button,
 .tabs button {
-  border-radius: var(--r-pill);
+  border-radius: var(--r-chip);
 }
 
 .segmented,
 .tab-row,
 .tabs {
-  border-radius: var(--r-pill);
+  border-radius: var(--r-chip);
 }
 
 /* ---------- 输入框 ---------- */
@@ -215,7 +264,7 @@ input,
 select,
 textarea {
   border: var(--bw) solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-input);
   background: var(--card);
   color: var(--text);
 }

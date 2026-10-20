@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LogIn, UserRound } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -66,7 +67,10 @@ export default function LoginPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
+          <div className="auth-brand">
+            <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
+            <BrandWordmark height={26} />
+          </div>
           <h1>登录 燃记 AI</h1>
           <p>继续记录饮食、训练和身体变化，获得适合当前目标的建议。</p>
         </div>

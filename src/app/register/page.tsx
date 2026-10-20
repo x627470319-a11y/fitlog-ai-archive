@@ -7,6 +7,7 @@ import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 import { activityLevels, trainingExperiences, type ActivityLevel, type GoalType, type TrainingExperience } from "@/lib/shared/types";
+import { BrandWordmark } from "@/components/BrandWordmark";
 
 const goals: GoalType[] = ["减脂", "维持", "增肌"];
 
@@ -95,7 +96,10 @@ export default function RegisterPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
+          <div className="auth-brand">
+            <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
+            <BrandWordmark height={26} />
+          </div>
           <h1>创建燃记账号</h1>
           <p>邀请码只可使用一次，注册后你的饮食、训练和身体数据会独立保存。</p>
         </div>

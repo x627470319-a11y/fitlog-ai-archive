@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { GymRoom } from "./demo";
 import { CELL } from "./layout";
 import { mergeStatic } from "./models/kit";
+import { drawWordmark, WORDMARK_COMPACT } from "@/lib/shared/wordmark";
 
 // Long, narrow gym shell: rubber tile floor, green turf walkway, back wall with
 // black wainscot, mirror band, LED strip and sign, window end wall, entrance frame.
@@ -45,10 +46,8 @@ function sign() {
   const c = canvas(1024, 256), g = c.getContext("2d")!;
   g.fillStyle = "#111514"; g.fillRect(0, 0, 1024, 256);
   g.fillStyle = "#22c982"; g.fillRect(0, 226, 1024, 8);
-  g.font = "bold 128px 'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif"; g.textBaseline = "middle";
-  g.fillStyle = "#ffffff"; g.fillText("燃记", 70, 120);
-  g.fillStyle = "#29d891"; g.font = "800 112px Arial, Helvetica, sans-serif"; g.fillText("FITLOG", 400, 124);
-  g.fillStyle = "#8fa39a"; g.font = "600 34px Arial, sans-serif"; g.fillText("TRAIN · RECORD · REPEAT", 404, 202);
+  drawWordmark(g, 70, 34, 150, { letters: "#ffffff", glyphs: WORDMARK_COMPACT });
+  g.textBaseline = "middle"; g.fillStyle = "#8fa39a"; g.font = "600 30px Arial, sans-serif"; g.fillText("TRAIN · RECORD · REPEAT", 600, 205);
   return c;
 }
 
