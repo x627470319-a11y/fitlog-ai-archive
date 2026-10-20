@@ -86,7 +86,14 @@ export function createMaterials() {
 }
 export type Materials = ReturnType<typeof createMaterials>;
 
-export function createKit(materials: Materials) {
+/**
+ * Geometry style of a kit. The default kit is the detailed (rounded, smooth) look; the
+ * low-poly style (see ../style/lowPoly.ts) uses sharp boxes and few-sided cylinders so
+ * flat-shaded materials read as facets.
+ */
+export type KitOptions = { sharp?: boolean; maxSegments?: number };
+export function createKit(materials: Materials, options: KitOptions = {}) {
+  const seg = (n: number) => options.maxSegments ? Math.max(3, Math.min(n, options.maxSegments)) : n;
   const geometryCache = new Map<string, THREE.BufferGeometry>();
   const cached = <T extends THREE.BufferGeometry>(key: string, make: () => T) => {
     let g = geometryCache.get(key) as T | undefined; if (!g) { g = make(); geometryCache.set(key, g); } return g;
@@ -98,13 +105,14 @@ export function createKit(materials: Materials) {
     m: materials,
     group(parent: THREE.Object3D, pos: V = [0, 0, 0]) { const g = new THREE.Group(); g.position.set(...pos); parent.add(g); return g; },
     box(parent: THREE.Object3D, size: V, pos: V, material: THREE.Material = materials.frame, radius?: number) {
-      const min = Math.min(...size), r = radius ?? Math.min(0.03, min * 0.22);
+      const min = Math.min(...size), r = options.sharp ? 0 : radius ?? Math.min(0.03, min * 0.22);
       const key = `b${size.map(v => v.toFixed(3))}${r.toFixed(3)}`;
       return mesh(parent, cached(key, () => r < 0.004 || min < 0.02 ? new THREE.BoxGeometry(...size) : new RoundedBoxGeometry(size[0], size[1], size[2], 2, r)), material, pos);
     },
     /** Upholstered pad with a rounded profile. */
     pad(parent: THREE.Object3D, size: V, pos: V) { return kit.box(parent, size, pos, materials.pad, Math.min(0.05, Math.min(...size) * 0.4)); },
     tube(parent: THREE.Object3D, a: V, b: V, radius = 0.03, material: THREE.Material = materials.frame, segments = 18) {
+      segments = seg(segments);
       const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), len = from.distanceTo(to);
       const m = mesh(parent, cached(`t${radius}${len.toFixed(3)}${segments}`, () => new THREE.CylinderGeometry(radius, radius, len, segments)), material, [0, 0, 0]);
       m.position.copy(from).add(to).multiplyScalar(0.5);
@@ -120,6 +128,7 @@ export function createKit(materials: Materials) {
       return m;
     },
     cyl(parent: THREE.Object3D, radius: number, length: number, pos: V, axis: "x" | "y" | "z", material: THREE.Material, segments = 32) {
+      segments = seg(segments);
       const m = mesh(parent, cached(`c${radius}${length}${segments}`, () => new THREE.CylinderGeometry(radius, radius, length, segments)), material, pos);
       if (axis === "x") m.rotation.z = Math.PI / 2; else if (axis === "z") m.rotation.x = Math.PI / 2;
       return m;
@@ -130,7 +139,7 @@ export function createKit(materials: Materials) {
       kit.cyl(g, radius, thickness, [0, 0, 0], axis, materials.rubber, 40);
       kit.cyl(g, radius * 0.72, thickness + 0.004, [0, 0, 0], axis, materials.plateFace, 36);
       kit.cyl(g, 0.045, thickness + 0.012, [0, 0, 0], axis, materials.chrome, 20);
-      const ring = mesh(g, cached(`r${radius}`, () => new THREE.TorusGeometry(radius * 0.86, 0.006, 6, 48)), materials.accent, [0, 0, 0]);
+      const ring = mesh(g, cached(`r${radius}`, () => new THREE.TorusGeometry(radius * 0.86, 0.006, 6, seg(48))), materials.accent, [0, 0, 0]);
       if (axis === "x") { ring.rotation.y = Math.PI / 2; const r2 = ring.clone(); ring.position.x = thickness / 2 + 0.002; r2.position.x = -thickness / 2 - 0.002; g.add(r2); }
       else { ring.position.z = thickness / 2 + 0.002; }
       return g;
@@ -171,7 +180,7 @@ export function createKit(materials: Materials) {
     },
     /** Thin cable between two points that can be re-stretched each frame. */
     cable(parent: THREE.Object3D, a: V, b: V) {
-      const m = new THREE.Mesh(cached("cable", () => new THREE.CylinderGeometry(0.006, 0.006, 1, 6)), materials.cable); m.userData.dynamic = true;
+      const m = new THREE.Mesh(cached("cable", () => new THREE.CylinderGeometry(0.006, 0.006, 1, seg(6))), materials.cable); m.userData.dynamic = true;
       parent.add(m);
       const set = (p: THREE.Vector3, q: THREE.Vector3) => {
         const len = Math.max(0.001, p.distanceTo(q)); m.scale.set(1, len, 1); m.position.copy(p).add(q).multiplyScalar(0.5);

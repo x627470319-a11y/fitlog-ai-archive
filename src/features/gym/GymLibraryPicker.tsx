@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Plus, Search, X, Check, Sparkles } from "lucide-react";
+import { Plus, Search, X, Check, Sparkles, MapPin, Layers } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import type { GymEquipment } from "./demo";
 import { gymAsset, ZONE_LABELS, type AssetZone } from "./assets";
 import { MachineSymbol } from "./MachineSymbol";
+import { baseId } from "./layout";
 
 function Thumb({ machine }: { machine: GymEquipment }) {
   const [failed, setFailed] = useState(false);
@@ -14,8 +15,13 @@ function Thumb({ machine }: { machine: GymEquipment }) {
 }
 
 // Equipment asset library: each entry is an independent asset (3D model, top icon, thumbnail, footprint).
-export function GymLibraryPicker({ catalog, ids, onAdd, onClose }: { catalog: readonly GymEquipment[]; ids: readonly string[]; onAdd: (id: string) => void; onClose: () => void }) {
+export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { catalog: readonly GymEquipment[]; ids: readonly string[]; onAdd: (id: string) => void; onLocate?: (id: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
+  const placedCount = (id: string) => ids.filter(x => baseId(x) === id).length;
+  const q = query.trim().toLowerCase();
+  // Exercise hits: show which zone / equipment each matching exercise lives on, so it can be added directly.
+  const actionHits = useMemo(() => !q ? [] : catalog.flatMap(machine => machine.actions.filter(a => a.name.toLowerCase().includes(q)).map(action => ({ action, machine })))
+    .sort((a, b) => Number(b.action.name.toLowerCase() === q) - Number(a.action.name.toLowerCase() === q) || a.action.name.length - b.action.name.length).slice(0, 8), [q, catalog]);
   const [zone, setZone] = useState<AssetZone | "all" | "featured">("all");
   const filtered = useMemo(() => catalog.filter(m => {
     const asset = gymAsset(m.kind);
@@ -29,13 +35,25 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onClose }: { catalog: re
     <div className="gym-library-tabs" role="tablist" aria-label="器材分类">
       {zones.map(z => <button key={z} type="button" role="tab" aria-selected={zone === z} onClick={() => setZone(z)}>{z === "all" ? "全部" : z === "featured" ? "常用精细" : ZONE_LABELS[z]}</button>)}
     </div>
+    {actionHits.length ? <div className="gym-library-actions" aria-label="匹配的动作">
+      <p>匹配的动作 · 在哪个训练区做</p>
+      <ul>{actionHits.map(({ action, machine }) => {
+        const asset = gymAsset(machine.kind), count = placedCount(machine.id), canAdd = asset.multi || !count;
+        return <li key={`${machine.id}:${action.id}`}>
+          <Thumb machine={machine} />
+          <span><strong>{action.name}</strong><small><MapPin size={12} />{machine.name} · {ZONE_LABELS[asset.zone]}{count ? ` · 场馆已有 ${count} ${machine.kind === "mat" ? "块" : asset.multi ? "个" : "件"}` : ""}</small></span>
+          {canAdd ? <button type="button" className="is-add" aria-label={`添加${machine.name}（${action.name}）`} onClick={() => onAdd(machine.id)}><Plus size={15} />{count ? (machine.kind === "mat" ? "再加一块" : "再加一个") : "添加"}</button>
+            : <button type="button" aria-label={`定位${machine.name}（${action.name}）`} onClick={() => onLocate?.(machine.id)}><MapPin size={15} />定位</button>}
+        </li>;
+      })}</ul>
+    </div> : null}
     <p className="gym-library-count">{filtered.length} 件器材 / 训练区 · 场馆已摆放 {ids.length} 件</p>
     <div className="gym-library-grid">{filtered.map(machine => {
-      const added = ids.includes(machine.id), asset = gymAsset(machine.kind);
+      const asset = gymAsset(machine.kind), count = placedCount(machine.id), added = count > 0 && !asset.multi;
       return <button type="button" key={machine.id} disabled={added} aria-label={`${added ? "已添加" : "添加"}${machine.name}`} onClick={() => onAdd(machine.id)}>
         <Thumb machine={machine} />
         <span><strong>{machine.name}</strong><small>{asset.footprint.w} × {asset.footprint.d} 米 · {machine.actions.length} 个动作</small>
-          {asset.featured ? <em className="is-featured"><Sparkles size={11} />精细模型</em> : machine.kind === "generic" ? <em>通用模型</em> : <em>{ZONE_LABELS[asset.zone]}</em>}</span>
+          {asset.multi ? <em className="is-multi"><Layers size={11} />{machine.kind === "mat" ? "可放多块" : "可放多个"}{count ? ` · 已放 ${count}` : ""}</em> : asset.featured ? <em className="is-featured"><Sparkles size={11} />精细模型</em> : machine.kind === "generic" ? <em>通用模型</em> : <em>{ZONE_LABELS[asset.zone]}</em>}</span>
         {added ? <Check size={17} /> : <Plus size={17} />}
       </button>;
     })}</div>

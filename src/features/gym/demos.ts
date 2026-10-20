@@ -2,7 +2,7 @@
 // (origin on the floor at the use point, +Z = the way the coach faces, Y up).
 // The 3D rig turns these into joint rotations with two-bone IK.
 export type V3 = [number, number, number];
-export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck";
+export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck" | "push-up" | "pull-up";
 export type BodyPose = {
   /** Ground height under the coach (e.g. treadmill deck). */
   floor?: number;
@@ -88,6 +88,22 @@ export const DEMOS: Record<DemoName, DemoSpec> = {
     hipY: 0.6, spine: -2, ...seatedFeet(0.44), kneeHint: [0, 0.6, 1],
     handL: mix([0.74, 1.24, 0.0], [0.08, 1.22, 0.42], w), handR: mix([-0.74, 1.24, 0.0], [-0.08, 1.22, 0.42], w), elbowHint: [0, -0.6, -0.8],
   }) },
+  // Floor mat: the coach lies along the mat's length (facing +X of the mat) and does push-ups.
+  // Body is a straight plank pivoting on the toes; hands stay planted under the shoulders.
+  "push-up": { label: "俯卧撑", specific: true, use: { x: 0.12, z: 0, yaw: Math.PI / 2 }, cycle: 2.4, pose: w => {
+    const pitch = lerp(66, 80, w);
+    return { floor: 0.02, hipY: lerp(0.42, 0.22, w), pitch, spine: 0, neck: lerp(-14, -6, w),
+      footL: [0.1, 0.07, -0.84], footR: [-0.1, 0.07, -0.84], kneeHint: [0, 0, 1],
+      handL: [0.26, 0.1, 0.48], handR: [-0.26, 0.1, 0.48], elbowHint: [0, -0.7, -0.7] };
+  } },
+  // Pull-up station: the coach steps under the bar, grips it slightly wider than shoulders and
+  // pulls from a dead hang until the chin clears the bar; knees stay softly bent behind.
+  "pull-up": { label: "引体向上", specific: true, use: { x: 0, z: 0, yaw: 0 }, cycle: 2.8, pose: w => {
+    const hipY = lerp(1.06, 1.46, w);
+    return { hipY, hipZ: -0.04, spine: lerp(-4, -10, w), neck: lerp(-16, -6, w),
+      footL: [0.1, hipY - 0.74, -0.24], footR: [-0.1, hipY - 0.74, -0.24], kneeHint: [0, -0.2, 1],
+      handL: [0.34, 2.24, 0.02], handR: [-0.34, 2.24, 0.02], elbowHint: [0, -0.5, 0.25] };
+  } },
 };
 export function demoSpec(name: DemoName) { return DEMOS[name] ?? DEMOS.generic; }
 /** Smooth rep phase: 0 at rest, 1 at the end of the concentric/eccentric turn. */

@@ -3,6 +3,7 @@
 // Z runs from the back wall (0) to the open front edge. One cell is 0.5 m.
 import { gymAsset } from "./assets";
 import type { GymEquipment, GymMachine, GymRoom } from "./demo";
+import { LEGACY_IDS } from "./catalog";
 
 export const CELL = 0.5;
 export const ROOM_DEPTH_CELLS = 15;             // 7.5 m wide room
@@ -49,7 +50,7 @@ function rowFor(band: "back" | "front", d: number) {
   return band === "back" ? 1 : ROOM_DEPTH_CELLS - 1 - d; // 0.5 m from the wall / front edge
 }
 /** Finds a snapped free spot, preferring the asset's wall row, then the other row, then anywhere. */
-function findSpot(equipment: GymEquipment, layout: GymLayout, catalog: ReadonlyMap<string, GymEquipment>): LayoutItem | null {
+function findSpot(id: string, equipment: GymEquipment, layout: GymLayout, catalog: ReadonlyMap<string, GymEquipment>): LayoutItem | null {
   const asset = gymAsset(equipment.kind);
   const bands = asset.band === "back" ? ["back", "front"] as const : ["front", "back"] as const;
   for (const band of bands) {
@@ -58,14 +59,32 @@ function findSpot(equipment: GymEquipment, layout: GymLayout, catalog: ReadonlyM
       const { d } = footprintCells(equipment, r);
       const row = rowFor(band, d);
       for (let col = 1; col < layout.length; col++) {
-        const item = { id: equipment.id, col, row, rot: r };
+        const item = { id, col, row, rot: r };
         if (!placementProblem(item, layout, catalog)) return item;
       }
     }
   }
   return null;
 }
-export function catalogMap(catalog: readonly GymEquipment[]) { return new Map(catalog.map(item => [item.id, item])); }
+/** Placement ids of multi-instance assets are "<equipment id>#<n>"; single assets use the equipment id itself. */
+export function baseId(id: string) { const i = id.indexOf("#"); return i < 0 ? id : id.slice(0, i); }
+export function instanceNumber(id: string) { const i = id.indexOf("#"); return i < 0 ? 1 : Number(id.slice(i + 1)) || 1; }
+/** Catalog lookup that also resolves instance ids of multi-instance assets (mat#2 → mat). */
+export class CatalogMap extends Map<string, GymEquipment> {
+  override get(id: string) {
+    const direct = super.get(id); if (direct) return direct;
+    const base = super.get(baseId(id));
+    return base && gymAsset(base.kind).multi && /#\d+$/.test(id) && instanceNumber(id) >= 2 ? base : undefined;
+  }
+  override has(id: string) { return this.get(id) !== undefined; }
+}
+export function catalogMap(catalog: readonly GymEquipment[]) { return new CatalogMap(catalog.map(item => [item.id, item])); }
+/** Next free placement id for an equipment: its own id first, then id#2, id#3 … for multi-instance assets. */
+export function nextInstanceId(equipment: GymEquipment, placed: readonly string[]) {
+  if (!placed.includes(equipment.id)) return equipment.id;
+  if (!gymAsset(equipment.kind).multi) return null;
+  for (let n = 2; ; n++) if (!placed.includes(`${equipment.id}#${n}`)) return `${equipment.id}#${n}`;
+}
 
 /** Adds equipment ids that are not yet placed, extending the room when both rows are full. */
 export function autoPlace(ids: readonly string[], base: GymLayout, catalog: ReadonlyMap<string, GymEquipment>): GymLayout {
@@ -73,10 +92,10 @@ export function autoPlace(ids: readonly string[], base: GymLayout, catalog: Read
   for (const id of ids) {
     const equipment = catalog.get(id);
     if (!equipment || layout.items.some(item => item.id === id)) continue;
-    let spot = findSpot(equipment, layout, catalog);
+    let spot = findSpot(id, equipment, layout, catalog);
     while (!spot && layout.length < MAX_LENGTH_CELLS) {
       layout = { ...layout, length: Math.min(MAX_LENGTH_CELLS, layout.length + 4) };
-      spot = findSpot(equipment, layout, catalog);
+      spot = findSpot(id, equipment, layout, catalog);
     }
     if (spot) layout = { ...layout, items: [...layout.items, spot] };
   }
@@ -99,7 +118,7 @@ export function readStoredLayout(raw: string | null, catalog: readonly GymEquipm
   if (stored.version === 1) {
     // v1 kept only an ordered list of equipment ids; place them on the new grid.
     if (!("ids" in stored) || !Array.isArray(stored.ids) || !stored.ids.every(id => typeof id === "string")) throw new Error("Invalid gym configuration");
-    return { layout: autoPlace([...new Set(stored.ids as string[])], empty, map), migrated: true };
+    return { layout: autoPlace([...new Set((stored.ids as string[]).map(id => LEGACY_IDS[id] ?? id))], empty, map), migrated: true };
   }
   if (stored.version !== 2 || !("items" in stored) || !Array.isArray(stored.items) || !("length" in stored) || typeof stored.length !== "number") throw new Error("Invalid gym configuration");
   let layout: GymLayout = { length: Math.min(MAX_LENGTH_CELLS, Math.max(MIN_LENGTH_CELLS, Math.round(stored.length))), items: [] };
@@ -107,6 +126,8 @@ export function readStoredLayout(raw: string | null, catalog: readonly GymEquipm
   for (const raw of stored.items as unknown[]) {
     if (!raw || typeof raw !== "object") continue;
     const { id, col, row, rot } = raw as Record<string, unknown>;
+    // Retired ids (the old bundled bodyweight card) are re-placed as their replacement asset.
+    if (typeof id === "string" && LEGACY_IDS[id]) { if (map.has(LEGACY_IDS[id])) misplaced.push(LEGACY_IDS[id]); continue; }
     if (typeof id !== "string" || !map.has(id) || layout.items.some(item => item.id === id)) continue;
     const item: LayoutItem = { id, col: Number(col), row: Number(row), rot: ([0, 1, 2, 3].includes(Number(rot)) ? Number(rot) : 0) as Rot };
     if (Number.isInteger(item.col) && Number.isInteger(item.row) && !placementProblem(item, layout, map)) layout = { ...layout, items: [...layout.items, item] };
@@ -129,10 +150,11 @@ export function placeLayout(layout: GymLayout, catalog: readonly GymEquipment[])
   const map = catalogMap(catalog), room = roomOf(layout);
   const machines: GymMachine[] = layout.items.flatMap(item => {
     const equipment = map.get(item.id); if (!equipment) return [];
+    const n = instanceNumber(item.id);
     const cells = footprintCells(equipment, item.rot);
     const x = (item.col + cells.w / 2) * CELL - room.width / 2, z = (item.row + cells.d / 2) * CELL - room.depth / 2;
     const angle = -item.rot * Math.PI / 2;
-    return [{ ...equipment, x, z, rotation: angle, rot: item.rot, col: item.col, row: item.row,
+    return [{ ...equipment, id: item.id, name: n > 1 ? `${equipment.name} ${n}` : equipment.name, x, z, rotation: angle, rot: item.rot, col: item.col, row: item.row,
       footprint: { w: cells.w * CELL, d: cells.d * CELL },
       front: { x: Math.round(Math.sin(angle)) || 0, z: Math.round(Math.cos(angle)) || 0 } }];
   });

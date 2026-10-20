@@ -1,7 +1,9 @@
 import type { DetailedKind } from "./equipmentKinds";
 // Scene configuration only. Actions are read from the existing exercise library.
-export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | DetailedKind;
-export type GymAction = { id: string; name: string; image?: string; timed: boolean; steps: string };
+export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | "mat" | "pullup" | DetailedKind;
+/** How a set of this action is logged: load = 重量×次数, reps = 徒手次数（不填重量）, hold = 保持秒数, timed = 时长分钟. */
+export type GymLogMode = "load" | "reps" | "hold" | "timed";
+export type GymAction = { id: string; name: string; image?: string; timed: boolean; mode: GymLogMode; steps: string };
 export type GymEquipment = { id: string; kind: MachineKind; name: string; note: string; size: { width: number; height: number; depth: number }; actions: GymAction[] };
 /** A piece of equipment resolved onto the shared grid (world metres, room centred at 0,0). */
 export type GymMachine = GymEquipment & {
@@ -17,4 +19,4 @@ export type GymRoom = {
   entrance: { x: number; z: number };
 };
 export const DEFAULT_EQUIPMENT = ["squat", "smith", "cable", "lat", "row", "dumbbells", "bench", "equipment:腿举机", "equipment:蝴蝶机", "treadmill"];
-export type DemoSet = { id: number; machineId: string; machineName: string; actionId: string; actionName: string; timed: boolean; weight: number; reps: number; minutes: number };
+export type DemoSet = { id: number; machineId: string; machineName: string; actionId: string; actionName: string; timed: boolean; mode: GymLogMode; weight: number; reps: number; minutes: number; seconds: number };

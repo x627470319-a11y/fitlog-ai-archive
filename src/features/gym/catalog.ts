@@ -1,21 +1,40 @@
 import { detailedKind } from "./equipmentKinds";
 import type { Exercise } from "@/lib/shared/types";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
-import { type GymEquipment, type MachineKind } from "./demo";
+import { type GymEquipment, type GymLogMode, type MachineKind } from "./demo";
 import { gymAsset } from "./assets";
+
+/** Equipment id of the floor mat zone (multi-instance: placements are "mat", "mat#2", …). */
+export const MAT_ID = "mat";
+/** Equipment id of the pull-up station (multi-instance like the mat). */
+export const PULLUP_ID = "pullup";
+/** Older layouts stored the bundled bodyweight card under this id; it now maps to the mat. */
+export const LEGACY_IDS: Record<string, string> = { "equipment:自重": MAT_ID };
+const PULLUP_STATION = new Set(["引体向上", "悬垂举腿"]);
+const BENCH_BODYWEIGHT = new Set(["臂屈伸"]);
+
+/** Bodyweight moves log reps only; holds/stretches (suggested in 秒) log seconds; cardio logs minutes. */
+export function gymLogMode(exercise: Pick<Exercise, "equipment" | "training_type" | "suggested_reps">): GymLogMode {
+  const suggested = exercise.suggested_reps ?? "";
+  const bodyweight = exercise.equipment.trim() === "自重";
+  if (/秒/.test(suggested) && !/次|分钟/.test(suggested)) return "hold";
+  if (["有氧运动", "拉伸"].includes(exercise.training_type)) return "timed";
+  if (bodyweight) return "reps";
+  return "load";
+}
 
 export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] {
   const groups = new Map<string, GymEquipment>();
   function add(exercise: Exercise, id: string, name: string, kind: MachineKind) {
     let group = groups.get(id);
     if (!group) {
-      group = {id, name, kind, size:gymAsset(kind).size, note:kind === "generic" ? "通用模型 · 来自训练库" : "来自训练库", actions:[]};
+      group = {id, name, kind, size:gymAsset(kind).size, note:kind === "generic" ? "通用模型 · 来自训练库" : kind === "mat" ? "徒手训练 · 可摆放多块" : kind === "pullup" ? "徒手训练 · 可摆放多个" : "来自训练库", actions:[]};
       groups.set(id, group);
     }
     if (!group.actions.some(a => a.id === String(exercise.id))) group.actions.push({
       id:String(exercise.id), name:exercise.name,
       image:hasRealExerciseMedia(exercise.demo_media_url) ? exercise.demo_media_url : undefined,
-      timed:["有氧运动", "拉伸"].includes(exercise.training_type), steps:exercise.steps
+      timed:["有氧运动", "拉伸"].includes(exercise.training_type), mode:gymLogMode(exercise), steps:exercise.steps
     });
   }
   for (const exercise of exercises) {
@@ -35,7 +54,12 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
       const match = known[exercise.name];
       if (match) add(exercise, ...match);
       else add(exercise, `exercise:${exercise.id}`, `${exercise.name}训练位`, "generic");
-    } else add(exercise, `equipment:${eq || "未分类"}`, eq === "自重" ? "自重训练区" : eq || "未分类训练位", detailedKind(eq) ?? "generic");
+    } else if (eq === "自重") {
+      // Bar work belongs on the pull-up station, dips on the bench; everything else is floor work on a mat.
+      if (PULLUP_STATION.has(exercise.name)) add(exercise, PULLUP_ID, "单杠站", "pullup");
+      else if (BENCH_BODYWEIGHT.has(exercise.name)) add(exercise, "bench", "训练凳", "bench");
+      else add(exercise, MAT_ID, "垫上训练区", "mat");
+    } else add(exercise, `equipment:${eq || "未分类"}`, eq || "未分类训练位", detailedKind(eq) ?? "generic");
     // A bench is an additional entry for library actions that actually use one.
     if (["哑铃卧推", "杠铃卧推", "上斜卧推", "单臂哑铃划船"].includes(exercise.name)) add(exercise, "bench", "训练凳", "bench");
   }

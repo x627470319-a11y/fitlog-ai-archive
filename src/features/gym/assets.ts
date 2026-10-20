@@ -28,6 +28,8 @@ export type GymAsset = {
   thumbnail: string;
   topIcon: string;
   load: () => Promise<AssetModule>;
+  /** Several copies may be placed (e.g. floor mats); each placement gets its own instance id. */
+  multi: boolean;
 };
 
 const standard = () => import("./models/standard");
@@ -35,7 +37,7 @@ const thumb = (kind: string) => `/gym-assets/library/thumb/${kind}.png`;
 const top = (kind: string) => `/gym-assets/library/top/${kind}.png`;
 const snap = (v: number) => Math.max(0.5, Math.ceil(v / 0.5 - 1e-6) * 0.5);
 
-type Def = [label: string, zone: AssetZone, size: [number, number, number], band: AssetBand, demo: DemoName, load?: () => Promise<AssetModule>];
+type Def = [label: string, zone: AssetZone, size: [number, number, number], band: AssetBand, demo: DemoName, load?: () => Promise<AssetModule>, extra?: { multi?: boolean; topIcon?: string; footprint?: { w: number; d: number } }];
 const DEFS: Record<MachineKind, Def> = {
   // Featured: real-scale, individually modelled.
   dumbbells: ["哑铃架", "free", [2.4, 0.95, 0.8], "front", "dumbbell-curl", () => import("./models/dumbbells")],
@@ -50,6 +52,10 @@ const DEFS: Record<MachineKind, Def> = {
   "pec-deck": ["蝴蝶机", "machine", [1.4, 2.0, 1.4], "front", "pec-deck", () => import("./models/pecDeck")],
   // Standard: lighter procedural models sharing one module.
   generic: ["通用训练位", "functional", [1.25, 1.55, 1.5], "front", "generic"],
+  // Floor mat zone for bodyweight moves: 2 × 1 m, several may be placed.
+  mat: ["垫上训练区", "functional", [1.9, 0.32, 0.95], "front", "push-up", () => import("./models/mat"), { multi: true, topIcon: "/gym-assets/library/top/mat.svg", footprint: { w: 2, d: 1 } }],
+  // Freestanding pull-up bar: 1 × 1 m, several may be placed. Low-poly style sample.
+  pullup: ["单杠站", "functional", [0.95, 2.3, 0.95], "back", "pull-up", () => import("./models/pullup"), { multi: true, footprint: { w: 1, d: 1 } }],
   bodyweight: ["自重训练区", "functional", [2.4, 2.3, 2.2], "back", "generic"],
   "leg-extension": ["腿屈伸机", "machine", [1.15, 1.55, 1.55], "back", "generic"],
   "leg-curl": ["腿弯举机", "machine", [1.15, 1.5, 1.85], "back", "generic"],
@@ -77,14 +83,14 @@ const DEFS: Record<MachineKind, Def> = {
   "air-bike": ["风阻单车", "cardio", [0.75, 1.35, 1.35], "front", "generic"],
 };
 
-export const GYM_ASSETS = Object.fromEntries(Object.entries(DEFS).map(([kind, [label, zone, [width, height, depth], band, demo, load]]) => [kind, {
+export const GYM_ASSETS = Object.fromEntries(Object.entries(DEFS).map(([kind, [label, zone, [width, height, depth], band, demo, load, extra]]) => [kind, {
   kind: kind as MachineKind, label, zone, band, demo,
   size: { width, height, depth },
-  footprint: { w: snap(width), d: snap(depth) },
+  footprint: extra?.footprint ?? { w: snap(width), d: snap(depth) },
   defaultRotation: band === "back" ? 0 : 2,
   featured: Boolean(load),
-  thumbnail: thumb(kind), topIcon: top(kind),
-  load: load ?? standard,
+  thumbnail: thumb(kind), topIcon: extra?.topIcon ?? top(kind),
+  load: load ?? standard, multi: Boolean(extra?.multi),
 } satisfies GymAsset])) as Record<MachineKind, GymAsset>;
 
 export function gymAsset(kind: MachineKind): GymAsset { return GYM_ASSETS[kind] ?? GYM_ASSETS.generic; }

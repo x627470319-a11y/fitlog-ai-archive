@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { assetPath } from "@/lib/shared/basePath";
 import { type DemoSet, type GymMachine } from "./demo";
-import { autoPlace, catalogMap, footprintCells, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
+import { autoPlace, catalogMap, footprintCells, instanceNumber, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
 import { planWalk, sampleWalk, type CoachWalk } from "./nav";
 import { gymAsset } from "./assets";
 import { demoSpec } from "./demos";
@@ -125,13 +125,20 @@ export function GymPrototype() {
     setEditMessage(`${selected.name}旋转后放不下，请先移到更空的位置。`);
   }
   function tidy() { library.update(tidyLayout(library.layout, catalogById)); setEditMessage("已按固定间距重新整理，并收紧场地长度。"); }
-  function addMachine(id: string) {
-    if (ids.includes(id)) return;
+  function addMachine(equipmentId: string) {
+    const equipment = catalogById.get(equipmentId); if (!equipment) return;
+    // Multi-instance assets (floor mats) get a fresh placement id each time: mat, mat#2, …
+    const id = nextInstanceId(equipment, ids); if (!id) return;
     const next = autoPlace([id], library.layout, catalogById);
+    if (!next.items.some(item => item.id === id)) { setEditMessage(`场地已满，放不下${equipment.name}。`); return; }
     library.update(next); setSelectedId(id); setFocusId(null);
     if (removed?.item.id === id) setRemoved(null);
-    const grew = next.length > library.layout.length;
-    setEditMessage(`已添加${catalogById.get(id)?.name}，吸附到最近的空位${grew ? "，场地已加长" : ""}。`);
+    const grew = next.length > library.layout.length, n = instanceNumber(id);
+    setEditMessage(`已添加${equipment.name}${n > 1 ? ` ${n}` : ""}，吸附到最近的空位${grew ? "，场地已加长" : ""}。`);
+  }
+  function locateMachine(equipmentId: string) {
+    const placed = machines.find(m => m.id === equipmentId); if (!placed) return;
+    setShowLibrary(false); selectMachine(placed.id); setEditMessage(`${placed.name}已在场馆里，已为你定位。`);
   }
   function removeMachine() {
     if (!selected) return;
@@ -166,7 +173,7 @@ export function GymPrototype() {
       <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button><button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>{editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}<button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error)} onClick={() => { if(library.save()) setShowLibrary(false); }}><Save size={17}/>保存场馆</button><span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`}>{library.loading ? "读取中" : library.error ? "未加载" : library.dirty ? "未保存" : "已保存"}</span><p role="status">{library.saveMessage}</p></div>
       {library.loading ? <p className="gym-notice" role="status">正在读取训练库和场馆布局…</p> : null}
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
-      {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onClose={() => setShowLibrary(false)}/> : null}
+      {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onLocate={locateMachine} onClose={() => setShowLibrary(false)}/> : null}
       <div className="gym-edit-status" role="status">{editMessage}{removed ? <button type="button" onClick={undoRemove}><Undo2 size={15}/>撤销移除</button> : null}</div>
       {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和试记。</p> : null}
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
@@ -193,27 +200,39 @@ export function GymPrototype() {
     <section className="gym-session" aria-label="本页演示记录">
       <div><strong>本页演示记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>仅本页有效，刷新或离开页面后清空；不会计入训练历史。</p></div>
       <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空演示</button>
-      {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{record.timed ? `${record.minutes} 分钟` : `${record.weight} kg × ${record.reps} 次`}</b></li>)}</ul> : null}
+      {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
   </div>;
 }
 
+function formatDemoSet(record: DemoSet) {
+  switch (record.mode) {
+    case "timed": return `${record.minutes} 分钟`;
+    case "hold": return `${record.seconds} 秒`;
+    case "reps": return `徒手 × ${record.reps} 次`;
+    default: return record.timed ? `${record.minutes} 分钟` : `${record.weight} kg × ${record.reps} 次`;
+  }
+}
+
 function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, records, onAdd, onRemove, editing, onNudge, onRotate }: { editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; coachMove: CoachMove; coachFrame: CoachFrame; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
   const [actionId, setActionId] = useState(machine.actions[0].id);
-  const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5");
+  const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5"), [seconds, setSeconds] = useState("30");
   const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
   const action = machine.actions.find(item => item.id === actionId)!;
   const count = records.filter(record => record.machineId === machine.id && record.actionId === actionId).length;
-  const isCardio = action.timed;
+  const mode = action.mode ?? (action.timed ? "timed" : "load");
   const demo = demoSpec(gymAsset(machine.kind).demo);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (records.length >= 200) { setMessage("本页演示已达 200 组，请清空后继续体验。"); return; }
-    const w = Number(weight), r = Number(reps), m = Number(minutes);
-    if (isCardio ? !Number.isFinite(m) || m <= 0 || m > 600 : !Number.isFinite(w) || w < 0 || w > 1000 || !Number.isInteger(r) || r < 1 || r > 500) {
-      setMessage("请填写有效的演示数值。"); return;
-    }
-    onAdd({ machineId: machine.id, machineName: machine.name, timed: isCardio, actionId, actionName: action.name, weight: w, reps: r, minutes: m });
+    const w = mode === "load" ? Number(weight) : 0, r = Number(reps), m = Number(minutes), sec = Number(seconds);
+    const validReps = Number.isInteger(r) && r >= 1 && r <= 500;
+    const invalid = mode === "timed" ? !Number.isFinite(m) || m <= 0 || m > 600
+      : mode === "hold" ? !Number.isInteger(sec) || sec < 1 || sec > 3600
+      : mode === "reps" ? !validReps
+      : !Number.isFinite(w) || w < 0 || w > 1000 || !validReps;
+    if (invalid) { setMessage("请填写有效的演示数值。"); return; }
+    onAdd({ machineId: machine.id, machineName: machine.name, timed: mode === "timed", mode, actionId, actionName: action.name, weight: w, reps: mode === "load" || mode === "reps" ? r : 0, minutes: mode === "timed" ? m : 0, seconds: mode === "hold" ? sec : 0 });
     setMessage(`已试记「${action.name}」一组，仅保留在本页。`);
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
@@ -229,7 +248,10 @@ function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, 
     <form className="gym-record-form" onSubmit={submit}>
       <div className="gym-record-heading"><h3>演示记录</h3><span>当前动作 {count} 组</span></div>
       <div className="gym-fields">
-        {isCardio ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label> : <>
+        {mode === "timed" ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
+          : mode === "hold" ? <label><span>保持（秒）</span><input aria-label="演示保持时间（秒）" type="number" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
+          : mode === "reps" ? <label><span>次数（次） · 徒手，无需重量</span><input aria-label="演示次数" type="number" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
+          : <>
           <label><span>重量（kg）</span><input aria-label="演示重量（kg）" type="number" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
           <label><span>次数（次）</span><input aria-label="演示次数" type="number" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
         </>}

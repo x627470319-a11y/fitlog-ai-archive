@@ -87,7 +87,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     out.look.set(machine.x * 0.6 + target.approach.x * 0.4, Math.min(1.1, gymAsset(machine.kind).size.height * 0.45), machine.z * 0.6 + target.approach.z * 0.4);
     const span = Math.max(machine.footprint.w, machine.footprint.d) + 1.6;
     const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const dist = Math.max(span / 2 / Math.tan(hfov / 2), 2.6 / Math.tan(vfov / 2)) * 1.15;
+    // Low floor zones (mats) get a tighter close-up so the coach's floor demo stays readable.
+    const minHeight = gymAsset(machine.kind).size.height < 0.6 ? 1.5 : 2.6;
+    const dist = Math.max(span / 2 / Math.tan(hfov / 2), minHeight / Math.tan(vfov / 2)) * 1.15;
     // Front-row machines face the aisle (away from the camera): look down more steeply so the coach is not hidden behind the frame.
     const dir = machine.front.z < 0 ? new THREE.Vector3(0.4, 1.55, 0.75) : new THREE.Vector3(0.35, 0.78, 1);
     out.pos.copy(out.look).addScaledVector(dir.normalize(), dist);
@@ -108,6 +110,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const shadow = inst.holder.getObjectByName("contact") as THREE.Mesh;
     const size = gymAsset(m.kind).size;
     shadow.scale.set(size.width * 1.3 + 0.3, size.depth * 1.3 + 0.3, 1);
+    // Flat floor zones (mats) sit at the contact-shadow height; the blob would z-fight with the mat top.
+    shadow.visible = size.height >= 0.6;
     const fp = inst.holder.getObjectByName("footprint") as THREE.LineSegments;
     const local = m.rot % 2 ? { w: m.footprint.d, d: m.footprint.w } : m.footprint;
     fp.scale.set(local.w, local.d, 1);

@@ -8,6 +8,8 @@ import { gymAsset } from "./assets";
 import { CELL, type Rot } from "./layout";
 import { sampleWalk, type CoachWalk } from "./nav";
 import { MachineSymbol } from "./MachineSymbol";
+import { isStyled } from "./style/palette";
+import { StyleTile } from "./style/StyleTile";
 
 type Drag = { id: string; startX: number; startY: number; col: number; row: number; dc: number; dr: number; moved: boolean };
 export type MapMoveCheck = (id: string, col: number, row: number) => string | null;
@@ -15,6 +17,8 @@ export type MapMoveCheck = (id: string, col: number, row: number) => string | nu
 function TopIcon({ machine }: { machine: GymMachine }) {
   const [failed, setFailed] = useState(false);
   const asset = gymAsset(machine.kind);
+  // New-style tiles fill the footprint and keep their pictogram upright whatever the rotation.
+  if (isStyled(machine.kind)) return <span className="gym-grid-icon is-tile"><StyleTile kind={machine.kind} /></span>;
   const local = machine.rot % 2 ? { w: machine.footprint.d, d: machine.footprint.w } : machine.footprint;
   return <span className="gym-grid-icon" style={{ width: `${local.w / machine.footprint.w * 100}%`, height: `${local.d / machine.footprint.d * 100}%`, transform: `translate(-50%, -50%) rotate(${machine.rot * 90}deg)` }}>
     {failed ? <MachineSymbol kind={machine.kind} /> : <img src={assetPath(asset.topIcon)} alt="" draggable={false} onError={() => setFailed(true)} />}
