@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { gymAsset } from "./assets";
 import { assetPath } from "@/lib/shared/basePath";
 import { MachineSymbol } from "./MachineSymbol";
 import type { MachineKind } from "./demo";
@@ -33,13 +34,10 @@ function EquipmentFallback({kind, name}: {kind: MachineKind; name: string}) {
 }
 
 function ModelArtwork({kind,name}:{kind:MachineKind;name:string}) {
-  const [image,setImage]=useState("");
-  useEffect(()=>{let cancelled=false;setImage("");
-    import("./equipmentThumbnails").then(m=>m.equipmentThumbnail(kind)).then(url=>{if(!cancelled)setImage(url);}).catch(()=>{});
-    return ()=>{cancelled=true;};
-  },[kind]);
-  return <span className={`gym-equipment-art ${image?"is-single":"is-symbol"}`} aria-hidden="true" data-model-art={kind}>
-    {image?<img src={image} alt="" draggable={false}/>:<EquipmentFallback kind={kind} name={name}/>}
+  // Pre-rendered thumbnail of the same 3D asset; no WebGL needed at runtime.
+  const [failed,setFailed]=useState(false);
+  return <span className={`gym-equipment-art ${failed?"is-symbol":"is-single"}`} aria-hidden="true" data-model-art={kind}>
+    {failed?<EquipmentFallback kind={kind} name={name}/>:<img src={assetPath(gymAsset(kind).thumbnail)} alt="" draggable={false} loading="lazy" onError={()=>setFailed(true)}/>}
   </span>;
 }
 export function EquipmentArtwork({id, kind, name}: {id: string; kind: MachineKind; name: string}) {

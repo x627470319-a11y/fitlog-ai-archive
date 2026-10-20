@@ -1,184 +1,270 @@
 import * as THREE from "three";
-import { coachPosition, type GymMachine, type GymRoom } from "./demo";
-import { makeGymModels } from "./models";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { STILL_COACH, type CoachFrame } from "./horseFrames";
+import type { GymMachine, GymRoom } from "./demo";
+import { gymAsset, loadAssetModule } from "./assets";
+import { createKit, createMaterials, mergeStatic, type BuiltModel, type DemoAnchors } from "./models/kit";
+import { makeSelectionHalo } from "./halo";
+import { buildRoom } from "./room3d";
+import { createCoachRig } from "./coachRig";
+import { coachTarget, sampleWalk, type CoachWalk } from "./nav";
+import { demoSpec } from "./demos";
 
-export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; coachFrame: CoachFrame };
+export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; walk: CoachWalk; editing: boolean };
+type Instance = { machine: GymMachine; holder: THREE.Group; model?: BuiltModel; kind: string; loading: boolean };
 
-export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, MACHINES: readonly GymMachine[], roomSize: GymRoom) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-  const scene = new THREE.Scene();
-  const { room, machines, selection, coach, animateCoach, onCoachReady, disposeCoach } = makeGymModels(MACHINES, roomSize);
-  scene.add(room);
+export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, initialMachines: readonly GymMachine[], initialRoom: GymRoom) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  // Image-based lighting from a procedural studio room gives metals real reflections.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose();
-  scene.environment = envMap; scene.environmentIntensity = 0.55;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.domElement.setAttribute("aria-label", "可点选器械的三维场馆；也可使用下方器械按钮");
   renderer.domElement.setAttribute("role", "img");
   host.prepend(renderer.domElement);
-  scene.add(new THREE.HemisphereLight("#f4fbff", "#5c6e64", 1.15));
-  const fill = new THREE.DirectionalLight("#cfe6ff", 0.7); fill.position.set(12, 6, -6); scene.add(fill);
-  const sun = new THREE.DirectionalLight("#fff1dc", 2.6); sun.position.set(-3, Math.max(roomSize.width, roomSize.depth), 10); sun.castShadow = true;
-  sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0004; sun.shadow.camera.left = -roomSize.width; sun.shadow.camera.right = roomSize.width;
-  sun.shadow.camera.top = roomSize.depth; sun.shadow.camera.bottom = -roomSize.depth; sun.shadow.camera.far = 160; sun.shadow.normalBias = 0.04; scene.add(sun);
-  const camera = new THREE.OrthographicCamera(-10, 10, 8, -8, 0.1, 250);
-  const fullPosition = new THREE.Vector3(12, 13, 18).multiplyScalar(Math.max(roomSize.width, roomSize.depth) / 14), fullTarget = new THREE.Vector3(0, 0.65, 0);
-  camera.position.copy(fullPosition);
-  const currentTarget = fullTarget.clone(), targetPosition = fullPosition.clone(), targetLook = fullTarget.clone();
-  const fromPosition = camera.position.clone(), fromLook = currentTarget.clone();
-  let fromZoom = 1, targetZoom = 1, cameraStart: number | null = null, cameraPending = false;
-  let state: SceneState = { selectedId: null, focusId: null, motion: false, showCoach: true, coachFrame: STILL_COACH };
-  let disposed = false, lastFrame = 0, labelsDirty = true, animationTime = 0, appearance = 1;
-  let viewport = { width: 1, height: 1 }, span = 10;
-  const projection = new THREE.Vector3();
-  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose();
+  scene.environment = envMap; scene.environmentIntensity = 0.6;
+  scene.add(new THREE.HemisphereLight("#f3f8ff", "#3b4440", 0.62));
+  const sun = new THREE.DirectionalLight("#fff3e2", 3.0); sun.castShadow = true;
+  sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight("#d5e8ff", 0.55); fill.position.set(14, 5, 8); scene.add(fill);
+  const bounce = new THREE.DirectionalLight("#bff0d6", 0.25); bounce.position.set(-6, 2, -10); scene.add(bounce);
+
+  const materials = createMaterials(), kit = createKit(materials);
+  const world = new THREE.Group(); scene.add(world);
+  let room = initialRoom, shell = buildRoom(room); world.add(shell.group);
+  const halo = makeSelectionHalo(); world.add(halo);
+  const contactTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+    grad.addColorStop(0, "rgba(0,0,0,0.5)"); grad.addColorStop(0.6, "rgba(0,0,0,0.2)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.7 });
+  const plane = new THREE.PlaneGeometry(1, 1);
+  const outlineMat = new THREE.LineBasicMaterial({ color: "#7df0bd" }), outlineSelMat = new THREE.LineBasicMaterial({ color: "#ffffff" });
+  const outlineGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1));
+  const placeholderMat = new THREE.MeshStandardMaterial({ color: "#7c8a85", transparent: true, opacity: 0.35, roughness: 0.8 });
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+
+  const coach = createCoachRig(); world.add(coach.object);
+  const instances = new Map<string, Instance>();
+  let machines = initialMachines;
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  const fromPos = new THREE.Vector3(), fromLook = new THREE.Vector3(), toPos = new THREE.Vector3(), toLook = new THREE.Vector3(), look = new THREE.Vector3();
+  let cameraStart: number | null = null, cameraMoving = false, firstFrame = true;
+  let state: SceneState | null = null;
+  let disposed = false, lastFrame = 0, labelsDirty = true, viewport = { width: 1, height: 1 };
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), projection = new THREE.Vector3();
+  let activeTarget: string | null = null;
+
+  function fitShadow() {
+    const s = sun.shadow.camera, half = Math.max(room.width, room.depth) / 2 + 1;
+    sun.position.set(-room.width * 0.25, 14, room.depth * 0.9 + 4); sun.target.position.set(0, 0, 0);
+    s.left = -half; s.right = half; s.top = half; s.bottom = -half; s.near = 1; s.far = 60; s.updateProjectionMatrix();
+  }
+  function overviewCamera(out: { pos: THREE.Vector3; look: THREE.Vector3 }) {
+    const aspect = viewport.width / viewport.height;
+    const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    if (aspect < 0.95) {
+      // Portrait: look down the length of the room from the entrance end.
+      const dir = new THREE.Vector3(1.0, 1.25, 0.42).normalize();
+      const dist = Math.max((room.depth / 2 + 0.6) / Math.tan(hfov / 2), (room.width * 0.42) / Math.tan(vfov / 2));
+      out.look.set(-room.width * 0.04, 0.4, 0.2); out.pos.copy(out.look).addScaledVector(dir, dist);
+    } else {
+      const dir = new THREE.Vector3(0.18, 0.92, 1.0).normalize();
+      const dist = Math.max((room.width / 2 + 0.4) / Math.tan(hfov / 2) * 1.0, (room.depth * 0.82 + 1.2) / Math.tan(vfov / 2) * 0.62);
+      out.look.set(0, 0.5, 0.35); out.pos.copy(out.look).addScaledVector(dir, dist);
+    }
+  }
+  function focusCamera(machine: GymMachine, out: { pos: THREE.Vector3; look: THREE.Vector3 }) {
+    const target = coachTarget(machine), aspect = viewport.width / viewport.height;
+    out.look.set(machine.x * 0.6 + target.approach.x * 0.4, Math.min(1.1, gymAsset(machine.kind).size.height * 0.45), machine.z * 0.6 + target.approach.z * 0.4);
+    const span = Math.max(machine.footprint.w, machine.footprint.d) + 1.6;
+    const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    // Low floor zones (mats) get a tighter close-up so the coach's floor demo stays readable.
+    const minHeight = gymAsset(machine.kind).size.height < 0.6 ? 1.5 : 2.6;
+    const dist = Math.max(span / 2 / Math.tan(hfov / 2), minHeight / Math.tan(vfov / 2)) * 1.15;
+    // Front-row machines face the aisle (away from the camera): look down more steeply so the coach is not hidden behind the frame.
+    const dir = machine.front.z < 0 ? new THREE.Vector3(0.4, 1.55, 0.75) : new THREE.Vector3(0.35, 0.78, 1);
+    out.pos.copy(out.look).addScaledVector(dir.normalize(), dist);
+  }
+  function retarget(animate: boolean) {
+    const out = { pos: toPos, look: toLook };
+    const focused = state?.focusId ? machines.find(m => m.id === state!.focusId) : undefined;
+    if (focused) focusCamera(focused, out); else overviewCamera(out);
+    fromPos.copy(camera.position); fromLook.copy(look);
+    if (!animate || firstFrame) { camera.position.copy(toPos); look.copy(toLook); cameraMoving = false; firstFrame = false; }
+    else { cameraMoving = true; cameraStart = null; }
+    labelsDirty = true; wake();
+  }
+
+  function placeInstance(inst: Instance) {
+    const m = inst.machine;
+    inst.holder.position.set(m.x, 0.0, m.z); inst.holder.rotation.y = m.rotation;
+    const shadow = inst.holder.getObjectByName("contact") as THREE.Mesh;
+    const size = gymAsset(m.kind).size;
+    shadow.scale.set(size.width * 1.3 + 0.3, size.depth * 1.3 + 0.3, 1);
+    // Flat floor zones (mats) sit at the contact-shadow height; the blob would z-fight with the mat top.
+    shadow.visible = size.height >= 0.6;
+    const fp = inst.holder.getObjectByName("footprint") as THREE.LineSegments;
+    const local = m.rot % 2 ? { w: m.footprint.d, d: m.footprint.w } : m.footprint;
+    fp.scale.set(local.w, local.d, 1);
+  }
+  function loadModel(inst: Instance) {
+    inst.loading = true;
+    loadAssetModule(inst.machine.kind).then(mod => {
+      if (disposed || instances.get(inst.machine.id) !== inst) return;
+      const built = mod.buildModel(kit, inst.machine.kind);
+      mergeStatic(built.group);
+      built.group.traverse(o => { o.userData.machineId = inst.machine.id; if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+      inst.holder.getObjectByName("placeholder")?.removeFromParent();
+      inst.holder.add(built.group); inst.model = built; inst.loading = false;
+      host.dataset.loaded = String([...instances.values()].filter(i => i.model).length);
+      wake();
+    }).catch(() => { inst.loading = false; });
+  }
+  function setLayout(next: readonly GymMachine[], nextRoom: GymRoom) {
+    machines = next;
+    if (nextRoom.width !== room.width || nextRoom.depth !== room.depth) {
+      world.remove(shell.group); shell.dispose(); room = nextRoom; shell = buildRoom(room); world.add(shell.group);
+      shell.setEditing(Boolean(state?.editing));
+    }
+    room = nextRoom; fitShadow();
+    const ids = new Set(next.map(m => m.id));
+    for (const [id, inst] of instances) if (!ids.has(id)) { world.remove(inst.holder); instances.delete(id); }
+    for (const machine of next) {
+      let inst = instances.get(machine.id);
+      if (!inst || inst.kind !== machine.kind) {
+        if (inst) world.remove(inst.holder);
+        const holder = new THREE.Group(); holder.userData.machineId = machine.id;
+        const size = gymAsset(machine.kind).size;
+        const ph = new THREE.Mesh(unitBox, placeholderMat); ph.name = "placeholder"; ph.scale.set(size.width, size.height, size.depth); ph.position.y = size.height / 2; holder.add(ph);
+        const shadow = new THREE.Mesh(plane, contactMat); shadow.name = "contact"; shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.022; shadow.renderOrder = 1; holder.add(shadow);
+        const fp = new THREE.LineSegments(outlineGeo, outlineMat); fp.name = "footprint"; fp.rotation.x = -Math.PI / 2; fp.position.y = 0.03; fp.visible = Boolean(state?.editing); holder.add(fp);
+        inst = { machine, holder, kind: machine.kind, loading: false };
+        instances.set(machine.id, inst); world.add(holder); loadModel(inst);
+      }
+      inst.machine = machine; placeInstance(inst);
+    }
+    host.dataset.models = String(instances.size);
+    if (state) update(state, true); else retarget(false);
+  }
+
+  function anchorsFor(inst: Instance): DemoAnchors {
+    const g = inst.holder;
+    const toLocal = (v: THREE.Vector3) => g.worldToLocal(v.clone());
+    return { active: coach.demoActive && state?.showCoach !== false, w: coach.phase, time: performance.now() / 1000,
+      handL: toLocal(coach.anchors.handL), handR: toLocal(coach.anchors.handR), back: toLocal(coach.anchors.back), footL: toLocal(coach.anchors.footL), footR: toLocal(coach.anchors.footR) };
+  }
+  const idle: DemoAnchors = { active: false, w: 0, time: 0, handL: new THREE.Vector3(), handR: new THREE.Vector3(), back: new THREE.Vector3(), footL: new THREE.Vector3(), footR: new THREE.Vector3() };
 
   function render(time: number) {
-    if (disposed) return;
-    // A slow halo and coach poses do not require a 60fps render loop.
-    if (lastFrame && time - lastFrame < 1000 / 30) return;
-    const dt = lastFrame ? Math.min((time - lastFrame) / 1000, 0.05) : 1 / 60;
+    if (disposed || !state) return;
+    if (lastFrame && time - lastFrame < 1000 / 40) return;
     lastFrame = time;
-    if (cameraStart === null) cameraStart = time;
-    const progress = state.motion && cameraPending ? Math.min((time - cameraStart) / 820, 1) : 1;
-    const eased = progress * progress * (3 - 2 * progress);
-    camera.position.lerpVectors(fromPosition, targetPosition, eased); currentTarget.lerpVectors(fromLook, targetLook, eased);
-    camera.zoom = fromZoom + (targetZoom - fromZoom) * eased;
-    camera.updateProjectionMatrix(); camera.lookAt(currentTarget);
-    if (state.motion) animationTime += dt;
-    selection.material.uniforms.time.value = animationTime;
-    selection.material.uniforms.animated.value = state.motion ? 1 : 0;
-    if (coach.visible) {
-      animateCoach(state.coachFrame);
-      appearance = state.motion ? Math.min(appearance + dt / 0.5, 1) : 1;
-      coach.scale.setScalar(0.9 + 0.1 * (1 - Math.pow(1 - appearance, 3)));
+    if (cameraMoving) {
+      if (cameraStart === null) cameraStart = time;
+      const p = Math.min((time - cameraStart) / 850, 1), e = p * p * (3 - 2 * p);
+      camera.position.lerpVectors(fromPos, toPos, e); look.lerpVectors(fromLook, toLook, e);
+      if (p >= 1) cameraMoving = false; labelsDirty = true;
     }
+    camera.lookAt(look);
+    const animate = state.motion;
+    halo.material.uniforms.time.value = time / 1000; halo.material.uniforms.animated.value = animate ? 1 : 0;
+    const sample = sampleWalk(state.walk, performance.now(), animate);
+    coach.object.visible = state.showCoach;
+    coach.update(sample, state.walk, time / 1000, animate);
+    const target = sample.arrived ? state.walk.targetId : null;
+    if (target !== activeTarget) { const prev = activeTarget && instances.get(activeTarget); if (prev && prev.model?.animate) prev.model.animate(idle); activeTarget = target; }
+    const inst = activeTarget ? instances.get(activeTarget) : undefined;
+    if (inst?.model?.animate) inst.model.animate(anchorsFor(inst));
+    host.dataset.coach = sample.walking ? "walking" : sample.arrived ? "demo" : "idle";
+    host.dataset.demo = sample.arrived ? demoSpec(state.walk.demo).label : "";
     renderer.render(scene, camera);
-    const { width, height } = viewport;
-    if (cameraPending || labelsDirty) MACHINES.forEach(machine => {
-      const label = labels.get(machine.id); if (!label) return;
-      projection.set(machine.x, state.focusId ? Math.max(machine.size.height + 0.36, 2.45) : machine.size.height + 0.36, machine.z).project(camera);
-      const x = (projection.x + 1) * width / 2, y = (1 - projection.y) * height / 2;
-      label.style.left = `${Math.max(60, Math.min(width - 60, x))}px`;
-      label.style.top = `${Math.max(22, Math.min(height - 20, y))}px`;
-      label.hidden = Boolean(state.focusId && state.focusId !== machine.id) || projection.z > 1;
-    });
-    labelsDirty = false;
-    cameraPending = progress < 1;
-    host.dataset.focus = state.focusId || "all";
-    host.dataset.moving = String(cameraPending);
-    host.dataset.halo = state.motion ? "pulsing" : "static";
-    host.dataset.coachMove = state.coachFrame.clip;
-    host.dataset.coachFrame = String(state.coachFrame.index);
-    if (!cameraPending && !(state.motion && selection.visible)) { renderer.setAnimationLoop(null); lastFrame = 0; }
+    host.dataset.calls = String(renderer.info.render.calls);
+    if (labelsDirty) {
+      const { width, height } = viewport;
+      for (const m of machines) {
+        const label = labels.get(m.id); if (!label) continue;
+        projection.set(m.x, gymAsset(m.kind).size.height + 0.35, m.z).project(camera);
+        label.style.left = `${Math.max(40, Math.min(width - 40, (projection.x + 1) * width / 2))}px`;
+        label.style.top = `${Math.max(18, Math.min(height - 18, (1 - projection.y) * height / 2))}px`;
+        label.hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1;
+      }
+      labelsDirty = false;
+    }
+    host.dataset.focus = state.focusId || "all"; host.dataset.moving = String(cameraMoving);
+    const busy = cameraMoving || (animate && (sample.walking || (state.showCoach && sample.arrived) || Boolean(state.selectedId))) || [...instances.values()].some(i => i.loading);
+    if (!busy) { renderer.setAnimationLoop(null); lastFrame = 0; }
   }
   function wake() { if (!disposed && !document.hidden) renderer.setAnimationLoop(render); }
-  onCoachReady(wake);
-  function startCamera() {
-    fromPosition.copy(camera.position); fromLook.copy(currentTarget); fromZoom = camera.zoom;
-    cameraPending = camera.position.distanceTo(targetPosition) > 0.002 || currentTarget.distanceTo(targetLook) > 0.002 || Math.abs(camera.zoom - targetZoom) > 0.002;
-    cameraStart = null; labelsDirty = true; wake();
-  }
-  function fitZoom() {
-    const focused = MACHINES.find(machine => machine.id === state.focusId);
-    const aspect = viewport.width / viewport.height;
-    targetZoom = focused ? span / Math.max(4.4, (focused.size.width + 1.8) / aspect) : 1;
-  }
-  function resize() {
-    const { width, height } = host.getBoundingClientRect(); if (!width || !height) return;
-    viewport = { width, height };
-    renderer.setSize(width, height);
-    const aspect = width / height; span = Math.max(roomSize.width * 0.30 + roomSize.depth * 0.45 + 3, (roomSize.width * 0.84 + roomSize.depth * 0.56 + 1.2) / aspect);
-    camera.left = -span * aspect / 2; camera.right = span * aspect / 2; camera.top = span / 2; camera.bottom = -span / 2;
-    camera.updateProjectionMatrix(); fitZoom(); startCamera();
-  }
-  function update(next: SceneState) {
-    const changedSelection = state.selectedId !== next.selectedId;
-    const changedCamera = state.focusId !== next.focusId || state.motion !== next.motion;
-    state = next;
-    const selected = MACHINES.find(m => m.id === state.selectedId);
-    selection.visible = Boolean(selected); coach.visible = Boolean(selected && state.showCoach);
-    if (selected) {
-      selection.position.set(selected.x, 0.055, selected.z);
-      selection.scale.setScalar(Math.hypot(selected.size.width, selected.size.depth) / 2 + 0.6);
-      coach.position.set(...coachPosition(selected));
+
+  function update(next: SceneState, force = false) {
+    const prev = state; state = next;
+    const selected = machines.find(m => m.id === next.selectedId);
+    halo.visible = Boolean(selected);
+    if (selected) { halo.position.set(selected.x, 0.035, selected.z); halo.scale.setScalar(Math.hypot(selected.footprint.w, selected.footprint.d) / 2 + 0.45); }
+    if (!prev || prev.editing !== next.editing) shell.setEditing(next.editing);
+    for (const inst of instances.values()) {
+      const fp = inst.holder.getObjectByName("footprint") as THREE.LineSegments | undefined;
+      if (fp) { fp.visible = next.editing; fp.material = inst.machine.id === next.selectedId ? outlineSelMat : outlineMat; }
     }
-    if (changedSelection) appearance = 0;
-    const focused = MACHINES.find(m => m.id === state.focusId);
-    if (focused) {
-      const [cx, , cz] = coachPosition(focused);
-      targetLook.set(focused.x * 0.7 + cx * 0.3, 1, focused.z * 0.7 + cz * 0.3);
-      targetPosition.copy(targetLook).add(new THREE.Vector3(6, 6.5, 10));
-    } else { targetPosition.copy(fullPosition); targetLook.copy(fullTarget); targetZoom = 1; }
-    fitZoom(); labelsDirty = true;
-    if (changedCamera) startCamera(); else wake();
+    if (force || !prev || prev.focusId !== next.focusId) retarget(next.motion && Boolean(prev));
+    labelsDirty = true; wake();
   }
-  function pick(event: PointerEvent) {
-    const bounds = renderer.domElement.getBoundingClientRect();
-    pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
+
+  function pickAt(event: PointerEvent) {
+    const b = renderer.domElement.getBoundingClientRect();
+    pointer.set((event.clientX - b.left) / b.width * 2 - 1, -((event.clientY - b.top) / b.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(machines, true)[0]; if (!hit) return;
-    let object: THREE.Object3D | null = hit.object;
-    while (object && !object.userData.machineId) object = object.parent;
-    if (object) onSelect(object.userData.machineId as string);
+    const hit = raycaster.intersectObjects([...instances.values()].map(i => i.holder), true).find(h => h.object.name !== "contact" && h.object.name !== "footprint");
+    return hit ? hit.object.userData.machineId as string | undefined : undefined;
   }
-  let hovered: THREE.Object3D | null = null, hoverFrame = 0, hoverEvent: PointerEvent | null = null;
-  function setHighlight(group: THREE.Object3D | null, on: boolean) {
-    group?.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m instanceof THREE.MeshStandardMaterial) {
-      m.emissive.setHex(on ? 0x1fae74 : (m.userData.baseEmissive ?? 0)); m.emissiveIntensity = on ? 0.28 : 1;
-    } });
-  }
-  function hover(event: PointerEvent) {
-    if (event.pointerType !== "mouse") return;
-    hoverEvent = event; if (hoverFrame) return;
-    hoverFrame = requestAnimationFrame(() => {
-      hoverFrame = 0; const e = hoverEvent; if (!e || disposed) return;
-      const bounds = renderer.domElement.getBoundingClientRect();
-      pointer.set((e.clientX - bounds.left) / bounds.width * 2 - 1, -((e.clientY - bounds.top) / bounds.height) * 2 + 1);
-      raycaster.setFromCamera(pointer, camera);
-      let object: THREE.Object3D | null = raycaster.intersectObjects(machines, true)[0]?.object ?? null;
-      while (object && !object.userData.machineId) object = object.parent;
-      if (object === hovered) return;
-      setHighlight(hovered, false); hovered = object; setHighlight(hovered, true);
-      renderer.domElement.style.cursor = hovered ? "pointer" : "default";
-      host.dataset.hover = hovered ? String(hovered.userData.machineId) : "";
-      labelsDirty = true; wake();
-    });
-  }
-  function leave() { if (!hovered) return; setHighlight(hovered, false); hovered = null; host.dataset.hover = ""; wake(); }
-  function lost(event: Event) { event.preventDefault(); renderer.setAnimationLoop(null); onUnavailable(); }
-  function visibility() { if (document.hidden) renderer.setAnimationLoop(null); else wake(); }
-  renderer.domElement.addEventListener("pointerup", pick);
-  renderer.domElement.addEventListener("pointermove", hover);
-  renderer.domElement.addEventListener("pointerleave", leave);
+  let downAt: { x: number; y: number } | null = null;
+  const down = (e: PointerEvent) => { downAt = { x: e.clientX, y: e.clientY }; };
+  const up = (e: PointerEvent) => { if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const id = pickAt(e); if (id) onSelect(id); } downAt = null; };
+  let hoverFrame = 0;
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => { hoverFrame = 0; if (disposed) return; const id = pickAt(e); renderer.domElement.style.cursor = id ? "pointer" : "default"; host.dataset.hover = id ?? ""; });
+  };
+  const lost = (event: Event) => { event.preventDefault(); renderer.setAnimationLoop(null); onUnavailable(); };
+  const visibility = () => { if (document.hidden) renderer.setAnimationLoop(null); else wake(); };
+  renderer.domElement.addEventListener("pointerdown", down);
+  renderer.domElement.addEventListener("pointerup", up);
+  renderer.domElement.addEventListener("pointermove", move);
   renderer.domElement.addEventListener("webglcontextlost", lost);
   document.addEventListener("visibilitychange", visibility);
-  const observer = new ResizeObserver(resize); observer.observe(host); resize();
+  function resize() {
+    const { width, height } = host.getBoundingClientRect(); if (!width || !height) return;
+    viewport = { width, height }; renderer.setSize(width, height);
+    camera.aspect = width / height; camera.updateProjectionMatrix();
+    retarget(false);
+  }
+  const observer = new ResizeObserver(resize); observer.observe(host);
+  const r0 = host.getBoundingClientRect(); viewport = { width: r0.width || 1, height: r0.height || 1 }; camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix(); renderer.setSize(viewport.width, viewport.height);
+  setLayout(initialMachines, initialRoom);
+
   return {
-    update,
+    update: (next: SceneState) => update(next),
+    setLayout,
     dispose() {
-      disposed = true; disposeCoach(); observer.disconnect(); renderer.setAnimationLoop(null);
-      if (hoverFrame) cancelAnimationFrame(hoverFrame);
-      renderer.domElement.removeEventListener("pointermove", hover); renderer.domElement.removeEventListener("pointerleave", leave);
-      renderer.domElement.removeEventListener("pointerup", pick); renderer.domElement.removeEventListener("webglcontextlost", lost);
+      disposed = true; observer.disconnect(); renderer.setAnimationLoop(null); if (hoverFrame) cancelAnimationFrame(hoverFrame);
+      renderer.domElement.removeEventListener("pointerdown", down); renderer.domElement.removeEventListener("pointerup", up);
+      renderer.domElement.removeEventListener("pointermove", move); renderer.domElement.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", visibility);
-      const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
-      scene.traverse(object => {
-        if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
-          geometries.add(object.geometry);
-          for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
-        }
-      });
-      geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); sun.shadow.map?.dispose(); envMap.dispose();
-      for (const m of materials) for (const t of [(m as THREE.MeshStandardMaterial).map]) if (t && t.image instanceof HTMLCanvasElement) t.dispose();
+      const geometries = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>();
+      scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { geometries.add(o.geometry); for (const m of [o.material].flat()) mats.add(m); } });
+      mats.forEach(m => { for (const key of ["map", "emissiveMap", "bumpMap", "roughnessMap"] as const) (m as THREE.MeshStandardMaterial)[key]?.dispose?.(); m.dispose(); });
+      geometries.forEach(g => g.dispose());
+      shell.dispose(); kit.dispose(); materials.dispose(); coach.dispose(); contactTex.dispose(); envMap.dispose(); sun.shadow.map?.dispose();
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
-    }
+    },
   };
 }

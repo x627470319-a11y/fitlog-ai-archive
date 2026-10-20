@@ -9,8 +9,10 @@ export const EQUIPMENT_KINDS = {
   '爬楼机':'stairs', '滑雪机':'ski', '风阻单车':'air-bike'
 } as const;
 export type DetailedKind = typeof EQUIPMENT_KINDS[keyof typeof EQUIPMENT_KINDS];
+// Newer library equipment that is structurally close to an existing model.
+const ALIASES: Record<string, DetailedKind> = { 'GHD臀腿训练器':'roman-chair', '双杠/引体站':'bodyweight', '钟摆深蹲机':'hack-squat', '腰带深蹲机':'hack-squat' };
 export function detailedKind(name: string): DetailedKind | undefined {
-  return EQUIPMENT_KINDS[name as keyof typeof EQUIPMENT_KINDS];
+  return EQUIPMENT_KINDS[name as keyof typeof EQUIPMENT_KINDS] ?? ALIASES[name];
 }
 export const DETAILED_SIZES: Record<DetailedKind, {width:number;height:number;depth:number}> = {
   bodyweight:{width:2.4,height:2.3,depth:2.2},
