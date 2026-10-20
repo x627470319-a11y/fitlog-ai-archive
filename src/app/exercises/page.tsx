@@ -10,6 +10,8 @@ import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import type { Exercise } from "@/lib/shared/types";
 import { equipmentTypes, muscleGroups, trainingTypes } from "@/lib/shared/types";
 
+const PAGE_SIZE = 12;
+
 const trainingMethods = [
   {
     title: "新手固定器械全身循环",
@@ -41,19 +43,27 @@ export default function ExercisesPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // QA #28: show 12 at a time (page was 33k px tall on phones); details are folded per card.
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const params = useMemo(() => {
     const nextParams = new URLSearchParams();
     if (muscle) nextParams.set("muscle_group", muscle);
     if (trainingType) nextParams.set("training_type", trainingType);
     if (equipment) nextParams.set("equipment", equipment);
-    if (query.trim()) nextParams.set("q", query.trim());
+    if (debouncedQuery) nextParams.set("q", debouncedQuery);
     return nextParams.toString();
-  }, [equipment, muscle, query, trainingType]);
+  }, [equipment, muscle, debouncedQuery, trainingType]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setVisible(PAGE_SIZE);
     fetch(apiPath(`/exercises${params ? `?${params}` : ""}`))
       .then((response) => {
         if (!response.ok) throw new Error("动作库加载失败");
@@ -135,9 +145,16 @@ export default function ExercisesPage() {
 
       <section className="exercise-grid">
         {!loading && exercises.length
-          ? exercises.map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} />)
+          ? exercises.slice(0, visible).map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} />)
           : !loading && <p className="empty-text panel">没有匹配的动作</p>}
       </section>
+      {!loading && exercises.length > visible ? (
+        <div className="food-library-more">
+          <button className="button secondary" type="button" onClick={() => setVisible((value) => value + PAGE_SIZE)}>
+            显示更多（还有 {exercises.length - visible} 个动作）
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -167,13 +184,16 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <ExerciseGuide exercise={exercise} />
       )}
 
-      <div className="exercise-detail">
-        <Detail label="动作步骤" value={exercise.steps} />
-        <Detail label="常见错误" value={exercise.common_mistakes} />
-        <Detail label="建议" value={exercise.tips} />
-        <Detail label="适合人群" value={exercise.suitable_for} />
-        <Detail label="注意事项" value={exercise.precautions} />
-      </div>
+      <details className="exercise-detail-toggle">
+        <summary>动作步骤、常见错误与注意事项</summary>
+        <div className="exercise-detail">
+          <Detail label="动作步骤" value={exercise.steps} />
+          <Detail label="常见错误" value={exercise.common_mistakes} />
+          <Detail label="建议" value={exercise.tips} />
+          <Detail label="适合人群" value={exercise.suitable_for} />
+          <Detail label="注意事项" value={exercise.precautions} />
+        </div>
+      </details>
     </article>
   );
 }

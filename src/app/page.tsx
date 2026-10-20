@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { Beef, ClipboardCheck, Dumbbell, Flame, Gauge, ListChecks, Plus, Sparkles, Target, Utensils } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
+import { ErrorBlock } from "@/components/StatusViews";
 import { MiniBarChart, MiniLineChart } from "@/components/TrendChart";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import type { CoachAdvice, DashboardData, QuotaSummary } from "@/lib/shared/types";
@@ -40,7 +40,8 @@ export default function DashboardPage() {
   }, []);
 
   if (error) return <ErrorBlock message={error} />;
-  if (!data) return <LoadingBlock label="正在读取本地记录..." />;
+  // QA #20: skeleton in the shape of the dashboard instead of 「正在读取本地记录…」 (data comes from the server).
+  if (!data) return <HomeSkeleton />;
 
   const caloriePercent = Math.min(100, Math.round((data.today.calories / data.settings.target_calories) * 100));
   const proteinPercent = Math.min(100, Math.round((data.today.protein / data.settings.target_protein) * 100));
@@ -736,4 +737,20 @@ function describeBalanceRange(low: number, high: number) {
     return { label: "预计盈余", value: `${low}–${high} kcal` };
   }
   return { label: "预计接近平衡", value: `${low}～+${high} kcal` };
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="page-stack home-skeleton" role="status" aria-live="polite" aria-label="首页加载中">
+      <div className="skeleton-line wide" />
+      <div className="skeleton-line" />
+      <div className="skeleton-card tall" />
+      <div className="skeleton-grid">
+        <div className="skeleton-card" />
+        <div className="skeleton-card" />
+      </div>
+      <div className="skeleton-card" />
+      <span className="sr-only">加载中…</span>
+    </div>
+  );
 }

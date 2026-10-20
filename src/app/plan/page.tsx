@@ -23,6 +23,25 @@ export default function PlanPage() {
     loadPlan();
   }, []);
 
+  useEffect(() => {
+    // Keep the quota live: refresh when the tab comes back or the page is restored from history.
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch(apiPath("/quota"))
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => { if (data?.quota) setQuota(data.quota); })
+        .catch(() => null);
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
   async function loadPlan() {
     setLoading(true);
     setError("");
@@ -109,8 +128,9 @@ export default function PlanPage() {
               <p>{plan.summary}</p>
               <p className="estimate-note">
                 模型：{plan.model || "local-rules"} · 生成时间：{formatDateTime(plan.updated_at || plan.generated_at)}
-                {quota?.plan === "guest" ? ` · 游客剩余额度 ${quota.remaining_today}/${quota.daily_quota}` : ""}
               </p>
+              {/* QA #29: live quota on its own line (it used to read like part of the generation stamp). */}
+              {quota?.plan === "guest" ? <p className="estimate-note plan-quota-live">今日 AI 试用剩余 {quota.remaining_today}/{quota.daily_quota} 次</p> : null}
             </div>
             <button className="button secondary" type="button" onClick={regeneratePlan} disabled={generating}>
               {generating ? <RefreshCcw size={16} /> : <Sparkles size={16} />}
