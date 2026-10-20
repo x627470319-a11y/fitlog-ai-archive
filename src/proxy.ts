@@ -77,7 +77,8 @@ export function proxy(request: NextRequest) {
 
   // QA #25: the admin UI is only for admins (its APIs already return 403).
   if (hasSession && (pathname === "/admin" || pathname.startsWith("/admin/")) && currentUser?.role !== "admin") {
-    return finishPageResponse(NextResponse.rewrite(urlWithBasePath("/forbidden", request.url), { status: 403 }), false);
+    // Redirect (not rewrite): behind nginx request.url is https://localhost:3001, and an internal https rewrite fails (EPROTO → 500).
+    return finishPageResponse(NextResponse.redirect(urlWithBasePath("/forbidden", request.url)), false);
   }
 
   return finishPageResponse(NextResponse.next(), hasStaleSession);

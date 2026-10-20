@@ -164,4 +164,4 @@ export function storeThemeLocally(theme: ThemePreference) {
 }
 
 /** 首屏前执行的内联脚本：读 localStorage，避免闪烁 */
-export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var t=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"null");if(!t)return;if(t.palette)d.setAttribute("data-palette",t.palette);if(t.skin)d.setAttribute("data-skin",t.skin);if(t.palette==="custom"&&t.vars){for(var k in t.vars){d.style.setProperty("--"+k,t.vars[k]);}}if(t.palette==="charcoal")d.style.colorScheme="dark";}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(/RanjiApp\\//.test(navigator.userAgent))d.setAttribute("data-shell","apk");var t=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"null");if(!t)return;if(t.palette)d.setAttribute("data-palette",t.palette);if(t.skin)d.setAttribute("data-skin",t.skin);if(t.palette==="custom"&&t.vars){for(var k in t.vars){d.style.setProperty("--"+k,t.vars[k]);}}if(t.palette==="charcoal")d.style.colorScheme="dark";}catch(e){}})();`;

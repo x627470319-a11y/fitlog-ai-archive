@@ -243,7 +243,7 @@ input[type="radio"] {
 .bottom-nav {
   display: flex;
   justify-content: space-between;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--sa-bottom, 0px));
   max-width: 520px;
   height: 64px;
   align-items: center;

@@ -77,15 +77,28 @@
    #8  桌面端（≥1024）：导航移到顶栏中间，不再盖住内容；顶栏与内容同宽对齐
    ========================================================================== */
 :root {
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
+  /* 安全区统一走变量：浏览器里用 env()；燃记安卓 App（WebView 外壳已按系统栏/键盘给整个 WebView 留了边）
+     里一律归零，否则 Android 15 WebView 也会上报 env() 导致顶部、底部双倍留白（折叠屏/直板机都出现） */
+  --sa-top: env(safe-area-inset-top, 0px);
+  --sa-right: env(safe-area-inset-right, 0px);
+  --sa-bottom: env(safe-area-inset-bottom, 0px);
+  --sa-left: env(safe-area-inset-left, 0px);
+  --safe-bottom: max(var(--sa-bottom), var(--app-safe-bottom, 0px));
   --nav-h: 64px;
+}
+html[data-shell="apk"] {
+  --sa-top: 0px;
+  --sa-right: 0px;
+  --sa-bottom: 0px;
+  --sa-left: 0px;
+  --app-safe-bottom: 0px;
 }
 .app-shell {
   min-height: 100vh;
   min-height: 100dvh;
 }
 .topbar {
-  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-top: max(12px, var(--sa-top));
 }
 .bottom-nav {
   right: 0;
@@ -95,7 +108,7 @@
   height: auto;
   min-height: calc(var(--nav-h) + var(--safe-bottom));
   margin: 0;
-  padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + var(--safe-bottom)) max(12px, env(safe-area-inset-left, 0px));
+  padding: 8px max(12px, var(--sa-right)) calc(8px + var(--safe-bottom)) max(12px, var(--sa-left));
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.45);
   justify-content: space-around;
@@ -125,6 +138,14 @@
   .meal-editor-sheet,
   .food-detail-modal {
     max-height: calc(100dvh - 24px - var(--safe-bottom));
+  }
+}
+
+/* 折叠屏内屏/平板竖屏（600–1023）：底栏仍贴底通栏，但 5 个入口收拢到中间 560px，避免拉得太散 */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .bottom-nav {
+    padding-left: max(12px, var(--sa-left), calc((100% - 560px) / 2));
+    padding-right: max(12px, var(--sa-right), calc((100% - 560px) / 2));
   }
 }
 
