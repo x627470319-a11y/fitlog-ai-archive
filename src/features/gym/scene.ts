@@ -5,9 +5,11 @@ import { gymAsset, loadAssetModule } from "./assets";
 import { createKit, createMaterials, mergeStatic, type BuiltModel, type DemoAnchors } from "./models/kit";
 import { makeSelectionHalo } from "./halo";
 import { buildRoom } from "./room3d";
+import { buildClayCoach, readCoachStyle, readDemoOverride } from "./coachFigure";
+import { readPaletteFromDom } from "./style/gymPalette";
 import { createCoachRig } from "./coachRig";
 import { coachTarget, sampleWalk, type CoachWalk } from "./nav";
-import { demoSpec } from "./demos";
+import { DEMOS, demoSpec, type DemoName } from "./demos";
 import { readLook } from "./style/looks";
 import { buildLookRoom, buildProps } from "./style/lookRoom";
 import { createLowPolyMaterials } from "./style/lowPoly";
@@ -84,6 +86,13 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     : new THREE.MeshPhysicalMaterial({ color: lookDev.glass.attenuation ? lookDev.glass.tint : lookDev.glass.dark ? "#8a96a3" : "#eef5fa", transmission: 1, thickness: 0.08, ior: 1.49, roughness: 0.3, envMapIntensity: 1.2, flatShading: true, ...(lookDev.glass.attenuation ? { attenuationColor: new THREE.Color(lookDev.glass.attenuation), attenuationDistance: 0.25 } : {}) })) : null;
   if (lookDev?.pill) for (const [k, v] of Object.entries(lookDev.pill)) host.style.setProperty(`--gym-pill-${k}`, v);
   const coach = createCoachRig(); world.add(coach.object);
+  // Coach style C: clay mannequin + light trail on the rig's joints (`?coach=classic` = old capsule coach).
+  const clay = readCoachStyle() === "clay" ? buildClayCoach(coach, {
+    accent: readPaletteFromDom()?.accent ?? lookDev?.halo ?? "#ff6a1a", compact,
+    dark: Boolean(lookDev?.glass?.dark) || lookDev?.id === "v2",
+  }) : null;
+  if (clay) { coach.bodyParts.forEach(m => { m.visible = false; }); scene.add(...clay.helpers); }
+  const demoOverride = readDemoOverride(Object.keys(DEMOS)) as DemoName | null;
   if (lookDev) {
     // Recolour the coach outfit from the old green to the look's brand colours.
     const swap: Record<string, string> = { "139162": lookDev.coach.shirt, "0b5c3e": lookDev.coach.shirtDark, "1fb37a": lookDev.coach.sole, "1d2322": lookDev.coach.shorts };
@@ -127,12 +136,30 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     out.look.set(machine.x * 0.6 + target.approach.x * 0.4, Math.min(1.1, gymAsset(machine.kind).size.height * 0.45), machine.z * 0.6 + target.approach.z * 0.4);
     const span = Math.max(machine.footprint.w, machine.footprint.d) + 1.6;
     const vfov = THREE.MathUtils.degToRad(camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    if (gymAsset(machine.kind).size.height < 0.6 && aspect < 1.2) { matCamera(machine, vfov, hfov, out); return; }
     // Low floor zones (mats) get a tighter close-up so the coach's floor demo stays readable.
     const minHeight = gymAsset(machine.kind).size.height < 0.6 ? 1.5 : 2.6;
     const dist = Math.max(span / 2 / Math.tan(hfov / 2), minHeight / Math.tan(vfov / 2)) * 1.15;
     // Front-row machines face the aisle (away from the camera): look down more steeply so the coach is not hidden behind the frame.
     const dir = machine.front.z < 0 ? new THREE.Vector3(0.4, 1.55, 0.75) : new THREE.Vector3(0.35, 0.78, 1);
     out.pos.copy(out.look).addScaledVector(dir.normalize(), dist);
+  }
+  /**
+   * Phones / narrow viewports, floor zones (mats): frame the coach's body, not the whole zone + aisle.
+   * The coach lies along the mat's local X, so look from the mat's front side (towards the open room edge),
+   * 30° round towards the head end and ~38° down: a 3/4 view where the body runs across the frame.
+   */
+  function matCamera(machine: GymMachine, vfov: number, hfov: number, out: { pos: THREE.Vector3; look: THREE.Vector3 }) {
+    const yaw = machine.rotation;
+    const along = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)); // mat local +X (coach faces this way)
+    const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); // mat local +Z
+    if (side.z < -1e-3 || (Math.abs(side.z) <= 1e-3 && side.x < 0)) side.negate();
+    const turn = THREE.MathUtils.degToRad(30), elev = THREE.MathUtils.degToRad(38);
+    const dir = side.multiplyScalar(Math.cos(turn)).addScaledVector(along, Math.sin(turn)).multiplyScalar(Math.cos(elev)).setY(Math.sin(elev)).normalize();
+    // Body (≈1.9 m, toes to head) is centred a little behind the use point; keep ~1.15 m either side in view.
+    out.look.set(machine.x, 0.28, machine.z).addScaledVector(along, 0.14);
+    const dist = Math.max(1.15 / Math.tan(hfov / 2), 0.8 / Math.tan(vfov / 2));
+    out.pos.copy(out.look).addScaledVector(dir, dist);
   }
   function retarget(animate: boolean) {
     const out = { pos: toPos, look: toLook };
@@ -226,13 +253,15 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     halo.material.uniforms.time.value = time / 1000; halo.material.uniforms.animated.value = animate ? 1 : 0;
     const sample = sampleWalk(state.walk, performance.now(), animate);
     coach.object.visible = state.showCoach;
-    coach.update(sample, state.walk, time / 1000, animate);
+    const walk = demoOverride ? { ...state.walk, demo: demoOverride } : state.walk;
+    coach.update(sample, walk, time / 1000, animate);
+    if (clay) { clay.setVisible(state.showCoach); if (state.showCoach) clay.update(time / 1000, camera, animate); }
     const target = sample.arrived ? state.walk.targetId : null;
     if (target !== activeTarget) { const prev = activeTarget && instances.get(activeTarget); if (prev && prev.model?.animate) prev.model.animate(idle); activeTarget = target; }
     const inst = activeTarget ? instances.get(activeTarget) : undefined;
     if (inst?.model?.animate) inst.model.animate(anchorsFor(inst));
     host.dataset.coach = sample.walking ? "walking" : sample.arrived ? "demo" : "idle";
-    host.dataset.demo = sample.arrived ? demoSpec(state.walk.demo).label : "";
+    host.dataset.demo = sample.arrived ? demoSpec(walk.demo).label : "";
     renderer.render(scene, camera);
     host.dataset.calls = String(renderer.info.render.calls);
     host.dataset.tris = String(renderer.info.render.triangles); host.dataset.frames = String(Number(host.dataset.frames || 0) + 1);
@@ -245,7 +274,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       const order = [...machines].sort((a, b) => Number(b.id === selId) - Number(a.id === selId));
       for (const m of order) {
         const label = labels.get(m.id); if (!label) continue;
-        projection.set(m.x, gymAsset(m.kind).size.height + 0.35, m.z).project(camera);
+        // A focused floor zone has the coach lying on it: lift its label clear of the body.
+        const low = gymAsset(m.kind).size.height < 0.6 && state.focusId === m.id;
+        projection.set(m.x, gymAsset(m.kind).size.height + (low ? 1.15 : 0.35), m.z).project(camera);
         const selected = m.id === state.selectedId;
         let hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1 || Boolean(lookDev && !selected && (Math.abs(projection.x) > 0.97 || Math.abs(projection.y) > 0.95));
         const w = label.offsetWidth || 30, h = label.offsetHeight || 22;
@@ -330,7 +361,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { geometries.add(o.geometry); for (const m of [o.material].flat()) mats.add(m); } });
       mats.forEach(m => { for (const key of ["map", "emissiveMap", "bumpMap", "roughnessMap"] as const) (m as THREE.MeshStandardMaterial)[key]?.dispose?.(); m.dispose(); });
       geometries.forEach(g => g.dispose());
-      shell.dispose(); props?.dispose(); glassParts?.dispose(); kit.dispose(); materials.dispose(); coach.dispose(); contactTex.dispose(); envMap.dispose(); sun.shadow.map?.dispose();
+      shell.dispose(); props?.dispose(); glassParts?.dispose(); kit.dispose(); materials.dispose(); coach.dispose(); clay?.dispose(); contactTex.dispose(); envMap.dispose(); sun.shadow.map?.dispose();
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     },
   };

@@ -2,7 +2,7 @@
 // (origin on the floor at the use point, +Z = the way the coach faces, Y up).
 // The 3D rig turns these into joint rotations with two-bone IK.
 export type V3 = [number, number, number];
-export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck" | "push-up" | "pull-up";
+export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck" | "push-up" | "pull-up" | "plank";
 export type BodyPose = {
   /** Ground height under the coach (e.g. treadmill deck). */
   floor?: number;
@@ -95,6 +95,13 @@ export const DEMOS: Record<DemoName, DemoSpec> = {
     return { floor: 0.02, hipY: lerp(0.42, 0.22, w), pitch, spine: 0, neck: lerp(-14, -6, w),
       footL: [0.1, 0.07, -0.84], footR: [-0.1, 0.07, -0.84], kneeHint: [0, 0, 1],
       handL: [0.26, 0.1, 0.48], handR: [-0.26, 0.1, 0.48], elbowHint: [0, -0.7, -0.7] };
+  } },
+  // Forearm plank: a static hold (no rep cycle); only a slow breath moves the hips.
+  plank: { label: "平板支撑", specific: true, use: { x: 0.12, z: 0, yaw: Math.PI / 2 }, cycle: 4, pose: (_w, t) => {
+    const breath = Math.sin(t * Math.PI * 2 / 3.6);
+    return { floor: 0.02, hipY: 0.3 + breath * 0.004, pitch: 80, spine: 0, neck: -12,
+      footL: [0.1, 0.07, -0.86], footR: [-0.1, 0.07, -0.86], kneeHint: [0, 0, 1],
+      handL: [0.1, 0.07, 0.36], handR: [-0.1, 0.07, 0.36], elbowHint: [0, -1, 0.2] };
   } },
   // Pull-up station: the coach steps under the bar, grips it slightly wider than shoulders and
   // pulls from a dead hang until the chin clears the bar; knees stay softly bent behind.

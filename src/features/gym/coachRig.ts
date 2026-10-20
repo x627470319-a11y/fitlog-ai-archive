@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { demoSpec, repPhase, type BodyPose, type V3 } from "./demos";
+import { demoSpec, repPhase, type BodyPose, type DemoName, type V3 } from "./demos";
 import type { CoachSample, CoachWalk } from "./nav";
 
 // Procedural humanoid coach: blocky but proportioned (≈1.80 m), joint hierarchy,
@@ -81,6 +81,8 @@ export function createCoachRig() {
     return { upper, lower, end, side };
   }
   const armL = arm(1), armR = arm(-1), legL = leg(1), legR = leg(-1);
+  // Body meshes (not the hand-held props): a coach style can hide these and dress the joints instead.
+  const bodyParts: THREE.Mesh[] = []; object.traverse(o => { if (o instanceof THREE.Mesh) bodyParts.push(o); });
   // Hex dumbbells carried in both hands for free-weight demos.
   const dumbbells = [armL, armR].map(limb => {
     const d = new THREE.Group(); d.position.set(0, -0.05, 0.01);
@@ -181,13 +183,17 @@ export function createCoachRig() {
       footL: mixV(a.footL, b.footL, w, STAND.footL!), footR: mixV(a.footR, b.footR, w, STAND.footR!), props: w > 0.5 ? b.props : undefined };
   }
 
-  let heading = 0, lastTime = 0, w = 0, demoActive = false;
+  let heading = 0, lastTime = 0, w = 0, demoActive = false, demo: DemoName | null = null;
   const anchors = { handL: new THREE.Vector3(), handR: new THREE.Vector3(), back: new THREE.Vector3(), footL: new THREE.Vector3(), footR: new THREE.Vector3() };
   return {
     object,
     anchors,
+    bodyParts,
+    joints: { hips, spine, neck, head, armL, armR, legL, legR },
     get demoActive() { return demoActive; },
     get phase() { return w; },
+    /** Demo being performed (null while walking / idle). */
+    get demo() { return demo; },
     /** Poses the coach for this frame. time is seconds of animation clock. */
     update(sample: CoachSample, walk: CoachWalk, time: number, animate: boolean) {
       const dt = lastTime ? Math.min(0.1, Math.max(0, time - lastTime)) : 0; lastTime = time;
@@ -196,7 +202,7 @@ export function createCoachRig() {
       heading = animate ? heading + delta * Math.min(1, dt * (sample.walking ? 12 : 7)) : sample.heading;
       object.rotation.y = heading;
       let pose: BodyPose;
-      demoActive = false; w = 0;
+      demoActive = false; w = 0; demo = null;
       if (sample.walking) {
         const travelled = sample.progress * walk.distances[walk.distances.length - 1];
         pose = { hipY: 0.92 + 0.018 * Math.abs(Math.cos(travelled / 1.3 * Math.PI * 2)), spine: 4, gait: { phase: travelled / 1.3, stride: 0.95 } };
@@ -207,7 +213,7 @@ export function createCoachRig() {
         const target = spec.pose(w, animate ? t : 0.8);
         const settle = animate ? THREE.MathUtils.smoothstep(sample.demoTime, 0, 0.7) : 1;
         pose = target.gait ? (settle < 1 ? blend(STAND, { ...target, gait: undefined, hipY: 0.93 }, settle) : target) : blend(STAND, target, settle);
-        demoActive = settle >= 1 && spec.specific;
+        demoActive = settle >= 1 && spec.specific; demo = walk.demo;
       } else {
         const breath = animate ? Math.sin(time * 1.6) : 0;
         pose = { ...STAND, spine: 1 + breath, handL: [0.23, 0.83 + breath * 0.005, 0], neck: breath };
