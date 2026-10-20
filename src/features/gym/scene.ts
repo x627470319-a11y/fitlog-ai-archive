@@ -26,7 +26,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = lookDev?.exposure ?? 1.05;
-  if (lookDev) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // QA #15: PCFSoftShadowMap was removed in three r18x (it logged a warning and fell back to PCF anyway).
   renderer.domElement.setAttribute("aria-label", "可点选器械的三维场馆；也可使用下方器械按钮");
   renderer.domElement.setAttribute("role", "img");
   host.prepend(renderer.domElement);
@@ -98,6 +98,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   let cameraStart: number | null = null, cameraMoving = false, firstFrame = true;
   let state: SceneState | null = null;
   let disposed = false, lastFrame = 0, labelsDirty = true, viewport = { width: 1, height: 1 };
+  let buildQueue: Promise<void> = Promise.resolve();
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), projection = new THREE.Vector3();
   let activeTarget: string | null = null;
 
@@ -158,7 +159,10 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   }
   function loadModel(inst: Instance) {
     inst.loading = true;
-    loadAssetModule(inst.machine.kind).then(mod => {
+    loadAssetModule(inst.machine.kind).then(mod => new Promise<typeof mod>(resolve => {
+      // QA #16: build one model per macrotask so ~10 builds don't become a single 1–3 s long task.
+      buildQueue = buildQueue.then(() => new Promise<void>(done => setTimeout(() => { resolve(mod); done(); }, 0)));
+    })).then(mod => {
       if (disposed || instances.get(inst.machine.id) !== inst) return;
       const built = mod.buildModel(kit, inst.machine.kind);
       mergeStatic(built.group);
@@ -233,13 +237,32 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     host.dataset.calls = String(renderer.info.render.calls);
     host.dataset.tris = String(renderer.info.render.triangles); host.dataset.frames = String(Number(host.dataset.frames || 0) + 1);
     if (labelsDirty) {
+      // QA #10: keep every label fully inside the canvas and avoid overlaps.
+      // The selected label is placed first; others nudge up once, then hide if they still collide.
       const { width, height } = viewport;
-      for (const m of machines) {
+      const placed: Array<{ l: number; t: number; r: number; b: number }> = [];
+      const selId = state.selectedId;
+      const order = [...machines].sort((a, b) => Number(b.id === selId) - Number(a.id === selId));
+      for (const m of order) {
         const label = labels.get(m.id); if (!label) continue;
         projection.set(m.x, gymAsset(m.kind).size.height + 0.35, m.z).project(camera);
-        label.style.left = `${Math.max(40, Math.min(width - 40, (projection.x + 1) * width / 2))}px`;
-        label.style.top = `${Math.max(18, Math.min(height - 18, (1 - projection.y) * height / 2))}px`;
-        label.hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1 || Boolean(lookDev && m.id !== state.selectedId && (Math.abs(projection.x) > 0.97 || Math.abs(projection.y) > 0.95));
+        const selected = m.id === state.selectedId;
+        let hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1 || Boolean(lookDev && !selected && (Math.abs(projection.x) > 0.97 || Math.abs(projection.y) > 0.95));
+        const w = label.offsetWidth || 30, h = label.offsetHeight || 22;
+        const halfW = w / 2 + 6, halfH = h / 2 + 4;
+        const x = Math.max(halfW, Math.min(width - halfW, (projection.x + 1) * width / 2));
+        let y = Math.max(halfH, Math.min(height - halfH, (1 - projection.y) * height / 2));
+        if (!hidden) {
+          const hit = (yy: number) => placed.some(p => x - w / 2 < p.r && x + w / 2 > p.l && yy - h / 2 < p.b && yy + h / 2 > p.t);
+          if (hit(y)) {
+            const up = Math.max(halfH, y - h - 2);
+            if (!selected && !hit(up)) y = up; else if (!selected) hidden = true;
+          }
+        }
+        label.style.left = `${x}px`;
+        label.style.top = `${y}px`;
+        label.hidden = hidden;
+        if (!hidden) placed.push({ l: x - w / 2 - 2, t: y - h / 2 - 2, r: x + w / 2 + 2, b: y + h / 2 + 2 });
       }
       labelsDirty = false;
     }

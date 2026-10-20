@@ -1,28 +1,19 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronsLeft } from "lucide-react";
-import { assetPath } from "@/lib/shared/basePath";
+import { ChevronsLeft, PersonStanding } from "lucide-react";
 import type { GymMachine, GymRoom } from "./demo";
-import { gymAsset } from "./assets";
 import { CELL, type Rot } from "./layout";
 import { sampleWalk, type CoachWalk } from "./nav";
-import { MachineSymbol } from "./MachineSymbol";
-import { isStyled } from "./style/palette";
 import { StyleTile } from "./style/StyleTile";
 
 type Drag = { id: string; startX: number; startY: number; col: number; row: number; dc: number; dr: number; moved: boolean };
 export type MapMoveCheck = (id: string, col: number, row: number) => string | null;
 
 function TopIcon({ machine }: { machine: GymMachine }) {
-  const [failed, setFailed] = useState(false);
-  const asset = gymAsset(machine.kind);
-  // New-style tiles fill the footprint and keep their pictogram upright whatever the rotation.
-  if (isStyled(machine.kind)) return <span className="gym-grid-icon is-tile"><StyleTile kind={machine.kind} /></span>;
-  const local = machine.rot % 2 ? { w: machine.footprint.d, d: machine.footprint.w } : machine.footprint;
-  return <span className="gym-grid-icon" style={{ width: `${local.w / machine.footprint.w * 100}%`, height: `${local.d / machine.footprint.d * 100}%`, transform: `translate(-50%, -50%) rotate(${machine.rot * 90}deg)` }}>
-    {failed ? <MachineSymbol kind={machine.kind} /> : <img src={assetPath(asset.topIcon)} alt="" draggable={false} onError={() => setFailed(true)} />}
-  </span>;
+  // QA #12: every machine uses the flat tile language on the 2D map (the old line-art PNGs mixed two styles).
+  // The tile fills the footprint and keeps its pictogram upright whatever the rotation.
+  return <span className="gym-grid-icon is-tile"><StyleTile kind={machine.kind} /></span>;
 }
 
 export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion, walk, editing, checkMove, onMove }: {
@@ -113,13 +104,15 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
           onClick={() => { if (!editing) onSelect(m.id); }}>
           <TopIcon machine={m} />
           <span className="gym-grid-number">{String(index + 1).padStart(2, "0")}</span>
-          <span className={`gym-grid-name${m.z > room.aisle.z1 ? " is-above" : ""}`}>{m.name}</span>
+          {/* QA #12: the label never runs wider than its tile (+ a little) unless selected. */}
+          <span className={`gym-grid-name${m.z > room.aisle.z1 ? " is-above" : ""}`} style={selectedId === m.id ? undefined : { maxWidth: Math.max(46, m.footprint.w * scale + 10) }} title={m.name}>{m.name}</span>
         </button>;
       })}
       {dragProblem ? <span className="gym-grid-warning" role="status">{dragProblem}</span> : null}
-      {showCoach ? <span ref={coachRef} className="gym-grid-coach" aria-label="肌肉马教练">
+      {showCoach ? <span ref={coachRef} className="gym-grid-coach" aria-label="燃记教练">
         <i className="gym-grid-coach-dir" aria-hidden="true" />
-        <img src={assetPath("/gym-assets/horse-coach/map-avatar.png")} alt="" draggable={false} />
+        {/* QA #3/#9: same coach as the 3D scene, no 1.5 MB horse portrait. */}
+        <span className="gym-grid-coach-face" aria-hidden="true"><PersonStanding size={24} strokeWidth={2.2} /></span>
       </span> : null}
     </div>
   </div>;

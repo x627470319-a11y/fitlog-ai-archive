@@ -1,25 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid } from "lucide-react";
+import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { assetPath } from "@/lib/shared/basePath";
 import { type DemoSet, type GymMachine } from "./demo";
 import { autoPlace, catalogMap, footprintCells, instanceNumber, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
 import { planWalk, sampleWalk, type CoachWalk } from "./nav";
-import { gymAsset } from "./assets";
+import { gymAsset, ZONE_LABELS } from "./assets";
 import { demoSpec } from "./demos";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
 import { EquipmentArtwork } from "./EquipmentArtwork";
-import { CoachArtwork } from "./CoachArtwork";
-import type { CoachMove, CoachFrame } from "./horseFrames";
-import { useCoachAnimation } from "./useCoachAnimation";
 import { useGymLibrary } from "./useGymLibrary";
 import { GymLibraryPicker } from "./GymLibraryPicker";
 import "./gym.css";
 import "./gym-redo.css";
+import "./gym-qa.css";
 
 export function GymPrototype() {
   const library = useGymLibrary();
@@ -32,7 +30,6 @@ export function GymPrototype() {
   const ids = useMemo(() => library.layout.items.map(item => item.id), [library.layout]);
   const [view, setView] = useState<"2d" | "3d">("3d");
   const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
-  const [coachMove, setCoachMove] = useState<CoachMove>("auto");
   const [selectedId, setSelectedId] = useState<string | null>("lat");
   const [focusId, setFocusId] = useState<string | null>(null);
   const [motion, setMotion] = useState(true);
@@ -154,11 +151,10 @@ export function GymPrototype() {
     library.update(ok ? { ...library.layout, items: [...library.layout.items, removed.item] } : autoPlace([removed.item.id], library.layout, catalogById));
     setSelectedId(removed.item.id); setFocusId(null); setRemoved(null); setEditMessage(ok ? "已恢复器械到原位置。" : "已恢复器械，原位置被占用，已放到最近的空位。");
   }
-  const coachFrame = useCoachAnimation(coachMove, animate && showCoach && Boolean(selected));
   const sceneState = useMemo(() => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing }), [activeId, activeFocus, animate, showCoach, walk, editing]);
   return <div className="page-stack gym-page" data-motion={animate}>
     <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
-    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局本机保存 · 训练记录仅演示 · 预览版</p></div>
+    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局保存到账号 · 试记仅本页演示 · 预览版</p></div>
     <section className="gym-workspace" aria-label="训练馆体验样机">
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{machines.length} 件器材 · {room.width} × {room.depth} 米</small></strong>
@@ -170,7 +166,7 @@ export function GymPrototype() {
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
         <label className="gym-toggle"><input type="checkbox" checked={showCoach} onChange={event => setShowCoach(event.target.checked)} />教练</label>
       </div>
-      <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button><button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>{editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}<button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error)} onClick={() => { if(library.save()) setShowLibrary(false); }}><Save size={17}/>保存场馆</button><span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`}>{library.loading ? "读取中" : library.error ? "未加载" : library.dirty ? "未保存" : "已保存"}</span><p role="status">{library.saveMessage}</p></div>
+      <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button><button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>{editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}<button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error) || library.saving} onClick={async () => { if (await library.save()) setShowLibrary(false); }}><Save size={17}/>{library.saving ? "保存中…" : "保存场馆"}</button><div className="gym-manage-status"><span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`}>{library.loading ? "读取中" : library.error ? "未加载" : library.saving ? "保存中" : library.dirty ? "未保存" : "已保存"}</span><p role="status">{library.saveMessage}</p></div></div>
       {library.loading ? <p className="gym-notice" role="status">正在读取训练库和场馆布局…</p> : null}
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onLocate={locateMachine} onClose={() => setShowLibrary(false)}/> : null}
@@ -185,16 +181,16 @@ export function GymPrototype() {
             </div> : null)}
             {!machines.length ? <div className="gym-empty-overlay"><Box size={30}/><h2>空场地 {room.width} × {room.depth} 米</h2><p>从器材库挑选常用器材，会自动吸附到网格空位并留出通道。</p><button type="button" onClick={() => setShowLibrary(true)}>打开器材库</button></div> : null}
           </div>}
-          <div className="gym-picker-wrap"><div className="gym-picker-head"><div><strong><Dumbbell size={18}/>器械选择</strong><span>点击器械，快速定位</span></div><small><MapPin size={15}/>当前区域：力量训练区</small></div>
+          <div className="gym-picker-wrap"><div className="gym-picker-head"><div><strong><Dumbbell size={18}/>器械选择</strong><span>点击器械，快速定位</span></div><small><MapPin size={15}/>当前区域：{selected ? ZONE_LABELS[gymAsset(selected.kind).zone] : "全馆"}</small></div>
             <div className="gym-picker" role="group" aria-label="选择器械">
               {machines.map((machine, index) => <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
-                <span className="gym-picker-number">{String(index + 1).padStart(2, "0")}</span><EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/><strong>{machine.name}</strong><ChevronRight className="gym-picker-arrow" size={17}/>
+                <span className="gym-picker-number">{String(index + 1).padStart(2, "0")}</span><EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/><strong title={machine.name}>{machine.name}</strong><ChevronRight className="gym-picker-arrow" size={17}/>
               </button>)}
             </div>
           </div>
           <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用右侧按钮移动、旋转。" : "网格已显示。用右侧按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
         </section>
-        {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} coachMove={coachMove} coachFrame={coachFrame} onCoachMove={setCoachMove} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
+        {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
       </div> : null}
     </section>
     <section className="gym-session" aria-label="本页演示记录">
@@ -214,7 +210,7 @@ function formatDemoSet(record: DemoSet) {
   }
 }
 
-function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, records, onAdd, onRemove, editing, onNudge, onRotate }: { editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; coachMove: CoachMove; coachFrame: CoachFrame; onCoachMove: (move: CoachMove) => void; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
+function MachinePanel({ machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate }: { editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
   const [actionId, setActionId] = useState(machine.actions[0].id);
   const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5"), [seconds, setSeconds] = useState("30");
   const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
@@ -237,8 +233,17 @@ function MachinePanel({ machine, showCoach, coachMove, coachFrame, onCoachMove, 
   }
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    {showCoach ? <div className="gym-coach" data-testid="coach-guidance"><div className="gym-coach-avatar"><CoachArtwork frame={coachFrame}/></div><div className="gym-coach-content"><p><strong>肌肉马教练</strong>{coachFrame.clip === "idle" ? "休息一下，随时开练。" : coachFrame.clip === "curl" ? "哑铃弯举" : "舒展拉伸"}</p><label>教练动作<select aria-label="教练动作" value={coachMove} onChange={event => onCoachMove(event.target.value as CoachMove)}><option value="auto">空闲自动切换</option><option value="curl">哑铃弯举</option><option value="stretch">舒展拉伸</option></select></label><small>人物动作展示 · 教学请查看下方资料</small></div></div> : null}
-    <div className="gym-demo-info" data-testid="coach-demo"><span className={demo.specific ? "is-specific" : ""}>{demo.specific ? "专属动作" : "通用姿势"}</span><p><strong>3D 教练演示：{demo.label}</strong>{demo.specific ? "教练走到器械旁就位后循环演示。" : "该器械暂用通用讲解示范，专属动作待后续制作。"}</p></div>
+    {/* QA #9: one coach. The panel describes what the 3D/2D coach is actually doing on this machine. */}
+    <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || undefined}>
+      <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={30} strokeWidth={2} /></span>
+      <div className="gym-coach-content" data-testid="coach-demo">
+        <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : "通用讲解示范"}</p>
+        <small>{demo.specific
+          ? `教练走到器械旁就位后循环演示。${demo.label === action.name ? "" : `「${action.name}」与它共用这套演示。`}`
+          : "该器械暂用通用示范，专属演示制作中。"}</small>
+      </div>
+      <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`}>{demo.specific ? "专属动作" : "通用姿势"}</span>
+    </div>
     {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>

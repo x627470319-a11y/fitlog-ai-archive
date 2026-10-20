@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, X, Check, Sparkles, MapPin, Layers } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import type { GymEquipment } from "./demo";
@@ -17,6 +17,9 @@ function Thumb({ machine }: { machine: GymEquipment }) {
 // Equipment asset library: each entry is an independent asset (3D model, top icon, thumbnail, footprint).
 export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { catalog: readonly GymEquipment[]; ids: readonly string[]; onAdd: (id: string) => void; onLocate?: (id: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  // QA #14: only auto-focus with a mouse/trackpad; on phones it pops the keyboard over the list.
+  useEffect(() => { if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) searchRef.current?.focus({ preventScroll: true }); }, []);
   const placedCount = (id: string) => ids.filter(x => baseId(x) === id).length;
   const q = query.trim().toLowerCase();
   // Exercise hits: show which zone / equipment each matching exercise lives on, so it can be added directly.
@@ -31,7 +34,7 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
   const zones = (["all", "featured", "rack", "machine", "free", "cardio", "functional"] as const).filter(z => z === "all" || z === "featured" || catalog.some(m => gymAsset(m.kind).zone === z));
   return <section className="gym-library" aria-label="器材库">
     <div className="gym-library-heading"><div><h2>器材库</h2><p>每件器材都是独立素材：三维模型、俯视图标、缩略图和占地尺寸。添加后自动吸附到网格空位，只加载场地里用到的模型。</p></div><button type="button" aria-label="收起器材库" onClick={onClose}><X size={18} /></button></div>
-    <label className="gym-library-search"><Search size={18} /><input autoFocus aria-label="搜索器材或动作" placeholder="搜索器材或动作，例如胸推、腿举" value={query} onChange={e => setQuery(e.target.value)} /></label>
+    <label className="gym-library-search"><Search size={18} /><input ref={searchRef} type="search" enterKeyHint="search" aria-label="搜索器材或动作" placeholder="搜索器材或动作，例如胸推、腿举" value={query} onChange={e => setQuery(e.target.value)} /></label>
     <div className="gym-library-tabs" role="tablist" aria-label="器材分类">
       {zones.map(z => <button key={z} type="button" role="tab" aria-selected={zone === z} onClick={() => setZone(z)}>{z === "all" ? "全部" : z === "featured" ? "常用精细" : ZONE_LABELS[z]}</button>)}
     </div>
