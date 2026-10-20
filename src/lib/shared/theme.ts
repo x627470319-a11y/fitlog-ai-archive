@@ -2,7 +2,7 @@
 
 export const PALETTE_TOKENS = [
   "page", "surface", "card", "block", "on-block", "accent", "accent2", "on-accent",
-  "text", "muted", "line", "f1", "f2", "f3", "brand", "brand2", "cream", "cream2", "success"
+  "text", "muted", "line", "f1", "f2", "f3", "brand", "brand2", "cream", "cream2", "success", "accent-ink"
 ] as const;
 
 export type PaletteToken = (typeof PALETTE_TOKENS)[number];
@@ -22,11 +22,11 @@ export const THEME_STORAGE_KEY = "fitlog.theme.v1";
 export const THEME_COOKIE = "fitlog_theme";
 
 export const PALETTES: Record<PresetPaletteId, { name: string; note: string; dark?: boolean; c: PaletteColors }> = {
-  dawn: { name: "晨光橙", note: "默认 · 中性", c: { page: "#FFC9A3", surface: "#FFF4EA", card: "#FFFFFF", block: "#231A14", "on-block": "#FFF4EA", accent: "#FF8A3D", accent2: "#E8702A", "on-accent": "#231A14", text: "#231A14", muted: "#9A8678", line: "#EADCCF", f1: "#3A2C22", f2: "#5C4A3E", f3: "#C9B6A6", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#3FA66B" } },
-  charcoal: { name: "炭黑力量", note: "深色 · 硬朗", dark: true, c: { page: "#0B0B0C", surface: "#161618", card: "#222225", block: "#ECE8E1", "on-block": "#161618", accent: "#FF5A1F", accent2: "#D9481A", "on-accent": "#161618", text: "#F2EFEA", muted: "#86837E", line: "#34343A", f1: "#3A3A3F", f2: "#55555B", f3: "#8E8A84", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#4FCF83" } },
-  lime: { name: "草绿活力", note: "清新 · 活力", c: { page: "#A8C94A", surface: "#EEF5D6", card: "#FFFFFF", block: "#111111", "on-block": "#FFFFFF", accent: "#A8C94A", accent2: "#8FB136", "on-accent": "#111111", text: "#111111", muted: "#7C8466", line: "#D5E2AE", f1: "#1E1E1E", f2: "#3C3C3C", f3: "#9AA08C", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#6E9B22" } },
-  peach: { name: "蜜桃奶油", note: "柔和 · 温暖", c: { page: "#F5C9C3", surface: "#FFF5F1", card: "#FFFFFF", block: "#4A2C35", "on-block": "#FFF5F1", accent: "#F6A99E", accent2: "#E88E83", "on-accent": "#4A2C35", text: "#4A2C35", muted: "#A88A90", line: "#F2DCD6", f1: "#6B4450", f2: "#8E6470", f3: "#E6C6C6", brand: "#FF6A3D", brand2: "#FF8A5C", cream: "#FFE6D6", cream2: "#FFD6C2", success: "#5FA97A" } },
-  sea: { name: "海盐蓝", note: "清爽 · 冷静", c: { page: "#9DD0E4", surface: "#EEF8FB", card: "#FFFFFF", block: "#0F2A3D", "on-block": "#EEF8FB", accent: "#7CC6E2", accent2: "#5AAFD0", "on-accent": "#0F2A3D", text: "#0F2A3D", muted: "#6F8C9C", line: "#D2E8F0", f1: "#1C3D52", f2: "#35596F", f3: "#A9C6D3", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#2FA58A" } }
+  dawn: { name: "晨光橙", note: "默认 · 中性", c: { page: "#FFC9A3", surface: "#FFF4EA", card: "#FFFFFF", block: "#231A14", "on-block": "#FFF4EA", accent: "#FF8A3D", accent2: "#E8702A", "on-accent": "#231A14", text: "#231A14", muted: "#7D6B5E", line: "#EADCCF", f1: "#3A2C22", f2: "#5C4A3E", f3: "#C9B6A6", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#3FA66B", "accent-ink": "#B84A00" } },
+  charcoal: { name: "炭黑力量", note: "深色 · 硬朗", dark: true, c: { page: "#0B0B0C", surface: "#161618", card: "#222225", block: "#ECE8E1", "on-block": "#161618", accent: "#FF5A1F", accent2: "#D9481A", "on-accent": "#161618", text: "#F2EFEA", muted: "#9A9690", line: "#34343A", f1: "#3A3A3F", f2: "#55555B", f3: "#8E8A84", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#4FCF83", "accent-ink": "#FF5A1F" } },
+  lime: { name: "草绿活力", note: "清新 · 活力", c: { page: "#A8C94A", surface: "#EEF5D6", card: "#FFFFFF", block: "#111111", "on-block": "#FFFFFF", accent: "#A8C94A", accent2: "#8FB136", "on-accent": "#111111", text: "#111111", muted: "#676F58", line: "#D5E2AE", f1: "#1E1E1E", f2: "#3C3C3C", f3: "#9AA08C", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#6E9B22", "accent-ink": "#5E7022" } },
+  peach: { name: "蜜桃奶油", note: "柔和 · 温暖", c: { page: "#F5C9C3", surface: "#FFF5F1", card: "#FFFFFF", block: "#4A2C35", "on-block": "#FFF5F1", accent: "#F6A99E", accent2: "#E88E83", "on-accent": "#4A2C35", text: "#4A2C35", muted: "#8B666C", line: "#F2DCD6", f1: "#6B4450", f2: "#8E6470", f3: "#E6C6C6", brand: "#FF6A3D", brand2: "#FF8A5C", cream: "#FFE6D6", cream2: "#FFD6C2", success: "#5FA97A", "accent-ink": "#B04A40" } },
+  sea: { name: "海盐蓝", note: "清爽 · 冷静", c: { page: "#9DD0E4", surface: "#EEF8FB", card: "#FFFFFF", block: "#0F2A3D", "on-block": "#EEF8FB", accent: "#7CC6E2", accent2: "#5AAFD0", "on-accent": "#0F2A3D", text: "#0F2A3D", muted: "#5B7383", line: "#D2E8F0", f1: "#1C3D52", f2: "#35596F", f3: "#A9C6D3", brand: "#FF5A1F", brand2: "#FF7A3D", cream: "#FFE2C2", cream2: "#FFD2A6", success: "#2FA58A", "accent-ink": "#227697" } }
 };
 
 export const PRESET_IDS = Object.keys(PALETTES) as PresetPaletteId[];
@@ -105,6 +105,9 @@ export function deriveCustomPalette(main: string): PaletteColors {
   let muted = hsl(h, Math.min(sat, 0.18), 0.42);
   if (contrastRatio(muted, "#FFFFFF") < 4.5) muted = hsl(h, Math.min(sat, 0.18), 0.36);
   const [, , al] = rgbToHsl(hexToRgb(accent));
+  // accent used as text/number colour on light surfaces: darken until >= 4.5:1 (QA #23)
+  let accentInk = accent;
+  for (let l = al; contrastRatio(accentInk, "#FFFFFF") < 4.6 && l > 0.05; l -= 0.03) accentInk = hsl(h, s, l);
   return {
     page: hsl(h, sat * 0.8, 0.8),
     surface: hsl(h, sat * 0.6, 0.96),
@@ -124,7 +127,8 @@ export function deriveCustomPalette(main: string): PaletteColors {
     brand2: "#FF7A3D",
     cream: "#FFE2C2",
     cream2: "#FFD2A6",
-    success: "#3FA66B"
+    success: "#3FA66B",
+    "accent-ink": accentInk
   };
 }
 

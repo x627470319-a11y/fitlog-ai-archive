@@ -13,7 +13,8 @@
   --accent2: #E8702A;
   --on-accent: #231A14;
   --text: #231A14;
-  --muted: #9A8678;
+  --muted: #7D6B5E;
+  --accent-ink: #B84A00;
   --line: #EADCCF;
   --f1: #3A2C22;
   --f2: #5C4A3E;
@@ -35,7 +36,8 @@
   --accent2: #D9481A;
   --on-accent: #161618;
   --text: #F2EFEA;
-  --muted: #86837E;
+  --muted: #9A9690;
+  --accent-ink: #FF5A1F;
   --line: #34343A;
   --f1: #3A3A3F;
   --f2: #55555B;
@@ -57,7 +59,8 @@
   --accent2: #8FB136;
   --on-accent: #111111;
   --text: #111111;
-  --muted: #7C8466;
+  --muted: #676F58;
+  --accent-ink: #5E7022;
   --line: #D5E2AE;
   --f1: #1E1E1E;
   --f2: #3C3C3C;
@@ -79,7 +82,8 @@
   --accent2: #E88E83;
   --on-accent: #4A2C35;
   --text: #4A2C35;
-  --muted: #A88A90;
+  --muted: #8B666C;
+  --accent-ink: #B04A40;
   --line: #F2DCD6;
   --f1: #6B4450;
   --f2: #8E6470;
@@ -101,7 +105,8 @@
   --accent2: #5AAFD0;
   --on-accent: #0F2A3D;
   --text: #0F2A3D;
-  --muted: #6F8C9C;
+  --muted: #5B7383;
+  --accent-ink: #227697;
   --line: #D2E8F0;
   --f1: #1C3D52;
   --f2: #35596F;
