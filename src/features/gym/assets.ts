@@ -33,8 +33,11 @@ export type GymAsset = {
 };
 
 const standard = () => import("./models/standard");
-const thumb = (kind: string) => `/gym-assets/library/thumb/${kind}.png`;
-const top = (kind: string) => `/gym-assets/library/top/${kind}.png`;
+/** Bump when any file under public/gym-assets changes: the folder is cached for a year (next.config.mjs). */
+export const GYM_ASSET_VERSION = "20261020";
+export const gymAssetUrl = (path: string) => `${path}?v=${GYM_ASSET_VERSION}`;
+const thumb = (kind: string) => gymAssetUrl(`/gym-assets/library/thumb/${kind}.webp`);
+const top = (kind: string) => gymAssetUrl(`/gym-assets/library/top/${kind}.webp`);
 const snap = (v: number) => Math.max(0.5, Math.ceil(v / 0.5 - 1e-6) * 0.5);
 
 type Def = [label: string, zone: AssetZone, size: [number, number, number], band: AssetBand, demo: DemoName, load?: () => Promise<AssetModule>, extra?: { multi?: boolean; topIcon?: string; footprint?: { w: number; d: number } }];
@@ -53,7 +56,7 @@ const DEFS: Record<MachineKind, Def> = {
   // Standard: lighter procedural models sharing one module.
   generic: ["通用训练位", "functional", [1.25, 1.55, 1.5], "front", "generic"],
   // Floor mat zone for bodyweight moves: 2 × 1 m, several may be placed.
-  mat: ["垫上训练区", "functional", [1.9, 0.32, 0.95], "front", "push-up", () => import("./models/mat"), { multi: true, topIcon: "/gym-assets/library/top/mat.svg", footprint: { w: 2, d: 1 } }],
+  mat: ["垫上训练区", "functional", [1.9, 0.32, 0.95], "front", "push-up", () => import("./models/mat"), { multi: true, topIcon: gymAssetUrl("/gym-assets/library/top/mat.svg"), footprint: { w: 2, d: 1 } }],
   // Freestanding pull-up bar: 1 × 1 m, several may be placed. Low-poly style sample.
   pullup: ["单杠站", "functional", [0.95, 2.3, 0.95], "back", "pull-up", () => import("./models/pullup"), { multi: true, footprint: { w: 1, d: 1 } }],
   bodyweight: ["自重训练区", "functional", [2.4, 2.3, 2.2], "back", "generic"],

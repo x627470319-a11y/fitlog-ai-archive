@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { gymAsset } from "./assets";
+import { gymAsset, gymAssetUrl } from "./assets";
 import { assetPath } from "@/lib/shared/basePath";
 import { MachineSymbol } from "./MachineSymbol";
 import type { MachineKind } from "./demo";
@@ -43,7 +43,7 @@ function ModelArtwork({kind,name}:{kind:MachineKind;name:string}) {
 export function EquipmentArtwork({id, kind, name}: {id: string; kind: MachineKind; name: string}) {
   const single = SINGLE_IMAGES[id] ?? SINGLE_IMAGES[`equipment:${name}`];
   if (single) return <span className="gym-equipment-art is-single" aria-hidden="true">
-    <img src={assetPath(`/gym-assets/equipment/${single}.png`)} alt="" draggable={false} loading="lazy"/>
+    <img src={assetPath(gymAssetUrl(`/gym-assets/equipment/${single}.webp`))} alt="" draggable={false} loading="lazy"/>
   </span>;
   return <ModelArtwork kind={kind} name={name}/>;
 }
