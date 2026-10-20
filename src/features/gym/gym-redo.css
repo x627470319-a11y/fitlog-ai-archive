@@ -93,3 +93,28 @@
 .gym-style-tile .gym-style-icon { height: 84%; max-width: 88%; aspect-ratio: 1; }
 .gym-style-tile.is-compact { border-radius: 8px; }
 .gym-grid-icon.is-tile { inset: 3px; left: 3px; top: 3px; width: auto; height: auto; transform: none; }
+
+/* ---- 3D look-dev presets (?look=v1|v2|v3). Default scene is untouched. ---- */
+.gym-scene[data-look="v1"] { background: radial-gradient(ellipse at 50% 40%, #f3efe9 0%, #e9e4dd 55%, #d9d2c8 100%); }
+.gym-scene[data-look="v2"] { background: radial-gradient(ellipse at 50% 40%, #24252a 0%, #16171a 60%, #0c0d0f 100%); }
+.gym-scene[data-look="v3"] { background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #f3f1ee 55%, #e6e2dc 100%); }
+.gym-scene[data-look^="v"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 45%, transparent 55%, #00000022 100%); }
+.gym-scene[data-look="v2"]::after { background: radial-gradient(ellipse at 50% 45%, transparent 50%, #00000066 100%); }
+.gym-scene[data-look^="v"] .gym-scene-label { z-index: 2; min-height: 0; height: 20px; padding: 0 7px 0 6px; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; border: 0; background: #ffffffe6; color: #2a2c31 !important; font: 700 10px/1 ui-sans-serif, system-ui, sans-serif !important; letter-spacing: .04em; box-shadow: 0 1px 2px #0000001f, 0 4px 10px #00000014; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.gym-scene[data-look^="v"] .gym-scene-label span { display: inline-block !important; width: 5px; height: 5px; margin: 0; border-radius: 50%; background: #ff6a1a; }
+.gym-scene[data-look^="v"] .gym-scene-label.is-selected { height: 24px; padding: 0 10px 0 8px; background: #2a2c31; color: #fff !important; font-size: 11px !important; box-shadow: 0 0 0 2px #ff6a1a55, 0 6px 14px #00000033; }
+.gym-scene[data-look="v2"] .gym-scene-label { background: #1c1d21d9; color: #e9e9ec !important; box-shadow: 0 0 0 1px #ffffff14, 0 4px 10px #00000055; }
+.gym-scene[data-look="v2"] .gym-scene-label.is-selected { background: #ff6a1a; color: #16171a !important; }
+.gym-scene[data-look="v2"] .gym-scene-label.is-selected span { background: #16171a; }
+/* Glass looks: glassmorphism pills. */
+.gym-scene[data-look="v4"] .gym-scene-label { background: #ffffff59; color: #22262b !important; border: 1px solid #ffffffb3; backdrop-filter: blur(12px) saturate(1.6); -webkit-backdrop-filter: blur(12px) saturate(1.6); box-shadow: 0 4px 14px #4a5a6a1f, inset 0 1px 0 #ffffffcc; }
+.gym-scene[data-look="v4"] .gym-scene-label.is-selected { background: #ffffff8c; color: #22262b !important; box-shadow: 0 0 0 2px #ff6a1a66, 0 6px 16px #4a5a6a2e, inset 0 1px 0 #ffffff; }
+.gym-scene[data-look="v4b"] .gym-scene-label { background: #1c22283d; color: #f1f3f5 !important; border: 1px solid #ffffff33; backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 4px 14px #0006, inset 0 1px 0 #ffffff26; }
+.gym-scene[data-look="v4b"] .gym-scene-label.is-selected { background: #ff6a1acc; color: #16171a !important; }
+.gym-scene[data-look="v4b"] .gym-scene-label.is-selected span { background: #16171a; }
+.gym-scene[data-look="v4b"]::after { background: radial-gradient(ellipse at 50% 45%, transparent 50%, #00000055 100%); }
+/* V5 彩色玻璃: pills follow the soft skin (no border, pill radius, soft shadow) and the palette via --gym-pill-* (set by scene.ts). */
+.gym-scene[data-look="v5"] .gym-scene-label { height: 22px; padding: 0 9px 0 7px; border: 0; border-radius: 999px; background: var(--gym-pill-bg); color: var(--gym-pill-fg) !important; font: 700 10.5px/1 Quicksand, Inter, ui-sans-serif, system-ui, "PingFang SC", "Noto Sans CJK SC", sans-serif !important; letter-spacing: .03em; backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); box-shadow: var(--gym-pill-shadow); }
+.gym-scene[data-look="v5"] .gym-scene-label span { background: var(--gym-pill-dot); width: 6px; height: 6px; }
+.gym-scene[data-look="v5"] .gym-scene-label.is-selected { height: 26px; padding: 0 12px 0 9px; background: var(--gym-pill-selBg); color: var(--gym-pill-selFg) !important; font-size: 11.5px !important; box-shadow: var(--gym-pill-shadow); }
+.gym-scene[data-look="v5"]::after { background: radial-gradient(ellipse at 50% 45%, transparent 60%, #00000014 100%); }

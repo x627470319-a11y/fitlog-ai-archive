@@ -26,6 +26,7 @@ export function createLowPolyMaterials() {
     /** Warm floor facets, e.g. for a style sample pad under equipment. */
     floor: flat(PALETTE.floor, { roughness: 0.95 }),
   };
+  for (const [k, v] of Object.entries(m)) if (!v.name) v.name = k;
   return { ...m, dispose() { new Set(Object.values(m)).forEach(x => x.dispose()); } };
 }
 export type LowPolyMaterials = ReturnType<typeof createLowPolyMaterials>;

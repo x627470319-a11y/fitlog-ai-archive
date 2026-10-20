@@ -8,17 +8,25 @@ import { buildRoom } from "./room3d";
 import { createCoachRig } from "./coachRig";
 import { coachTarget, sampleWalk, type CoachWalk } from "./nav";
 import { demoSpec } from "./demos";
+import { readLook } from "./style/looks";
+import { buildLookRoom, buildProps } from "./style/lookRoom";
+import { createLowPolyMaterials } from "./style/lowPoly";
+import type { Materials } from "./models/kit";
 
 export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; walk: CoachWalk; editing: boolean };
 type Instance = { machine: GymMachine; holder: THREE.Group; model?: BuiltModel; kind: string; loading: boolean };
 
 export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, initialMachines: readonly GymMachine[], initialRoom: GymRoom) {
+  // 3D look: default V4b 烟熏玻璃; ?look=current restores the old scene.
+  const lookDev = readLook();
+  host.dataset.look = lookDev?.id ?? "current";
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = lookDev?.exposure ?? 1.05;
+  if (lookDev) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute("aria-label", "可点选器械的三维场馆；也可使用下方器械按钮");
   renderer.domElement.setAttribute("role", "img");
   host.prepend(renderer.domElement);
@@ -26,36 +34,66 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose();
-  scene.environment = envMap; scene.environmentIntensity = 0.6;
-  scene.add(new THREE.HemisphereLight("#f3f8ff", "#3b4440", 0.62));
-  const sun = new THREE.DirectionalLight("#fff3e2", 3.0); sun.castShadow = true;
+  scene.environment = envMap; scene.environmentIntensity = lookDev?.envIntensity ?? 0.6;
+  scene.add(lookDev ? new THREE.HemisphereLight(lookDev.hemi.sky, lookDev.hemi.ground, lookDev.hemi.intensity) : new THREE.HemisphereLight("#f3f8ff", "#3b4440", 0.62));
+  const sun = lookDev ? new THREE.DirectionalLight(lookDev.key.color, lookDev.key.intensity) : new THREE.DirectionalLight("#fff3e2", 3.0); sun.castShadow = true;
   sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
+  if (lookDev) { sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; }
   scene.add(sun, sun.target);
-  const fill = new THREE.DirectionalLight("#d5e8ff", 0.55); fill.position.set(14, 5, 8); scene.add(fill);
-  const bounce = new THREE.DirectionalLight("#bff0d6", 0.25); bounce.position.set(-6, 2, -10); scene.add(bounce);
+  if (!lookDev) {
+    const fill = new THREE.DirectionalLight("#d5e8ff", 0.55); fill.position.set(14, 5, 8); scene.add(fill);
+    const bounce = new THREE.DirectionalLight("#bff0d6", 0.25); bounce.position.set(-6, 2, -10); scene.add(bounce);
+  } else {
+    const fill = new THREE.DirectionalLight(lookDev.fill.color, lookDev.fill.intensity); fill.position.set(...lookDev.fill.dir).multiplyScalar(20); scene.add(fill);
+    if (lookDev.rim) { const rim = new THREE.DirectionalLight(lookDev.rim.color, lookDev.rim.intensity); rim.position.set(...lookDev.rim.dir).multiplyScalar(20); scene.add(rim); }
+    scene.fog = new THREE.Fog(lookDev.bg, 40, 120);
+    if (lookDev.glass) {
+      // Soft sky gradient behind the glass (also what the transmission pass refracts).
+      const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d")!;
+      const gr = g.createLinearGradient(0, 0, 0, 256); lookDev.glass.sky.forEach((col, i, a) => gr.addColorStop(i / (a.length - 1), col));
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+      const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace; scene.background = sky;
+    }
+  }
 
-  const materials = createMaterials(), kit = createKit(materials);
+  // Look-dev: every model uses the low-poly charcoal + ember material set, so the room reads as one product line.
+  const materials = lookDev ? createLowPolyMaterials() as unknown as Materials : createMaterials();
+  const kit = lookDev ? createKit(materials, { sharp: true, maxSegments: 8 }) : createKit(materials);
   const world = new THREE.Group(); scene.add(world);
-  let room = initialRoom, shell = buildRoom(room); world.add(shell.group);
-  const halo = makeSelectionHalo(); world.add(halo);
+  const makeShell = (r: GymRoom) => lookDev ? buildLookRoom(r, lookDev) : buildRoom(r);
+  let room = initialRoom, shell = makeShell(room); world.add(shell.group);
+  let props: ReturnType<typeof buildProps> | null = null;
+  const halo = makeSelectionHalo(lookDev?.halo); world.add(halo);
   const contactTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!;
     const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
     grad.addColorStop(0, "rgba(0,0,0,0.5)"); grad.addColorStop(0.6, "rgba(0,0,0,0.2)"); grad.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = grad; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
   })();
-  const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.7 });
+  const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: lookDev?.glass && !lookDev.glass.dark ? 0.4 : lookDev ? 0.85 : 0.7 });
   const plane = new THREE.PlaneGeometry(1, 1);
   const outlineMat = new THREE.LineBasicMaterial({ color: "#7df0bd" }), outlineSelMat = new THREE.LineBasicMaterial({ color: "#ffffff" });
   const outlineGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1));
   const placeholderMat = new THREE.MeshStandardMaterial({ color: "#7c8a85", transparent: true, opacity: 0.35, roughness: 0.8 });
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
 
+  // Glass looks: guards, shrouds and weight-stack plates become frosted acrylic (transmission on desktop, alpha on phones).
+  const GLASS_PARTS = new Set(["plastic", "plateFace", "screen"]);
+  const glassParts = lookDev?.glass ? (compact
+    ? new THREE.MeshPhysicalMaterial({ color: lookDev.glass.attenuation ? lookDev.glass.frost : lookDev.glass.dark ? "#6b7682" : "#e3edf4", transparent: true, opacity: 0.55, roughness: 0.35, envMapIntensity: 1.2, flatShading: true, depthWrite: false })
+    : new THREE.MeshPhysicalMaterial({ color: lookDev.glass.attenuation ? lookDev.glass.tint : lookDev.glass.dark ? "#8a96a3" : "#eef5fa", transmission: 1, thickness: 0.08, ior: 1.49, roughness: 0.3, envMapIntensity: 1.2, flatShading: true, ...(lookDev.glass.attenuation ? { attenuationColor: new THREE.Color(lookDev.glass.attenuation), attenuationDistance: 0.25 } : {}) })) : null;
+  if (lookDev?.pill) for (const [k, v] of Object.entries(lookDev.pill)) host.style.setProperty(`--gym-pill-${k}`, v);
   const coach = createCoachRig(); world.add(coach.object);
+  if (lookDev) {
+    // Recolour the coach outfit from the old green to the look's brand colours.
+    const swap: Record<string, string> = { "139162": lookDev.coach.shirt, "0b5c3e": lookDev.coach.shirtDark, "1fb37a": lookDev.coach.sole, "1d2322": lookDev.coach.shorts };
+    const seen = new Set<THREE.Material>();
+    coach.object.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) { if (seen.has(m)) continue; seen.add(m); const hex = (m as THREE.MeshStandardMaterial).color?.getHexString(); if (hex && swap[hex]) (m as THREE.MeshStandardMaterial).color.set(swap[hex]); } });
+  }
   const instances = new Map<string, Instance>();
   let machines = initialMachines;
 
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(lookDev?.fov ?? 30, 1, 0.1, 300);
   const fromPos = new THREE.Vector3(), fromLook = new THREE.Vector3(), toPos = new THREE.Vector3(), toLook = new THREE.Vector3(), look = new THREE.Vector3();
   let cameraStart: number | null = null, cameraMoving = false, firstFrame = true;
   let state: SceneState | null = null;
@@ -64,8 +102,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   let activeTarget: string | null = null;
 
   function fitShadow() {
-    const s = sun.shadow.camera, half = Math.max(room.width, room.depth) / 2 + 1;
-    sun.position.set(-room.width * 0.25, 14, room.depth * 0.9 + 4); sun.target.position.set(0, 0, 0);
+    const s = sun.shadow.camera, half = (Math.max(room.width, room.depth) / 2 + 1) * (lookDev?.key.spread ?? 1);
+    if (lookDev) sun.position.set(...lookDev.key.dir).normalize().multiplyScalar(26); else sun.position.set(-room.width * 0.25, 14, room.depth * 0.9 + 4);
+    sun.target.position.set(0, 0, 0);
     s.left = -half; s.right = half; s.top = half; s.bottom = -half; s.near = 1; s.far = 60; s.updateProjectionMatrix();
   }
   function overviewCamera(out: { pos: THREE.Vector3; look: THREE.Vector3 }) {
@@ -79,7 +118,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     } else {
       const dir = new THREE.Vector3(0.18, 0.92, 1.0).normalize();
       const dist = Math.max((room.width / 2 + 0.4) / Math.tan(hfov / 2) * 1.0, (room.depth * 0.82 + 1.2) / Math.tan(vfov / 2) * 0.62);
-      out.look.set(0, 0.5, 0.35); out.pos.copy(out.look).addScaledVector(dir, dist);
+      out.look.set(0, 0.5, 0.35); out.pos.copy(out.look).addScaledVector(dir, dist * (lookDev ? 1.07 : 1));
     }
   }
   function focusCamera(machine: GymMachine, out: { pos: THREE.Vector3; look: THREE.Vector3 }) {
@@ -99,6 +138,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const focused = state?.focusId ? machines.find(m => m.id === state!.focusId) : undefined;
     if (focused) focusCamera(focused, out); else overviewCamera(out);
     fromPos.copy(camera.position); fromLook.copy(look);
+    if (scene.fog instanceof THREE.Fog && lookDev) { const d = toPos.distanceTo(toLook); scene.fog.near = d * 0.95; scene.fog.far = d * (1 + 0.02 / lookDev.fogDensity); }
     if (!animate || firstFrame) { camera.position.copy(toPos); look.copy(toLook); cameraMoving = false; firstFrame = false; }
     else { cameraMoving = true; cameraStart = null; }
     labelsDirty = true; wake();
@@ -122,6 +162,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       if (disposed || instances.get(inst.machine.id) !== inst) return;
       const built = mod.buildModel(kit, inst.machine.kind);
       mergeStatic(built.group);
+      if (lookDev?.equip) built.group.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) { const c = lookDev.equip![m.name]; if (c && (m as THREE.MeshStandardMaterial).color) (m as THREE.MeshStandardMaterial).color.set(c); } });
+      if (glassParts) built.group.traverse(o => { if (o instanceof THREE.Mesh && !Array.isArray(o.material) && GLASS_PARTS.has(o.material.name)) { o.material = glassParts; o.castShadow = false; } });
       built.group.traverse(o => { o.userData.machineId = inst.machine.id; if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
       inst.holder.getObjectByName("placeholder")?.removeFromParent();
       inst.holder.add(built.group); inst.model = built; inst.loading = false;
@@ -132,10 +174,11 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   function setLayout(next: readonly GymMachine[], nextRoom: GymRoom) {
     machines = next;
     if (nextRoom.width !== room.width || nextRoom.depth !== room.depth) {
-      world.remove(shell.group); shell.dispose(); room = nextRoom; shell = buildRoom(room); world.add(shell.group);
+      world.remove(shell.group); shell.dispose(); room = nextRoom; shell = makeShell(room); world.add(shell.group);
       shell.setEditing(Boolean(state?.editing));
     }
     room = nextRoom; fitShadow();
+    if (lookDev) { if (props) { world.remove(props.group); props.dispose(); } props = buildProps(room, next, lookDev); world.add(props.group); }
     const ids = new Set(next.map(m => m.id));
     for (const [id, inst] of instances) if (!ids.has(id)) { world.remove(inst.holder); instances.delete(id); }
     for (const machine of next) {
@@ -188,6 +231,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     host.dataset.demo = sample.arrived ? demoSpec(state.walk.demo).label : "";
     renderer.render(scene, camera);
     host.dataset.calls = String(renderer.info.render.calls);
+    host.dataset.tris = String(renderer.info.render.triangles); host.dataset.frames = String(Number(host.dataset.frames || 0) + 1);
     if (labelsDirty) {
       const { width, height } = viewport;
       for (const m of machines) {
@@ -195,7 +239,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
         projection.set(m.x, gymAsset(m.kind).size.height + 0.35, m.z).project(camera);
         label.style.left = `${Math.max(40, Math.min(width - 40, (projection.x + 1) * width / 2))}px`;
         label.style.top = `${Math.max(18, Math.min(height - 18, (1 - projection.y) * height / 2))}px`;
-        label.hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1;
+        label.hidden = Boolean(state.focusId && state.focusId !== m.id) || projection.z > 1 || Boolean(lookDev && m.id !== state.selectedId && (Math.abs(projection.x) > 0.97 || Math.abs(projection.y) > 0.95));
       }
       labelsDirty = false;
     }
@@ -263,7 +307,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { geometries.add(o.geometry); for (const m of [o.material].flat()) mats.add(m); } });
       mats.forEach(m => { for (const key of ["map", "emissiveMap", "bumpMap", "roughnessMap"] as const) (m as THREE.MeshStandardMaterial)[key]?.dispose?.(); m.dispose(); });
       geometries.forEach(g => g.dispose());
-      shell.dispose(); kit.dispose(); materials.dispose(); coach.dispose(); contactTex.dispose(); envMap.dispose(); sun.shadow.map?.dispose();
+      shell.dispose(); props?.dispose(); glassParts?.dispose(); kit.dispose(); materials.dispose(); coach.dispose(); contactTex.dispose(); envMap.dispose(); sun.shadow.map?.dispose();
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     },
   };
