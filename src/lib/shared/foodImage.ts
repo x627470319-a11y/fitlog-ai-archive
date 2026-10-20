@@ -57,10 +57,17 @@ const keywordRules: Array<[string[], string]> = [
   [["汤", "关东煮"], "soup"]
 ];
 
+/**
+ * QA #17: used to point at loremflickr.com (returned HTTP 500 and is slow from mainland China).
+ * Now always the local, cached illustration served by /api/food-library/image.
+ */
 export function buildFoodPhotoUrl(food: FoodImageInput) {
-  const keyword = foodImageKeyword(food);
-  const lock = stableFoodImageLock(`${food.id ?? ""}:${food.name}:${food.category}`);
-  return `https://loremflickr.com/640/420/${keyword}?lock=${lock}`;
+  return buildFoodFallbackImageUrl(food);
+}
+
+/** Old seeded rows may still store a loremflickr URL; treat it as "no photo". */
+export function isRemotePlaceholderPhoto(url: string | null | undefined) {
+  return Boolean(url && /(^|\/\/)([a-z0-9-]+\.)?loremflickr\.com\//i.test(url));
 }
 
 export function buildFoodFallbackImageUrl(food: FoodImageInput) {
@@ -88,14 +95,6 @@ export function foodImageKeyword(food: FoodImageInput) {
   if (food.category === "饮品零食") return "cookie";
   if (food.category === "家常外卖") return "noodles";
   return "food";
-}
-
-function stableFoodImageLock(value: string) {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
-  }
-  return 1000 + (hash % 800000);
 }
 
 function normalizeHealthLevel(value: FoodImageInput["health_level"]) {

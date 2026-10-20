@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Apple, Info, Plus, Search, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -12,6 +12,7 @@ import { round1 } from "@/lib/shared/number";
 import type { FoodDataQualityLevel, FoodHealthLevel, FoodLibraryItem, MealAnalysisItem } from "@/lib/shared/types";
 import { foodLibraryCategories } from "@/lib/shared/types";
 
+const PAGE_SIZE = 30;
 const pendingFoodsStorageKey = "fitlog_pending_foods";
 const pendingFoodsNoticeStorageKey = "fitlog_pending_foods_notice";
 
@@ -41,49 +42,70 @@ export default function FoodsPage() {
   const [totalFoods, setTotalFoods] = useState(0);
   const [error, setError] = useState("");
 
-  const params = useMemo(() => {
-    const nextParams = new URLSearchParams({
-      q: query,
-      category,
-      quality,
-      limit: "800"
-    });
-    return nextParams.toString();
-  }, [category, quality, query]);
-
-  const visibleFoods = useMemo(
-    () => (health === "全部" ? foods : foods.filter((food) => food.health_level === health)),
-    [foods, health]
-  );
+  // QA #2: page the library (30 per page, infinite scroll) instead of rendering ~575 cards at once.
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const requestRef = useRef(0);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-    fetch(apiPath(`/foods/library?${params}`))
-      .then((response) => {
-        if (!response.ok) throw new Error("食物库加载失败");
-        return response.json();
-      })
-      .then((data) => {
-        if (active) {
-          const nextFoods = data.foods ?? [];
-          setFoods(nextFoods);
-          setTotalFoods(Number.isFinite(data.total) ? data.total : nextFoods.length);
-        }
-      })
-      .catch((fetchError: Error) => {
-        if (active) setError(fetchError.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const params = useMemo(() => {
+    const nextParams = new URLSearchParams({
+      q: debouncedQuery,
+      category,
+      quality,
+      health,
+      limit: String(PAGE_SIZE)
+    });
+    return nextParams.toString();
+  }, [category, quality, health, debouncedQuery]);
 
-    return () => {
-      active = false;
-    };
+  const visibleFoods = foods;
+  const hasMore = foods.length < totalFoods;
+
+  const loadPage = useCallback(async (offset: number) => {
+    const requestId = ++requestRef.current;
+    if (offset === 0) {
+      setLoading(true);
+      setError("");
+    } else {
+      setLoadingMore(true);
+    }
+    try {
+      const response = await fetch(apiPath(`/foods/library?${params}&offset=${offset}`));
+      if (!response.ok) throw new Error("食物库加载失败");
+      const data = await response.json();
+      if (requestId !== requestRef.current) return;
+      const nextFoods: FoodLibraryItem[] = data.foods ?? [];
+      setFoods((current) => (offset === 0 ? nextFoods : [...current, ...nextFoods.filter((food) => !current.some((item) => item.id === food.id))]));
+      setTotalFoods(Number.isFinite(data.total) ? data.total : offset + nextFoods.length);
+    } catch (fetchError) {
+      if (requestId === requestRef.current) setError(fetchError instanceof Error ? fetchError.message : "食物库加载失败");
+    } finally {
+      if (requestId === requestRef.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    }
   }, [params]);
+
+  useEffect(() => {
+    void loadPage(0);
+  }, [loadPage]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || loading || loadingMore || !hasMore || error) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void loadPage(foods.length);
+    }, { rootMargin: "600px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [foods.length, hasMore, loading, loadingMore, error, loadPage]);
 
   useEffect(() => {
     if (!selectedFood) return;
@@ -167,7 +189,7 @@ export default function FoodsPage() {
         </div>
 
         <div className="food-data-note">
-          <strong>已加载 {foods.length} / {totalFoods || foods.length} 项，当前显示 {visibleFoods.length} 项</strong>
+          <strong>共 {totalFoods} 项，已显示 {foods.length} 项{hasMore ? "，下滑加载更多" : ""}</strong>
           <p>基础食材按公开营养数据库和常见食物成分表整理；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
         </div>
       </section>
@@ -184,6 +206,13 @@ export default function FoodsPage() {
           <p className="empty-text panel">没有匹配的食物</p>
         ) : null}
       </section>
+      {!loading && hasMore ? (
+        <div className="food-library-more" ref={sentinelRef}>
+          <button className="button secondary" type="button" disabled={loadingMore} onClick={() => void loadPage(foods.length)}>
+            {loadingMore ? "正在加载…" : `加载更多（还有 ${totalFoods - foods.length} 项）`}
+          </button>
+        </div>
+      ) : null}
 
       {selectedFood ? (
         <FoodDetailModal food={selectedFood} onAdd={addFoodItemToMeal} onClose={() => setSelectedFood(null)} />

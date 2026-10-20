@@ -16,8 +16,17 @@ export function GET(request: NextRequest) {
       category: params.get("category") ?? "全部",
       calibration: params.get("calibration") ?? "all",
       quality: params.get("quality") ?? "all",
-      limit: toNumber(params.get("limit"), 120)
+      limit: toNumber(params.get("limit"), 120),
+      offset: toNumber(params.get("offset"), 0)
     };
+    const health = params.get("health");
+    if (health && health !== "全部" && health !== "all") {
+      // health_level is derived per row, so filter in JS and page the result.
+      const all = getFoodLibraryItems({ ...filters, limit: 1000, offset: 0 }).filter((food) => food.health_level === health);
+      const start = Math.max(0, Math.round(filters.offset));
+      const size = Math.max(1, Math.min(1000, Math.round(filters.limit)));
+      return NextResponse.json({ foods: all.slice(start, start + size), total: all.length });
+    }
     const foods = getFoodLibraryItems(filters);
     const total = countFoodLibraryItems(filters);
 

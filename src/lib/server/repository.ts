@@ -13,7 +13,7 @@ import {
   normalizeActivityLevel
 } from "@/lib/shared/energy";
 import { classifyFoodHealth } from "@/lib/shared/foodHealth";
-import { buildFoodPhotoUrl } from "@/lib/shared/foodImage";
+import { buildFoodPhotoUrl, isRemotePlaceholderPhoto } from "@/lib/shared/foodImage";
 import { evaluateFoodDataQuality } from "@/lib/shared/foodQuality";
 import { round1 } from "@/lib/shared/number";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
@@ -752,7 +752,7 @@ export function deleteFavoriteFood(userId: number, id: number) {
   return result.changes > 0;
 }
 
-type FoodLibraryFilters = { q?: string; category?: string; calibration?: string; quality?: string; limit?: number };
+type FoodLibraryFilters = { q?: string; category?: string; calibration?: string; quality?: string; limit?: number; offset?: number };
 
 function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
   const where: string[] = [];
@@ -828,6 +828,7 @@ export function getFoodLibraryItems(filters?: FoodLibraryFilters) {
   const db = getDb();
   const { where, params } = buildFoodLibraryFilterQuery(filters);
   params.limit = Math.max(1, Math.min(1000, Math.round(filters?.limit ?? 120)));
+  params.offset = Math.max(0, Math.round(filters?.offset ?? 0));
 
   const rows = db.prepare(`
     SELECT
@@ -846,7 +847,7 @@ export function getFoodLibraryItems(filters?: FoodLibraryFilters) {
         ELSE 7
       END,
       name ASC
-    LIMIT @limit
+    LIMIT @limit OFFSET @offset
   `).all(params) as FoodLibraryRow[];
 
   return rows.map(foodLibraryRowToItem);
@@ -989,7 +990,7 @@ function foodLibraryRowToItem(row: FoodLibraryRow): FoodLibraryItem {
     ...quality,
     admin_locked: Boolean(row.admin_locked),
     is_custom: Boolean(row.is_custom),
-    image_url: row.image_url || buildFoodPhotoUrl({ id: row.id, name: row.name, category: row.category, health_level: health.health_level })
+    image_url: row.image_url && !isRemotePlaceholderPhoto(row.image_url) ? row.image_url : buildFoodPhotoUrl({ id: row.id, name: row.name, category: row.category, health_level: health.health_level })
   };
 }
 

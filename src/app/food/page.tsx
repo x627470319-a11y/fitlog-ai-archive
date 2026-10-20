@@ -120,6 +120,8 @@ export default function FoodPage() {
   const [deletingFavoriteId, setDeletingFavoriteId] = useState<number | null>(null);
   const [deletingLogId, setDeletingLogId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // QA #19: which action is running, so only that button says 「…中」.
+  const [busyAction, setBusyAction] = useState<"" | "image" | "text" | "save">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -141,7 +143,7 @@ export default function FoodPage() {
     loadLogs();
     loadQuota();
     loadFavoriteFoods();
-    loadFoodLibrary();
+    // QA #18: the library is loaded by the search effect below (it runs on mount too).
   }, []);
 
   useEffect(() => {
@@ -186,10 +188,14 @@ export default function FoodPage() {
     writeFoodDraft({ date, mealType, imagePath, items, confidence, note });
   }, [confidence, date, imagePath, items, mealType, note]);
 
+  const libraryLoadedOnceRef = useRef(false);
   useEffect(() => {
+    // First run loads immediately; later runs are debounced while typing.
+    const delay = libraryLoadedOnceRef.current ? 250 : 0;
+    libraryLoadedOnceRef.current = true;
     const id = window.setTimeout(() => {
       loadFoodLibrary(libraryQuery, libraryCategory, libraryQuality);
-    }, 250);
+    }, delay);
 
     return () => window.clearTimeout(id);
   }, [libraryCategory, libraryQuality, libraryQuery]);
@@ -320,6 +326,7 @@ export default function FoodPage() {
     }
 
     setBusy(true);
+    setBusyAction("image");
     setError("");
     setMessage("");
     setSaveFeedback(null);
@@ -350,6 +357,7 @@ export default function FoodPage() {
       setError(analyzeError instanceof Error ? analyzeError.message : "图片分析失败");
     } finally {
       setBusy(false);
+      setBusyAction("");
     }
   }
 
@@ -360,6 +368,7 @@ export default function FoodPage() {
     }
 
     setBusy(true);
+    setBusyAction("text");
     setError("");
     setMessage("");
     setSaveFeedback(null);
@@ -389,6 +398,7 @@ export default function FoodPage() {
       setError(analyzeError instanceof Error ? analyzeError.message : "文字估算失败");
     } finally {
       setBusy(false);
+      setBusyAction("");
     }
   }
 
@@ -404,6 +414,7 @@ export default function FoodPage() {
     }
 
     setBusy(true);
+    setBusyAction("save");
     setError("");
     setMessage("");
     setSaveFeedback(null);
@@ -439,6 +450,7 @@ export default function FoodPage() {
       setError(saveError instanceof Error ? saveError.message : "保存失败");
     } finally {
       setBusy(false);
+      setBusyAction("");
     }
   }
 
@@ -730,7 +742,7 @@ export default function FoodPage() {
 
         <button className="button primary full" type="button" onClick={analyzeImage} disabled={busy}>
           <UploadCloud size={18} />
-          {busy ? "处理中..." : "分析照片"}
+          {busyAction === "image" ? "分析中..." : "分析照片"}
         </button>
 
         <p className="estimate-warning">AI 识别仅为估算值，热量和营养素请根据实际重量手动修正。</p>
@@ -790,7 +802,7 @@ export default function FoodPage() {
           />
           <button className="button secondary full" type="button" onClick={analyzeTextMeal} disabled={busy || mealText.trim().length < 2}>
             <Sparkles size={18} />
-            {busy ? "估算中..." : "解析文字并加入本餐"}
+            {busyAction === "text" ? "估算中..." : "解析文字并加入本餐"}
           </button>
         </div>
 
@@ -919,10 +931,6 @@ export default function FoodPage() {
                 <p>这些都是估算值，保存前按实际重量修正。</p>
               </div>
               <div className="meal-editor-header-actions">
-                <button className="button primary meal-editor-save-button" type="submit" disabled={busy || !items.length}>
-                  <Save size={16} />
-                  保存
-                </button>
                 <button className="icon-button ghost" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭">
                   <X size={18} />
                 </button>
