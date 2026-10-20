@@ -68,7 +68,7 @@ export default function UpgradeGuestPage() {
     <div className="auth-page guest-upgrade-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <span className="brand-mark">燃</span>
+          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
           <h1>保存试用记录</h1>
           <p>创建正式账号后，当前饮食、训练、体重和训练计划会原样保留。</p>
         </div>

@@ -38,7 +38,7 @@ export default function SetupPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <span className="brand-mark">燃</span>
+          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
           <h1>初始化管理员</h1>
           <p>仅首次启动可用。创建后，普通用户必须通过邀请码注册。</p>
         </div>

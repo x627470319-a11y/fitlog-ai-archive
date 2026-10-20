@@ -95,7 +95,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <span className="brand-mark">燃</span>
+          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
           <h1>创建燃记账号</h1>
           <p>邀请码只可使用一次，注册后你的饮食、训练和身体数据会独立保存。</p>
         </div>

@@ -1,0 +1,171 @@
+/* 燃记主题 token 层：配色 palette × 皮肤 skin。由 src/lib/shared/theme.ts 同步维护 */
+@font-face{font-family:"Outfit";src:url("./fonts/Outfit.woff") format("woff");font-weight:100 900;font-display:swap;}
+@font-face{font-family:"Quicksand";src:url("./fonts/Quicksand.woff") format("woff");font-weight:300 700;font-display:swap;}
+
+:root,
+[data-palette="dawn"] {
+  --page: #FFC9A3;
+  --surface: #FFF4EA;
+  --card: #FFFFFF;
+  --block: #231A14;
+  --on-block: #FFF4EA;
+  --accent: #FF8A3D;
+  --accent2: #E8702A;
+  --on-accent: #231A14;
+  --text: #231A14;
+  --muted: #9A8678;
+  --line: #EADCCF;
+  --f1: #3A2C22;
+  --f2: #5C4A3E;
+  --f3: #C9B6A6;
+  --brand: #FF5A1F;
+  --brand2: #FF7A3D;
+  --cream: #FFE2C2;
+  --cream2: #FFD2A6;
+  --success: #3FA66B;
+}
+
+[data-palette="charcoal"] {
+  --page: #0B0B0C;
+  --surface: #161618;
+  --card: #222225;
+  --block: #ECE8E1;
+  --on-block: #161618;
+  --accent: #FF5A1F;
+  --accent2: #D9481A;
+  --on-accent: #161618;
+  --text: #F2EFEA;
+  --muted: #86837E;
+  --line: #34343A;
+  --f1: #3A3A3F;
+  --f2: #55555B;
+  --f3: #8E8A84;
+  --brand: #FF5A1F;
+  --brand2: #FF7A3D;
+  --cream: #FFE2C2;
+  --cream2: #FFD2A6;
+  --success: #4FCF83;
+}
+
+[data-palette="lime"] {
+  --page: #A8C94A;
+  --surface: #EEF5D6;
+  --card: #FFFFFF;
+  --block: #111111;
+  --on-block: #FFFFFF;
+  --accent: #A8C94A;
+  --accent2: #8FB136;
+  --on-accent: #111111;
+  --text: #111111;
+  --muted: #7C8466;
+  --line: #D5E2AE;
+  --f1: #1E1E1E;
+  --f2: #3C3C3C;
+  --f3: #9AA08C;
+  --brand: #FF5A1F;
+  --brand2: #FF7A3D;
+  --cream: #FFE2C2;
+  --cream2: #FFD2A6;
+  --success: #6E9B22;
+}
+
+[data-palette="peach"] {
+  --page: #F5C9C3;
+  --surface: #FFF5F1;
+  --card: #FFFFFF;
+  --block: #4A2C35;
+  --on-block: #FFF5F1;
+  --accent: #F6A99E;
+  --accent2: #E88E83;
+  --on-accent: #4A2C35;
+  --text: #4A2C35;
+  --muted: #A88A90;
+  --line: #F2DCD6;
+  --f1: #6B4450;
+  --f2: #8E6470;
+  --f3: #E6C6C6;
+  --brand: #FF6A3D;
+  --brand2: #FF8A5C;
+  --cream: #FFE6D6;
+  --cream2: #FFD6C2;
+  --success: #5FA97A;
+}
+
+[data-palette="sea"] {
+  --page: #9DD0E4;
+  --surface: #EEF8FB;
+  --card: #FFFFFF;
+  --block: #0F2A3D;
+  --on-block: #EEF8FB;
+  --accent: #7CC6E2;
+  --accent2: #5AAFD0;
+  --on-accent: #0F2A3D;
+  --text: #0F2A3D;
+  --muted: #6F8C9C;
+  --line: #D2E8F0;
+  --f1: #1C3D52;
+  --f2: #35596F;
+  --f3: #A9C6D3;
+  --brand: #FF5A1F;
+  --brand2: #FF7A3D;
+  --cream: #FFE2C2;
+  --cream2: #FFD2A6;
+  --success: #2FA58A;
+}
+
+/* 派生 token（任意配色通用） */
+:root {
+  --card-2: color-mix(in srgb, var(--surface) 55%, var(--card));
+  --on-card: var(--text);
+}
+[data-palette="charcoal"] { color-scheme: dark; }
+
+/* ---- 皮肤层（默认 soft，flat 可选） ---- */
+:root {
+  --r-xl: 34px;
+  --r-lg: 28px;
+  --r-md: 20px;
+  --r-sm: 14px;
+  --r-pill: 999px;
+  --bw: 0px;
+  --skin-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28);
+  --font-head: "Quicksand", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-num: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --fw-head: 600;
+  --fw-num: 700;
+  --fw-strong: 700;
+  --ls-num: 0;
+  --icon-sw: 1.8;
+}
+[data-skin="flat"] {
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-pill: 999px;
+  --bw: 2px;
+  --skin-shadow: none;
+  --font-head: "Outfit", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-num: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --fw-head: 800;
+  --fw-num: 800;
+  --fw-strong: 800;
+  --ls-num: -0.5px;
+  --icon-sw: 2.4;
+}
+[data-skin="soft"] {
+  --r-xl: 34px;
+  --r-lg: 28px;
+  --r-md: 20px;
+  --r-sm: 14px;
+  --r-pill: 999px;
+  --bw: 0px;
+  --skin-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28);
+  --font-head: "Quicksand", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-num: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --fw-head: 600;
+  --fw-num: 700;
+  --fw-strong: 700;
+  --ls-num: 0;
+  --icon-sw: 1.8;
+}

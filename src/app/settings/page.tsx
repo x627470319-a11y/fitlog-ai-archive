@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Palette, Plus, Save, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -146,6 +147,17 @@ export default function SettingsPage() {
   return (
     <div className="page-stack">
       <PageHeader title="设置" description="个人基础数据和每日目标" />
+
+      <Link className="panel theme-entry" href="/settings/theme">
+        <span className="theme-entry-icon">
+          <Palette size={20} />
+        </span>
+        <span>
+          <strong>主题与外观</strong>
+          <small>5 套配色 + 自定义主色，柔和 / 扁平两种皮肤</small>
+        </span>
+        <ChevronRight size={18} />
+      </Link>
       {error ? <ErrorBlock message={error} /> : null}
 
       {settings ? (

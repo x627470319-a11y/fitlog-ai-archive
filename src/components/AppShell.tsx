@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Activity, CalendarDays, Dumbbell, LogOut, Settings, Shield, UserPlus, Utensils } from "lucide-react";
 import type { PublicUser } from "@/lib/shared/types";
 import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
+import { syncThemeWithServer } from "@/lib/client/themeClient";
 
 const navItems = [
   { href: "/", label: "首页", icon: Activity },
@@ -14,6 +15,8 @@ const navItems = [
   { href: "/plan", label: "计划", icon: CalendarDays },
   { href: "/settings", label: "我的", icon: Settings }
 ];
+
+let themeSyncedFor: number | null = null;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const rawPathname = usePathname();
@@ -29,7 +32,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     fetch(apiPath("/auth/me"))
       .then((response) => response.json())
-      .then((data) => setUser(data.user ?? null))
+      .then((data) => {
+        setUser(data.user ?? null);
+        if (data.user && themeSyncedFor !== data.user.id) {
+          themeSyncedFor = data.user.id;
+          syncThemeWithServer().catch(() => null);
+        }
+      })
       .catch(() => setUser(null));
   }, [isAuthPage, pathname]);
 
@@ -42,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="app-shell">
       <header className="topbar">
         <Link className="brand" href="/">
-          <span className="brand-mark">燃</span>
+          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="" width={36} height={36} />
           <span>
             <strong>燃记</strong>
             <small>饮食训练助手</small>

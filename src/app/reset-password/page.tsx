@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
-import { apiPath } from "@/lib/shared/basePath";
+import { apiPath, appPath } from "@/lib/shared/basePath";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -47,7 +47,7 @@ export default function ResetPasswordPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div>
-          <span className="brand-mark">燃</span>
+          <img className="brand-mark" src={appPath("/brand/ranji-icon.svg")} alt="燃记" width={36} height={36} />
           <h1>{completed ? "密码已更新" : "设置新密码"}</h1>
           <p>{completed ? "旧登录状态已失效，请使用新密码重新登录。" : "新密码至少 8 位，链接成功使用后会立即失效。"}</p>
         </div>

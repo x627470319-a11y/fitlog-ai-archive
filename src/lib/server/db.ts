@@ -358,6 +358,15 @@ function initializeDb(db: Database.Database) {
       FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
+    CREATE TABLE IF NOT EXISTS user_theme_preferences (
+      user_id INTEGER PRIMARY KEY,
+      palette TEXT NOT NULL DEFAULT 'dawn',
+      skin TEXT NOT NULL DEFAULT 'soft',
+      custom_color TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_food_logs_user_date ON food_logs(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_favorite_foods_user_used ON favorite_foods(user_id, times_used DESC, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_food_library_category ON food_library(category, name);
