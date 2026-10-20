@@ -84,7 +84,7 @@ export default function PlanPage() {
     };
 
     localStorage.setItem(trainingPlanDraftStorageKey, JSON.stringify(draft));
-    router.push(appPath("/training?from=plan"));
+    router.push("/training?from=plan");
   }
 
   return (

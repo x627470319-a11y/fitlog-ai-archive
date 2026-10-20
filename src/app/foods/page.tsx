@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Apple, Info, Plus, Search, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { apiPath, appPath, assetPath } from "@/lib/shared/basePath";
+import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { buildFoodFallbackImageUrl } from "@/lib/shared/foodImage";
 import { getFoodSourceInfo } from "@/lib/shared/foodSource";
 import { round1 } from "@/lib/shared/number";
@@ -103,7 +103,7 @@ export default function FoodsPage() {
     const currentFoods = readPendingFoods();
     window.localStorage.setItem(pendingFoodsStorageKey, JSON.stringify([...currentFoods, pendingFood]));
     window.localStorage.setItem(pendingFoodsNoticeStorageKey, `已从食物库加入「${sourceName}」${Math.round(pendingFood.estimated_weight_g)}g，请确认后保存。`);
-    router.push(appPath("/food?from=library"));
+    router.push("/food?from=library");
   }
 
   return (

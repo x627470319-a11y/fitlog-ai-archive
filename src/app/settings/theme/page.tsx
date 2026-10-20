@@ -48,16 +48,17 @@ export default function ThemeSettingsPage() {
   function choose(next: ThemePreference, delay = 0) {
     setTheme(next);
     applyTheme(next);
-    if (!loggedIn) {
+    if (loggedIn === false) {
       setStatus("已保存在本机（登录后会同步到账号）");
       return;
     }
+    // loggedIn 为 null（还在确认登录状态）时也尝试保存，未登录会返回 401
     setStatus("保存中…");
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       saveThemeToServer(next)
         .then(() => setStatus("已保存到账号，换手机登录也会保持"))
-        .catch(() => setStatus("同步失败，已先保存在本机"));
+        .catch(() => setStatus(loggedIn ? "同步失败，已先保存在本机" : "已保存在本机（登录后会同步到账号）"));
     }, delay);
   }
 

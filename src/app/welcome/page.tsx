@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Camera, Dumbbell, Flame, ShieldCheck, Sparkles, Target } from "lucide-react";
-import { appPath, assetPath } from "@/lib/shared/basePath";
+import { assetPath } from "@/lib/shared/basePath";
 
 const featureItems = [
   {
@@ -32,8 +32,8 @@ export default function WelcomePage() {
           <h1>燃记 AI · FitLog</h1>
           <p>拍照记录饮食，结合训练和身体目标，快速看懂今天还该怎么吃、怎么练。</p>
           <div className="welcome-actions">
-            <Link className="button primary" href={appPath("/login")}>先试用，不用注册</Link>
-            <Link className="button welcome-secondary" href={appPath("/register")}>使用邀请码创建账号</Link>
+            <Link className="button primary" href="/login">先试用，不用注册</Link>
+            <Link className="button welcome-secondary" href="/register">使用邀请码创建账号</Link>
           </div>
           <small>饮食识别和热量消耗均为估算值，可手动修正；游客每天可体验 2 次 AI 功能。</small>
         </div>
@@ -59,7 +59,7 @@ export default function WelcomePage() {
         <div className="welcome-trust">
           <ShieldCheck size={19} />
           <span>账号数据相互隔离，平台 API Key 仅在服务器端使用，不会发送到浏览器。</span>
-          <Link href={appPath("/login")}>已有账号，去登录</Link>
+          <Link href="/login">已有账号，去登录</Link>
         </div>
       </section>
     </div>
