@@ -1382,6 +1382,11 @@ button:disabled {
   max-height: 304px;
   overflow: auto;
   padding-right: 2px;
+  /* rows must grow with their content; otherwise the 304px scroll box squeezes
+     them to min-height and cards overlap (QA #1) */
+  grid-auto-rows: max-content;
+  align-content: start;
+  overscroll-behavior: contain;
 }
 
 .library-grid .empty-text {

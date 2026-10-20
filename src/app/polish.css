@@ -1,0 +1,313 @@
+/* ==========================================================================
+   QA 修复（2026-10-20 审计 29 项 + 底栏）：集中放在这里，便于审阅和合并。
+   只用主题 token（--accent / --line / --card …），不写死颜色。
+   ========================================================================== */
+
+/* #28 搜索框只留一层边框：内部 input 不再画第二个框 */
+.search-box,
+[data-skin] .search-box {
+  min-height: 46px;
+  border: var(--bw, 1px) solid var(--line);
+  background: var(--card);
+}
+[data-skin="soft"] .search-box {
+  border-color: transparent;
+  background: var(--card-2);
+}
+.search-box input,
+[data-skin] .search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.search-box > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+/* #2 食物库分页 */
+.food-library-more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+
+/* #23 对比度：强调色作为“文字/数字”时用 --accent-ink（各配色都 ≥4.5:1）；
+   色块上的徽标用 on-block 文字 + 强调色底。muted 已在 theme.css 调深。 */
+.progress-label,
+.plan-eyebrow,
+.timer-status.done,
+.signal-badge,
+.signal-badge.neutral,
+.balance-good {
+  color: var(--accent-ink) !important;
+}
+.balance-alert {
+  color: color-mix(in srgb, var(--danger) 88%, var(--text)) !important;
+}
+.daily-action-panel .signal-badge,
+.daily-action-panel .signal-badge.neutral {
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 30%, var(--block));
+  color: var(--on-block) !important;
+}
+
+/* #22 训练统计：3 张小卡一行 */
+.metric-grid.training-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 520px) {
+  .metric-grid.training-stats { gap: 8px; }
+  .metric-grid.training-stats .metric-card { min-width: 0; padding: 12px 10px; }
+  .metric-grid.training-stats .metric-card strong { font-size: 24px; }
+  .metric-grid.training-stats .metric-card span { font-size: 12px; }
+}
+
+/* ==========================================================================
+   #30 底部导航：贴底固定（不再悬浮），安全区留白；App 外壳可注入 --app-safe-bottom
+   #8  桌面端（≥1024）：导航移到顶栏中间，不再盖住内容；顶栏与内容同宽对齐
+   ========================================================================== */
+:root {
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
+  --nav-h: 64px;
+}
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.topbar {
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+}
+.bottom-nav {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: none;
+  height: auto;
+  min-height: calc(var(--nav-h) + var(--safe-bottom));
+  margin: 0;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + var(--safe-bottom)) max(12px, env(safe-area-inset-left, 0px));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.45);
+  justify-content: space-around;
+}
+.bottom-nav .nav-item {
+  min-width: 44px;
+}
+.app-main {
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 28px);
+}
+/* 手机上弹出键盘时（输入框聚焦）收起底栏，避免它顶在键盘上方挡住输入 */
+@media (hover: none) and (pointer: coarse) {
+  .app-shell:has(main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, select):focus) .bottom-nav {
+    transform: translateY(110%);
+    pointer-events: none;
+  }
+}
+.bottom-nav {
+  transition: transform 180ms ease;
+}
+/* 弹窗/底部表单不再预留旧的悬浮底栏高度 */
+@media (max-width: 520px) {
+  .meal-editor-overlay,
+  .detail-modal-overlay {
+    padding-bottom: calc(12px + var(--safe-bottom));
+  }
+  .meal-editor-sheet,
+  .food-detail-modal {
+    max-height: calc(100dvh - 24px - var(--safe-bottom));
+  }
+}
+
+@media (min-width: 1024px) {
+  .bottom-nav {
+    top: 10px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    z-index: 30;
+    width: auto;
+    min-height: 0;
+    height: 52px;
+    padding: 0 6px;
+    gap: 2px;
+    transform: translateX(-50%);
+    border-radius: var(--r-pill);
+    box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.5);
+  }
+  .bottom-nav .nav-item {
+    height: 40px;
+    min-height: 40px;
+  }
+  .bottom-nav .nav-item span {
+    display: inline;
+  }
+  .app-main {
+    padding-bottom: 48px;
+  }
+  .topbar {
+    min-height: 72px;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  /* 顶栏左右与内容列对齐（内容列 980px，场馆 1400px，padding 20px） */
+  .brand {
+    width: min(100%, 940px);
+  }
+  .topbar-user {
+    right: max(20px, calc((100vw - 940px) / 2));
+  }
+  .app-shell:has(.gym-page) .brand {
+    width: min(100%, 1360px);
+  }
+  .app-shell:has(.gym-page) .topbar-user {
+    right: max(20px, calc((100vw - 1360px) / 2));
+  }
+}
+
+/* #24 点击区域 ≥ 40px */
+.topbar-user button,
+.topbar-user > a {
+  width: 40px;
+  height: 40px;
+}
+.topbar-user > a.topbar-guest-upgrade {
+  min-width: 40px;
+  height: 40px;
+}
+@media (max-width: 520px) {
+  .topbar-user > a.topbar-guest-upgrade {
+    width: 40px;
+  }
+}
+.auth-link a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 8px;
+}
+.theme-back {
+  min-height: 40px;
+}
+
+/* #25 #26 状态页（无权限 / 404） */
+.status-page {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 32px auto 0;
+  max-width: 460px;
+  padding: 32px 22px;
+  text-align: center;
+}
+.status-page h1 {
+  margin: 4px 0 0;
+  font-size: 24px;
+}
+.status-page p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.status-page-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  color: var(--accent-ink);
+}
+.status-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* #27 欢迎页一键试用 */
+.welcome-guest-error {
+  flex-basis: 100%;
+  color: #ffd2c2;
+  font-size: 13px;
+}
+
+/* #19 本餐编辑：数值输入框有清晰边框/底色，看得出可以改 */
+.meal-editor-sheet .nutrition-grid input,
+.meal-editor-sheet .item-card-head input,
+[data-skin] .meal-editor-sheet .nutrition-grid input,
+[data-skin] .meal-editor-sheet .item-card-head input {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--r-sm);
+  padding: 0 10px;
+}
+.meal-editor-sheet .nutrition-grid input:focus,
+.meal-editor-sheet .item-card-head input:focus {
+  border-color: var(--accent);
+}
+
+/* #20 首页骨架屏 */
+.home-skeleton .skeleton-line,
+.home-skeleton .skeleton-card {
+  border-radius: var(--r-lg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--line) 70%, transparent) 0%, color-mix(in srgb, var(--line) 35%, transparent) 50%, color-mix(in srgb, var(--line) 70%, transparent) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+.home-skeleton .skeleton-line { height: 26px; width: 46%; border-radius: var(--r-sm); }
+.home-skeleton .skeleton-line.wide { width: 62%; height: 32px; }
+.home-skeleton .skeleton-card { height: 120px; }
+.home-skeleton .skeleton-card.tall { height: 210px; background-color: var(--block); }
+.home-skeleton .skeleton-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-skeleton .skeleton-line, .home-skeleton .skeleton-card { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* #21 首页卡片对齐：收起的「AI 深度建议」不再因隐藏内容的 gap 变高；行动卡顶部对齐、等高 */
+.advice-panel.dashboard-details:not([open]) {
+  display: block;
+}
+.dashboard-details summary {
+  min-height: 44px;
+}
+.today-checklist-grid {
+  align-items: stretch;
+}
+.today-task-card {
+  align-content: start;
+  height: auto;
+  overflow: visible;
+}
+.today-task-card p {
+  overflow-wrap: anywhere;
+}
+
+/* #28 动作库：详情折叠 */
+.exercise-detail-toggle {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.exercise-detail-toggle summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.exercise-detail-toggle[open] summary {
+  margin-bottom: 8px;
+}

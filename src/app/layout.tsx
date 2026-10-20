@@ -1,14 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/AppShell";
 import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
 import "./theme.css";
 import "./globals.css";
 import "./skin.css";
+import "./polish.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/shared/theme";
 
 export const metadata: Metadata = {
   title: "燃记 AI · FitLog",
   description: "饮食训练助手"
+};
+
+// #30: edge-to-edge aware viewport so env(safe-area-inset-*) works (iOS home bar, Android gesture bar);
+// the keyboard resizes the layout instead of pushing fixed bars over it.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content"
 };
 
 export default function RootLayout({
