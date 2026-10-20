@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
+import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -36,7 +37,8 @@ const defaultForm: FormState = {
   sets: 4,
   reps: 8,
   weight_kg: 0,
-  duration_minutes: 45,
+  // QA #7: no default duration; strength sets are not timed unless the user enters minutes.
+  duration_minutes: 0,
   note: "",
   save_template: false,
   template_name: ""
@@ -133,6 +135,15 @@ export default function TrainingPage() {
     });
   }, [exercises, form.muscle_group, form.training_type]);
 
+  const logMode = trainingLogMode(form.training_type, selectedExercise);
+  const modeFor = (log: Pick<TrainingLog, "training_type" | "exercise_name">) =>
+    trainingLogMode(log.training_type, exercises.find((exercise) => exercise.name === log.exercise_name && exercise.training_type === log.training_type) ?? exercises.find((exercise) => exercise.name === log.exercise_name));
+
+  useEffect(() => {
+    // Holds are logged in seconds; don't carry "8 reps" over as "8 seconds".
+    if (logMode === "hold") setForm((current) => (current.reps < 10 ? { ...current, reps: 30 } : current));
+  }, [logMode]);
+
   const weeklyLogs = useMemo(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 6);
@@ -179,15 +190,30 @@ export default function TrainingPage() {
 
   async function saveTraining(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setMessage("");
+    // QA #7: only send the fields that make sense for this kind of exercise.
+    const payload = {
+      ...form,
+      weight_kg: logMode === "load" ? form.weight_kg : 0,
+      sets: logMode === "timed" ? 1 : form.sets,
+      reps: logMode === "timed" ? 0 : form.reps
+    };
+    if (logMode === "timed" && payload.duration_minutes <= 0) {
+      setError("请填写训练时长（分钟）。");
+      return;
+    }
+    if (logMode !== "timed" && (payload.sets <= 0 || payload.reps <= 0)) {
+      setError(logMode === "hold" ? "请填写组数和每组保持的秒数。" : "请填写组数和次数。");
+      return;
+    }
+    setBusy(true);
 
     try {
       const response = await fetch(apiPath("/training/logs"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
+        body: JSON.stringify(payload)
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败");
@@ -334,7 +360,7 @@ export default function TrainingPage() {
 
       <TrainingViews active="records" />
 
-      <section className="metric-grid">
+      <section className="metric-grid training-stats">
         <div className="metric-card tone-green">
           <span>本周训练</span>
           <strong>{weeklyLogs.length}<small>次</small></strong>
@@ -411,7 +437,7 @@ export default function TrainingPage() {
                 <button className="template-main" type="button" onClick={() => applyTemplate(template)}>
                   <strong>{template.name}</strong>
                   <span>
-                    {template.exercise_name} · {template.sets}×{template.reps} · {template.duration_minutes} 分钟
+                    {template.exercise_name} · {formatTrainingAmount(modeFor(template), template)}
                   </span>
                 </button>
                 <button
@@ -482,10 +508,16 @@ export default function TrainingPage() {
               <input value={form.exercise_name} onChange={(event) => update("exercise_name", event.target.value)} placeholder="例如：壶铃摆动" />
             </label>
           ) : null}
-          <NumberField label="重量kg" value={form.weight_kg} onChange={(value) => update("weight_kg", value)} />
-          <NumberField label="组数" value={form.sets} onChange={(value) => update("sets", Math.round(value))} />
-          <NumberField label="次数" value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
-          <NumberField label="时长分钟" value={form.duration_minutes} onChange={(value) => update("duration_minutes", Math.round(value))} />
+          {logMode === "load" ? <NumberField label="重量kg" value={form.weight_kg} onChange={(value) => update("weight_kg", value)} /> : null}
+          {logMode !== "timed" ? <NumberField label="组数" value={form.sets} onChange={(value) => update("sets", Math.round(value))} /> : null}
+          {logMode === "hold" ? <NumberField label="每组保持（秒）" value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
+            : logMode !== "timed" ? <NumberField label={logMode === "reps" ? "次数（徒手，无需重量）" : "次数"} value={form.reps} onChange={(value) => update("reps", Math.round(value))} /> : null}
+          <NumberField
+            label={logMode === "timed" ? "时长（分钟）" : "时长（分钟，选填）"}
+            value={form.duration_minutes}
+            placeholder={logMode === "timed" ? "例如 30" : "不填则不计入本周时长"}
+            onChange={(value) => update("duration_minutes", Math.round(value))}
+          />
           <label className="checkbox-row">
             <input type="checkbox" checked={form.save_template} onChange={(event) => update("save_template", event.target.checked)} />
             <span>保存为训练模板</span>
@@ -583,7 +615,7 @@ export default function TrainingPage() {
                   <strong>{log.exercise_name}</strong>
                   <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
                   <small>
-                    {log.sets} 组 × {log.reps} 次 · {log.weight_kg} kg · {log.duration_minutes} 分钟
+                    {formatTrainingAmount(modeFor(log), log)}
                   </small>
                 </div>
                 <div className="history-actions">
@@ -626,11 +658,13 @@ function getExerciseOptions(exercises: Exercise[], trainingType: TrainingType, m
 function NumberField({
   label,
   value,
-  onChange
+  onChange,
+  placeholder
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
+  placeholder?: string;
 }) {
   return (
     <label>
@@ -640,7 +674,8 @@ function NumberField({
         inputMode="decimal"
         min="0"
         step="0.5"
-        value={value}
+        value={placeholder && !value ? "" : value}
+        placeholder={placeholder}
         onChange={(event) => onChange(cleanNumber(event.target.value))}
       />
     </label>
