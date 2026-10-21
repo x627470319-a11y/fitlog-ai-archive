@@ -98,8 +98,8 @@ function smooth(points: Vec2[], boxes: Box[]) {
 }
 
 /** Where the coach stands for a machine, and the final in-machine position for specific demos. */
-export function coachTarget(machine: GymMachine) {
-  const spec = demoSpec(gymAsset(machine.kind).demo);
+export function coachTarget(machine: GymMachine, demo: DemoName = gymAsset(machine.kind).demo) {
+  const spec = demoSpec(demo);
   const halfD = machine.rot % 2 ? machine.footprint.w / 2 : machine.footprint.d / 2;
   const halfW = machine.rot % 2 ? machine.footprint.d / 2 : machine.footprint.w / 2;
   const approach = spec.use
@@ -111,9 +111,10 @@ export function coachTarget(machine: GymMachine) {
   return { approach, use, facing };
 }
 
-export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: readonly GymMachine[], room: GymRoom, startedAt: number): CoachWalk {
+export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: readonly GymMachine[], room: GymRoom, startedAt: number, demoOverride?: DemoName): CoachWalk {
   if (!machine) return { targetId: null, points: [from], distances: [0], startedAt, speed: WALK_SPEED, facing: 0, demo: "generic" };
-  const target = coachTarget(machine);
+  const demo = demoOverride ?? gymAsset(machine.kind).demo;
+  const target = coachTarget(machine, demo);
   const boxes = obstacles(machines);
   const grid = makeGrid(room, boxes);
   const s0 = grid.toCell(from), g0 = grid.toCell(target.approach);
@@ -126,7 +127,7 @@ export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: 
   const distances = [0]; for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z));
   // Long cross-room walks speed up a little so the demo never takes too long to start.
   const total = distances[distances.length - 1];
-  return { targetId: machine.id, points, distances, startedAt, speed: Math.max(WALK_SPEED, total / 7), facing: target.facing, demo: gymAsset(machine.kind).demo };
+  return { targetId: machine.id, points, distances, startedAt, speed: Math.max(WALK_SPEED, total / 7), facing: target.facing, demo };
 }
 
 export type CoachSample = { x: number; z: number; heading: number; walking: boolean; arrived: boolean; demoTime: number; progress: number };

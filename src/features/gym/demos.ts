@@ -2,7 +2,7 @@
 // (origin on the floor at the use point, +Z = the way the coach faces, Y up).
 // The 3D rig turns these into joint rotations with two-bone IK.
 export type V3 = [number, number, number];
-export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck" | "push-up" | "pull-up" | "plank";
+export type DemoName = "generic" | "dumbbell-curl" | "bench-press" | "barbell-squat" | "smith-squat" | "lat-pulldown" | "seated-row" | "cable-fly" | "treadmill-run" | "leg-press" | "pec-deck" | "push-up" | "pull-up" | "plank" | "crunch" | "neutral";
 export type BodyPose = {
   /** Ground height under the coach (e.g. treadmill deck). */
   floor?: number;
@@ -102,6 +102,19 @@ export const DEMOS: Record<DemoName, DemoSpec> = {
     return { floor: 0.02, hipY: 0.3 + breath * 0.004, pitch: 80, spine: 0, neck: -12,
       footL: [0.1, 0.07, -0.86], footR: [-0.1, 0.07, -0.86], kneeHint: [0, 0, 1],
       handL: [0.1, 0.07, 0.36], handR: [-0.1, 0.07, 0.36], elbowHint: [0, -1, 0.2] };
+  } },
+  // QA2 #3: crunch family (卷腹 / 俄罗斯转体 / 举腿) — lying face up on the mat, knees bent, shoulders curl up.
+  crunch: { label: "卷腹", specific: true, use: { x: -0.1, z: 0, yaw: -Math.PI / 2 }, cycle: 2.6, pose: w => ({
+    floor: 0.02, hipY: 0.13, pitch: -86, spine: lerp(0, 34, w), neck: lerp(4, 18, w),
+    footL: [0.13, 0.08, 0.5], footR: [-0.13, 0.08, 0.5], kneeHint: [0, 2, 0.4],
+    handSpace: "chest", handL: [0.13, 0.22, 0.16], handR: [-0.13, 0.22, 0.16], elbowHint: [0, -0.3, 0.8],
+  }) },
+  // QA2 #3: neutral stance for moves without their own animation (stretches, burpees, jumping jacks …).
+  // The coach stands beside the equipment and breathes — never a wrong exercise.
+  neutral: { label: "动作示意", specific: false, cycle: 4, pose: (_w, t) => {
+    const breath = Math.sin(t * Math.PI * 2 / 3.6);
+    return { hipY: 0.93, ...standFeet, spine: 1 + breath * 0.6, neck: 2,
+      handL: [0.2, 0.86 + breath * 0.004, 0.04], handR: [-0.2, 0.86 + breath * 0.004, 0.04], elbowHint: [0.4, 0, -0.3] };
   } },
   // Pull-up station: the coach steps under the bar, grips it slightly wider than shoulders and
   // pulls from a dead hang until the chin clears the bar; knees stay softly bent behind.

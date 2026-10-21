@@ -9,7 +9,8 @@ import { type DemoSet, type GymMachine } from "./demo";
 import { autoPlace, catalogMap, footprintCells, instanceNumber, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
 import { planWalk, sampleWalk, type CoachWalk } from "./nav";
 import { gymAsset, ZONE_LABELS } from "./assets";
-import { demoSpec } from "./demos";
+import { demoSpec, type DemoName } from "./demos";
+import { demoForAction } from "./actionDemo";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
 import { EquipmentArtwork } from "./EquipmentArtwork";
@@ -62,6 +63,12 @@ export function GymPrototype() {
   const activeId = selected?.id ?? null;
   const activeFocus = machines.some(m => m.id === focusId) ? focusId : null;
 
+  // QA2 #3: remember the action picked per machine so the coach demonstrates that exercise.
+  const [actionByMachine, setActionByMachine] = useState<Record<string, string>>({});
+  const selectedActionName = selected ? (selected.actions.find(a => a.id === actionByMachine[selected.id]) ?? selected.actions[0])?.name : undefined;
+  const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
+  const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
+
   // Coach walk: one timeline shared by the 2D map and the 3D scene.
   const [walk, setWalk] = useState<CoachWalk>(() => planWalk({ x: 0, z: 0 }, undefined, [], { width: 1, depth: 1, lengthCells: 2, depthCells: 2, aisle: { z0: 0, z1: 0 }, entrance: { x: 0, z: 0 } }, 0));
   const walkRef = useRef(walk); walkRef.current = walk;
@@ -69,14 +76,14 @@ export function GymPrototype() {
   useEffect(() => {
     if (library.loading || library.error) return;
     const target = machines.find(m => m.id === activeId);
-    const key = target ? `${target.id}:${target.col}:${target.row}:${target.rot}` : `none:${room.width}`;
+    const key = target ? `${target.id}:${target.col}:${target.row}:${target.rot}:${selectedDemo}` : `none:${room.width}`;
     if (plannedFor.current === key) return;
     const first = plannedFor.current === "";
     plannedFor.current = key;
     const now = performance.now();
     const from = first ? { x: room.entrance.x - 0.5, z: room.entrance.z } : sampleWalk(walkRef.current, now, animate);
-    setWalk(planWalk({ x: from.x, z: from.z }, target, machines, room, now));
-  }, [activeId, machines, room, animate, library.loading, library.error]);
+    setWalk(planWalk({ x: from.x, z: from.z }, target, machines, room, now, selectedDemo));
+  }, [activeId, machines, room, animate, library.loading, library.error, selectedDemo]);
 
   function commit(items: LayoutItem[], length = library.layout.length) { library.update({ length, items }); }
   function tryPlace(item: LayoutItem): string | null {
@@ -190,7 +197,7 @@ export function GymPrototype() {
           </div>
           <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用右侧按钮移动、旋转。" : "网格已显示。用右侧按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
         </section>
-        {selected ? <MachinePanel key={selected.id} onRemove={removeMachine} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
+        {selected ? <MachinePanel key={selected.id} actionId={actionByMachine[selected.id] ?? selected.actions[0]?.id} onPickAction={pickAction} demoName={selectedDemo ?? gymAsset(selected.kind).demo} onRemove={removeMachine} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
       </div> : null}
     </section>
     <section className="gym-session" aria-label="本页演示记录">
@@ -210,14 +217,14 @@ function formatDemoSet(record: DemoSet) {
   }
 }
 
-function MachinePanel({ machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate }: { editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
-  const [actionId, setActionId] = useState(machine.actions[0].id);
+function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate }: { actionId: string; onPickAction: (machineId: string, actionId: string) => void; demoName: DemoName; editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
+  const setActionId = (id: string) => onPickAction(machine.id, id);
   const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5"), [seconds, setSeconds] = useState("30");
   const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
-  const action = machine.actions.find(item => item.id === actionId)!;
+  const action = machine.actions.find(item => item.id === actionId) ?? machine.actions[0];
   const count = records.filter(record => record.machineId === machine.id && record.actionId === actionId).length;
   const mode = action.mode ?? (action.timed ? "timed" : "load");
-  const demo = demoSpec(gymAsset(machine.kind).demo);
+  const demo = demoSpec(demoName);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (records.length >= 200) { setMessage("本页演示已达 200 组，请清空后继续体验。"); return; }
@@ -237,12 +244,14 @@ function MachinePanel({ machine, showCoach, records, onAdd, onRemove, editing, o
     <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || undefined}>
       <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={30} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
-        <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : "通用讲解示范"}</p>
+        <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
         <small>{demo.specific
           ? `教练走到器械旁就位后循环演示。${demo.label === action.name ? "" : `「${action.name}」与它共用这套演示。`}`
-          : "该器械暂用通用示范，专属演示制作中。"}</small>
+          : demoName === "neutral"
+            ? `「${action.name}」暂无专属动画，教练在旁示意，动作要领请看「查看教学」。`
+            : "该器械暂用通用示范，专属演示制作中。"}</small>
       </div>
-      <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`}>{demo.specific ? "专属动作" : "通用姿势"}</span>
+      <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>
     </div>
     {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}

@@ -76,6 +76,8 @@ export const TRAIL_TARGETS: Record<DemoName, TrailTarget> = {
   "push-up": "back", "pull-up": "chest",
   // Static hold: hips (stays still → breathing pulse instead of a trail).
   plank: "hips",
+  // QA2 #3: crunch traces the chest curling up; the neutral stance is a still hold (breathing pulse).
+  crunch: "chest", neutral: "hips",
   // Gait cycle: a trail would just scribble; the treadmill belt already shows motion.
   "treadmill-run": "none",
 };
