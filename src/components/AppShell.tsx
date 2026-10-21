@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {confirmGuestLogout ? (
         <div className="guest-logout-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-logout-title">
-          <button className="guest-logout-backdrop" type="button" aria-label="取消" onClick={() => setConfirmGuestLogout(false)} />
+          <button className="guest-logout-backdrop" type="button" aria-label="关闭提示" tabIndex={-1} onClick={() => setConfirmGuestLogout(false)} />
           <div className="guest-logout-card">
             <h2 id="guest-logout-title">退出试用账号？</h2>
             <p>试用记录只保存在这台设备的浏览器里。退出后在本机点「先试用」还能找回；清除浏览器数据或换设备后就找不回了。</p>
