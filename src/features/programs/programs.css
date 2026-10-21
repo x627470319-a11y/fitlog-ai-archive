@@ -220,3 +220,4 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: 44px; }
 .pg-skel-card { min-height: 140px; }
 @keyframes pg-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .pg-skel { animation: none; } }
+@media (max-width: 1023px) { .pg-chip { min-height: 40px; } }
