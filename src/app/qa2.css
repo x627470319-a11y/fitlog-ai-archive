@@ -1,0 +1,9 @@
+/* QA2 fixes (2026-10-21). Kept in its own file so it merges cleanly with other branches. */
+
+/* #9 settings: range hint + invalid state */
+.field-hint { display: block; margin-top: 4px; font-size: 12px; color: var(--muted, #7a6a5d); }
+.field-invalid .field-hint { color: var(--danger, #c62828); font-weight: 600; }
+.field-invalid input { border-color: var(--danger, #c62828) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger, #c62828) 18%, transparent); }
+
+/* #2 diet: validation message inside the meal editor (the page-level one is hidden behind the overlay) */
+.meal-editor-error { padding: 0 16px; }

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
+import { SETTINGS_LIMITS, validateSettingsInput } from "@/lib/shared/limits";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 import type { ActivityLevel, GoalType, TrainingExperience, UserSettings, WeightLog } from "@/lib/shared/types";
 import { activityLevels, trainingExperiences } from "@/lib/shared/types";
@@ -54,6 +55,13 @@ export default function SettingsPage() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!settings) return;
+    const invalid = validateSettingsInput(settings as unknown as Record<string, unknown>);
+    if (invalid) {
+      // QA2 #9: tell the user instead of letting the server clamp e.g. height 0 → 120.
+      setMessage("");
+      setError(invalid);
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -183,9 +191,9 @@ export default function SettingsPage() {
           ) : null}
 
           <div className="form-grid two">
-            <NumberField label="身高 cm" value={settings.height_cm} onChange={(value) => update("height_cm", value)} />
-            <NumberField label="当前体重 kg" value={settings.weight_kg} onChange={(value) => update("weight_kg", value)} />
-            <NumberField label="年龄" value={settings.age} onChange={(value) => update("age", Math.round(value))} />
+            <NumberField label="身高 cm" limit={SETTINGS_LIMITS.height_cm} value={settings.height_cm} onChange={(value) => update("height_cm", value)} />
+            <NumberField label="当前体重 kg" limit={SETTINGS_LIMITS.weight_kg} value={settings.weight_kg} onChange={(value) => update("weight_kg", value)} />
+            <NumberField label="年龄" limit={SETTINGS_LIMITS.age} value={settings.age} onChange={(value) => update("age", Math.round(value))} />
             <label>
               <span>性别</span>
               <select value={settings.gender} onChange={(event) => update("gender", event.target.value)}>
@@ -204,7 +212,7 @@ export default function SettingsPage() {
                 ))}
               </select>
             </label>
-            <NumberField label="目标体重 kg" value={settings.target_weight_kg} onChange={(value) => update("target_weight_kg", value)} />
+            <NumberField label="目标体重 kg" limit={SETTINGS_LIMITS.target_weight_kg} allowZero value={settings.target_weight_kg} onChange={(value) => update("target_weight_kg", value)} />
             <label>
               <span>日常活动量（不含训练）</span>
               <select value={settings.activity_level} onChange={(event) => update("activity_level", event.target.value as ActivityLevel)}>
@@ -227,11 +235,12 @@ export default function SettingsPage() {
             </label>
             <NumberField
               label="每周计划训练天数"
+              limit={SETTINGS_LIMITS.training_days_per_week}
               value={settings.training_days_per_week}
               onChange={(value) => update("training_days_per_week", Math.round(value))}
             />
-            <NumberField label="每日目标 kcal" value={settings.target_calories} onChange={(value) => update("target_calories", Math.round(value))} />
-            <NumberField label="每日蛋白 g" value={settings.target_protein} onChange={(value) => update("target_protein", Math.round(value))} />
+            <NumberField label="每日目标 kcal" limit={SETTINGS_LIMITS.target_calories} value={settings.target_calories} onChange={(value) => update("target_calories", Math.round(value))} />
+            <NumberField label="每日蛋白 g" limit={SETTINGS_LIMITS.target_protein} value={settings.target_protein} onChange={(value) => update("target_protein", Math.round(value))} />
           </div>
 
           <div className="form-grid">
@@ -260,6 +269,7 @@ export default function SettingsPage() {
           </div>
 
           {message ? <div className="inline-message">{message}</div> : null}
+          {error ? <ErrorBlock message={error} /> : null}
           <button className="button primary full" type="submit" disabled={busy}>
             <Save size={18} />
             {busy ? "保存中..." : "保存设置"}
@@ -320,23 +330,31 @@ export default function SettingsPage() {
 function NumberField({
   label,
   value,
-  onChange
+  onChange,
+  limit,
+  allowZero
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
+  limit?: { min: number; max: number; unit: string };
+  allowZero?: boolean;
 }) {
+  const out = Boolean(limit && !(allowZero && value === 0) && (value < limit.min || value > limit.max));
   return (
-    <label>
+    <label className={out ? "field-invalid" : undefined}>
       <span>{label}</span>
       <input
         type="number"
         inputMode="decimal"
-        min="0"
+        min={limit?.min ?? 0}
+        max={limit?.max}
         step="0.1"
         value={value}
+        aria-invalid={out || undefined}
         onChange={(event) => onChange(cleanNumber(event.target.value))}
       />
+      {limit ? <small className="field-hint">{out ? `请填写 ${limit.min}–${limit.max} ${limit.unit}` : `${limit.min}–${limit.max} ${limit.unit}`}</small> : null}
     </label>
   );
 }

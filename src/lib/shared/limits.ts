@@ -68,3 +68,25 @@ export function validateFoodItems(items: Array<Record<string, unknown>>): string
   }
   return null;
 }
+
+/** QA2 #9: body-settings ranges (match the server clamps in repository.normalizeUserSettingsInput). */
+export const SETTINGS_LIMITS = {
+  height_cm: { min: 120, max: 230, label: "身高", unit: "cm" },
+  weight_kg: { min: 30, max: 250, label: "当前体重", unit: "kg" },
+  age: { min: 12, max: 100, label: "年龄", unit: "岁" },
+  target_weight_kg: { min: 30, max: 250, label: "目标体重", unit: "kg" },
+  training_days_per_week: { min: 0, max: 7, label: "每周训练天数", unit: "天" },
+  target_calories: { min: 800, max: 6000, label: "每日目标热量", unit: "kcal" },
+  target_protein: { min: 20, max: 400, label: "每日蛋白", unit: "g" }
+} as const;
+
+export function validateSettingsInput(input: Record<string, unknown>): string | null {
+  for (const key of Object.keys(SETTINGS_LIMITS) as Array<keyof typeof SETTINGS_LIMITS>) {
+    if (input[key] === undefined || input[key] === null || input[key] === "") continue;
+    // target_weight_kg 0 means "not set / auto".
+    if (key === "target_weight_kg" && Number(input[key]) === 0) continue;
+    const e = rangeError(input[key], SETTINGS_LIMITS[key]);
+    if (e) return e;
+  }
+  return null;
+}
