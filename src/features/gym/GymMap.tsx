@@ -45,9 +45,15 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
       const el = coachRef.current;
       if (el) {
         // Mobile #15: once arrived, stand on the aisle side of the machine instead of on top of its tile.
-        const aisleMid = (room.aisle.z0 + room.aisle.z1) / 2;
-        const dz = s.arrived && !s.walking ? Math.sign(aisleMid - s.z) * Math.min(0.85, Math.abs(aisleMid - s.z)) : 0;
-        el.style.left = `${px(s.x)}px`; el.style.top = `${pz(s.z + dz)}px`;
+        let x = s.x, z = s.z;
+        const at = s.arrived && !s.walking ? machines.find(m => m.id === selectedId) : undefined;
+        if (at) {
+          const aisleMid = (room.aisle.z0 + room.aisle.z1) / 2, side = aisleMid >= at.z ? 1 : -1;
+          const radius = (el.offsetHeight || 44) / 2 / scale + 0.08;
+          z = at.z + side * (at.footprint.d / 2 + radius);
+          x = Math.max(at.x - at.footprint.w / 2, Math.min(at.x + at.footprint.w / 2, s.x));
+        }
+        el.style.left = `${px(x)}px`; el.style.top = `${pz(z)}px`;
         el.dataset.state = s.walking ? "walking" : s.arrived ? "arrived" : "idle";
         el.style.setProperty("--heading", `${-s.heading}rad`);
       }
@@ -63,7 +69,7 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
     if (motion) frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walk, motion, scale, W, D, showCoach]);
+  }, [walk, motion, scale, W, D, showCoach, selectedId, machines]);
 
   useEffect(() => {
     const map = viewport.current, m = machines.find(x => x.id === selectedId);
