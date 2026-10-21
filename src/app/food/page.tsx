@@ -2,7 +2,9 @@
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
-import { BookOpen, Camera, Copy, FileText, Plus, Save, Search, Sparkles, Star, Trash2, UploadCloud, X } from "lucide-react";
+import { BookOpen, Camera, Copy, FileText, PenLine, Plus, Save, Search, Sparkles, Star, Trash2, UploadCloud, X } from "lucide-react";
+import { FoodRow } from "@/components/FoodRow";
+import { useBackToClose } from "@/lib/client/sheetHistory";
 import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -94,7 +96,8 @@ type SaveFeedback = {
   message: string;
 };
 
-const QUICK_FOOD_PAGE = 24;
+// Mobile #26: compact rows, no inner scroll box; 12 first, more on demand.
+const QUICK_FOOD_PAGE = 12;
 
 export default function FoodPage() {
   const draftHydratedRef = useRef(false);
@@ -102,6 +105,8 @@ export default function FoodPage() {
   const [mealType, setMealType] = useState<MealType>("午餐");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [mealText, setMealText] = useState("");
+  // Mobile #3: text entry is folded behind a button so the search is on the first screen.
+  const [textOpen, setTextOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("");
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [items, setItems] = useState<MealAnalysisItem[]>([]);
@@ -230,6 +235,8 @@ export default function FoodPage() {
   useEffect(() => {
     if (!items.length) setEditorOpen(false);
   }, [items.length]);
+
+  useBackToClose(editorOpen && items.length > 0, () => setEditorOpen(false));
 
   async function loadLogs() {
     const response = await fetch(apiPath("/food/logs"));
@@ -639,12 +646,14 @@ export default function FoodPage() {
     title = "基础食物库快捷添加",
     description = "拍照不完整时，可直接补充食物；加入后会打开本餐编辑。",
     limit,
-    compact = false
+    compact = false,
+    withSearch = true
   }: {
     title?: string;
     description?: string;
     limit?: number;
     compact?: boolean;
+    withSearch?: boolean;
   } = {}) {
     const visibleFoods = libraryFoods.slice(0, typeof limit === "number" ? limit : quickVisible);
     const moreLoaded = typeof limit === "number" ? 0 : libraryFoods.length - visibleFoods.length;
@@ -654,44 +663,17 @@ export default function FoodPage() {
       <div className="section-head compact">
         <div>
           <h3>{title}</h3>
-          <p>{description}</p>
+          {description ? <p>{description}</p> : null}
         </div>
         <Link className="icon-button ghost" href="/foods" aria-label="查看完整食物库">
           <BookOpen size={18} />
         </Link>
       </div>
-      <div className="library-search">
-        <div className="search-box compact">
-          <Search size={17} />
-          <input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." />
-        </div>
-        <select value={libraryCategory} onChange={(event) => setLibraryCategory(event.target.value)}>
-          {foodLibraryCategories.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
-        <select value={libraryQuality} onChange={(event) => setLibraryQuality(event.target.value as FoodDataQualityLevel | "全部")}>
-          {foodQualityFilters.map((quality) => (
-            <option key={quality.value} value={quality.value}>
-              {quality.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <p className="library-result-note">
-        快捷区已加载 {visibleFoods.length} / {libraryTotal || visibleFoods.length} 项；搜索会在完整食物库中查找，更多条目可点右上角进入食物库。
-      </p>
-      <div className="quick-grid library-grid">
+      {withSearch ? renderLibrarySearch() : null}
+      <div className="food-row-list">
         {visibleFoods.length ? (
           visibleFoods.map((food) => (
-            <LibraryQuickFoodCard
-              food={food}
-              key={food.id}
-              onAdd={addLibraryFood}
-              onOpen={setSelectedLibraryFood}
-            />
+            <FoodRow food={food} key={food.id} onAdd={addLibraryFood} onOpen={setSelectedLibraryFood} />
           ))
         ) : (
           <p className="empty-text">{libraryLoading ? "正在搜索食物库..." : "没有匹配的食物"}</p>
@@ -700,7 +682,7 @@ export default function FoodPage() {
       {moreLoaded > 0 ? (
         <div className="food-library-more">
           <button className="button secondary" type="button" onClick={() => setQuickVisible((value) => value + QUICK_FOOD_PAGE)}>
-            显示更多（还有 {moreLoaded} 项）
+            显示更多（已加载 {visibleFoods.length} / {libraryTotal || libraryFoods.length} 项）
           </button>
         </div>
       ) : null}
@@ -708,29 +690,64 @@ export default function FoodPage() {
     );
   }
 
-  const foodLibraryQuickAdd = renderFoodLibraryQuickAdd();
+  function renderLibrarySearch(sticky = false) {
+    const searchBox = (
+      <div className="search-box compact">
+        <Search size={17} />
+        <input
+          type="search"
+          enterKeyHint="search"
+          value={libraryQuery}
+          onChange={(event) => setLibraryQuery(event.target.value)}
+          placeholder="搜索米饭、鸡胸、奶茶..."
+          aria-label="搜索食物"
+        />
+      </div>
+    );
+    const filters = (
+      <>
+        <select value={libraryCategory} onChange={(event) => setLibraryCategory(event.target.value)} aria-label="食物分类">
+          {foodLibraryCategories.map((category) => (
+            <option key={category} value={category}>
+              {category === "全部" ? "全部分类" : category}
+            </option>
+          ))}
+        </select>
+        <select value={libraryQuality} onChange={(event) => setLibraryQuality(event.target.value as FoodDataQualityLevel | "全部")} aria-label="数据可靠性">
+          {foodQualityFilters.map((quality) => (
+            <option key={quality.value} value={quality.value}>
+              {quality.label}
+            </option>
+          ))}
+        </select>
+      </>
+    );
+    // Mobile #3: on the page only the search box sticks under the top bar; filters scroll away.
+    if (sticky) {
+      return (
+        <>
+          <div className="food-search-sticky">{searchBox}</div>
+          <div className="filter-select-row">{filters}</div>
+        </>
+      );
+    }
+    return (
+      <div className="library-search">
+        {searchBox}
+        {filters}
+      </div>
+    );
+  }
+
+  const foodLibraryQuickAdd = renderFoodLibraryQuickAdd({ title: "食物库快捷添加", description: "", withSearch: false });
 
   return (
     <div className="page-stack">
-      <PageHeader title="饮食记录" description="上传照片后得到估算值，再手动修正保存" />
+      <PageHeader title="饮食记录" description="搜索或拍照记一餐，保存前按实际重量修正" />
 
       <section className="panel meal-entry-panel">
-        <div className="section-head">
-          <div>
-            <h2>快速记录本餐</h2>
-            <p>拍照、文字和食物库在这里合并处理，最后统一进入本餐编辑。</p>
-          </div>
-          <Camera size={22} />
-        </div>
-
-        {quota ? (
-          <div className="quota-strip">
-            <strong>{quota.plan === "guest" ? "游客试用" : quota.plan === "pro" ? "Pro" : "免费"} 识别额度</strong>
-            <span>今日剩余 {quota.remaining_today}/{quota.daily_quota} 次</span>
-          </div>
-        ) : null}
-
-        <div className="form-grid two">
+        {/* Mobile #3: date + meal on one row, search first (sticky), photo/text as two compact buttons. */}
+        <div className="meal-meta-row">
           <label>
             <span>日期</span>
             <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
@@ -747,26 +764,38 @@ export default function FoodPage() {
           </label>
         </div>
 
-        <div className="upload-box">
-          <input id="meal-image" type="file" accept="image/*" onChange={handleFileChange} />
-          <label htmlFor="meal-image">
-            {previewUrl ? (
-              <img src={previewUrl} alt="饮食照片预览" />
-            ) : (
-              <span>
-                <Camera size={28} />
-                选择饮食照片
-              </span>
-            )}
+        {renderLibrarySearch(true)}
+
+        <div className="meal-capture-row">
+          <input id="meal-image" className="sr-only" type="file" accept="image/*" onChange={handleFileChange} />
+          <label className="button secondary" htmlFor="meal-image">
+            <Camera size={18} />
+            拍照识别
           </label>
+          <button className={`button secondary${textOpen ? " is-active" : ""}`} type="button" aria-expanded={textOpen} onClick={() => setTextOpen((value) => !value)}>
+            <PenLine size={18} />
+            文字录入
+          </button>
         </div>
+        {quota ? (
+          <p className="quota-line">
+            {quota.plan === "guest" ? "游客试用" : quota.plan === "pro" ? "Pro" : "免费"} AI 识别 · 今日剩余 {quota.remaining_today}/{quota.daily_quota} 次
+          </p>
+        ) : null}
 
-        <button className="button primary full" type="button" onClick={analyzeImage} disabled={busy}>
-          <UploadCloud size={18} />
-          {busyAction === "image" ? "分析中..." : "分析照片"}
-        </button>
+        {previewUrl ? (
+          <div className="meal-photo-preview">
+            <label htmlFor="meal-image" className="upload-box">
+              <img src={previewUrl} alt="饮食照片预览" />
+            </label>
+            <button className="button primary full" type="button" onClick={analyzeImage} disabled={busy}>
+              <UploadCloud size={18} />
+              {busyAction === "image" ? "分析中..." : "分析照片"}
+            </button>
+            <p className="estimate-warning">AI 识别仅为估算值，热量和营养素请根据实际重量手动修正。</p>
+          </div>
+        ) : null}
 
-        <p className="estimate-warning">AI 识别仅为估算值，热量和营养素请根据实际重量手动修正。</p>
         {lastAiRun ? (
           <div className={lastAiRun.used_fallback ? "status-block error" : "status-block"}>
             {lastAiRun.used_fallback ? "已降级为本地 Mock，本次不扣额度" : "真实 AI 识别成功"}
@@ -806,26 +835,28 @@ export default function FoodPage() {
           </section>
         ) : null}
 
-        <div className="quick-section text-estimate-section">
-          <div className="section-head compact">
-            <div>
-              <h3>文字快速录入</h3>
-              <p>适合没有照片时输入“米饭150g、鸡胸肉200g、无糖豆浆一杯”。</p>
+        {textOpen ? (
+          <div className="quick-section text-estimate-section">
+            <div className="section-head compact">
+              <div>
+                <h3>文字快速录入</h3>
+                <p>例如“米饭150g、鸡胸肉200g、无糖豆浆一杯”。</p>
+              </div>
+              <FileText size={18} />
             </div>
-            <FileText size={18} />
+            <textarea
+              value={mealText}
+              onChange={(event) => setMealText(event.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="例如：米饭150g、鸡胸肉200g、无糖豆浆一杯"
+            />
+            <button className="button secondary full" type="button" onClick={analyzeTextMeal} disabled={busy || mealText.trim().length < 2}>
+              <Sparkles size={18} />
+              {busyAction === "text" ? "估算中..." : "解析文字并加入本餐"}
+            </button>
           </div>
-          <textarea
-            value={mealText}
-            onChange={(event) => setMealText(event.target.value)}
-            rows={3}
-            maxLength={1000}
-            placeholder="例如：米饭150g、鸡胸肉200g、无糖豆浆一杯"
-          />
-          <button className="button secondary full" type="button" onClick={analyzeTextMeal} disabled={busy || mealText.trim().length < 2}>
-            <Sparkles size={18} />
-            {busyAction === "text" ? "估算中..." : "解析文字并加入本餐"}
-          </button>
-        </div>
+        ) : null}
 
         {foodLibraryQuickAdd}
       </section>
@@ -1020,13 +1051,13 @@ export default function FoodPage() {
 
             {error ? <div className="meal-editor-error"><ErrorBlock message={error} /></div> : null}
             <div className="meal-editor-actions">
-              <button className="button secondary" type="button" onClick={addItem}>
+              <button className="button secondary" type="button" onClick={addItem} aria-label="添加食物">
                 <Plus size={18} />
-                添加食物
+                <span className="label-long">添加食物</span>
               </button>
-              <Link className="button secondary" href="/foods">
+              <Link className="button secondary" href="/foods" aria-label="完整食物库">
                 <BookOpen size={18} />
-                完整食物库
+                <span className="label-long">完整食物库</span>
               </Link>
               <button className="button primary" type="submit" disabled={busy || !items.length}>
                 <Save size={18} />
@@ -1085,54 +1116,6 @@ function HealthBadge({ info }: { info: FoodHealthInfo }) {
 
 function HealthDot({ info }: { info: FoodHealthInfo }) {
   return <i className={`health-dot ${info.health_level}`} aria-label={info.health_label} />;
-}
-
-function LibraryQuickFoodCard({
-  food,
-  onAdd,
-  onOpen
-}: {
-  food: FoodLibraryItem;
-  onAdd: (food: FoodLibraryItem) => void;
-  onOpen: (food: FoodLibraryItem) => void;
-}) {
-  const sourceInfo = getFoodSourceInfo(food.source, food.category);
-
-  return (
-    <article className="quick-food-card with-thumb">
-      <img
-        className="quick-food-thumb"
-        src={assetPath(food.image_url)}
-        alt=""
-        loading="lazy"
-        onError={(event) => useFallbackFoodImage(event, food)}
-      />
-      <button className="quick-food-main" type="button" onClick={() => onAdd(food)}>
-        <div className="quick-food-top">
-          <strong>{food.name}</strong>
-          <HealthBadge info={food} />
-        </div>
-        <span>{food.category} · 默认 {Math.round(food.estimated_weight_g)}g · {Math.round(food.calories)} kcal/份</span>
-        <div className="quick-food-macro-row" aria-label={`${food.name} 每 100 克营养参考`}>
-          <small>{Math.round(food.calories_per_100g)} kcal/100g</small>
-          <small>P {round(food.protein_per_100g)}g</small>
-          <small>C {round(food.carbs_per_100g)}g</small>
-          <small>F {round(food.fat_per_100g)}g</small>
-        </div>
-        <small className="food-health-reason">{food.health_reason}</small>
-        <small className={`food-confidence-pill ${sourceInfo.confidenceTone}`}>{sourceInfo.confidenceLabel}</small>
-        <small className={`food-quality-pill ${food.data_quality_level}`}>{food.data_quality_label}</small>
-      </button>
-      <div className="quick-food-actions">
-        <button className="mini-action" type="button" onClick={() => onOpen(food)}>
-          详情
-        </button>
-        <button className="mini-action primary" type="button" onClick={() => onAdd(food)}>
-          加入
-        </button>
-      </div>
-    </article>
-  );
 }
 
 function NumberField({
@@ -1304,6 +1287,7 @@ function FoodDetailModal({
   const [portionG, setPortionG] = useState(food.estimated_weight_g || food.default_weight_g || 100);
   const portionItem = buildMealItemFromFood(food, portionG);
   const sourceInfo = getFoodSourceInfo(food.source, food.category);
+  useBackToClose(true, onClose);
 
   return (
     <div className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>

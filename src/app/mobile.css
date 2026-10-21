@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Mobile interaction pass (2026-10-21 audit, 26 items). Candybar phones, one thumb,
+   WeChat webview heights (~560–620px). Loaded last so it can override earlier layers.
+   Only theme tokens; desktop (≥1024) layouts are left as they were unless noted.
+   ========================================================================== */
+
+:root {
+  --tap: 44px;
+  /* top offset for sticky bars: real top-bar height (set by AppShell), or the notch when it is hidden */
+  --sticky-top: var(--topbar-h, 60px);
+}
+html[data-topbar="hidden"] {
+  --sticky-top: var(--sa-top, 0px);
+}
+
+/* ---------- #1 #2 sheets follow the visual viewport (keyboard) ---------- */
+@media (max-width: 1023px) {
+  .meal-editor-overlay,
+  .detail-modal-overlay {
+    top: var(--vvt, 0px);
+    bottom: auto;
+    height: var(--vvh, 100dvh);
+    padding: 8px 0 0;
+  }
+  .meal-editor-sheet,
+  .food-detail-modal {
+    width: 100%;
+    max-height: calc(var(--vvh, 100dvh) - 8px);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .meal-editor-actions,
+  .food-card-actions.sticky {
+    padding-bottom: max(12px, var(--safe-bottom));
+  }
+  .food-detail-modal {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .food-detail-image {
+    aspect-ratio: auto;
+    height: 120px;
+  }
+}
+@media (max-width: 520px) {
+  /* one row: two icon buttons + wide save */
+  .meal-editor-actions {
+    grid-template-columns: var(--tap) var(--tap) minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .meal-editor-actions .button {
+    min-height: 48px;
+    padding: 0;
+  }
+  .meal-editor-actions .label-long {
+    display: none;
+  }
+  .meal-editor-header {
+    padding: 12px 14px 10px;
+  }
+  .meal-editor-content {
+    padding: 12px 14px 14px;
+  }
+}
+/* keyboard open: free the space for the field being edited */
+html[data-kb="open"] .meal-editor-actions,
+html[data-kb="open"] .meal-editor-header p {
+  display: none;
+}
+html[data-kb="open"] .food-detail-image {
+  height: 52px;
+}
+html[data-kb="open"] .food-detail-image img {
+  visibility: hidden;
+}
+html[data-kb="open"] .food-card-actions.sticky {
+  position: static;
+}
+
+/* ---------- #3 /food: search first and sticky, compact capture buttons ---------- */
+.meal-meta-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.meal-meta-row label {
+  margin: 0;
+}
+.meal-capture-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.meal-capture-row .button {
+  min-height: 46px;
+  cursor: pointer;
+}
+.meal-capture-row .button.is-active {
+  border-color: var(--accent);
+  color: var(--accent-ink, var(--accent));
+}
+.quota-line {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meal-photo-preview {
+  display: grid;
+  gap: 8px;
+}
+.meal-photo-preview .upload-box img {
+  max-height: 220px;
+  object-fit: contain;
+}
+.food-search-sticky {
+  position: sticky;
+  top: var(--sticky-top);
+  z-index: 6;
+  margin-inline: -6px;
+  padding: 8px 6px;
+  background: var(--card);
+  transition: top 200ms ease;
+}
+@media (max-width: 760px) {
+  .library-search {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .library-search .search-box {
+    grid-column: 1 / -1;
+  }
+}
+.library-search .search-box {
+  margin-bottom: 0;
+}
+
+/* ---------- #3 #6 #26 compact food rows (no nested scroll box) ---------- */
+.library-grid,
+.editor-library-section .library-grid {
+  max-height: none;
+  overflow: visible;
+}
+.food-row-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+@media (min-width: 760px) {
+  .food-row-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .food-library-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.food-row-list .empty-text {
+  grid-column: 1 / -1;
+}
+.food-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tap);
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 6px 8px 6px 6px;
+  border: var(--bw, 1px) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.food-row-main {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.food-row-main img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm, 8px);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+.food-row-main img[src*="/food-media/icons/"] {
+  object-fit: contain;
+  padding: 4px;
+  background: color-mix(in srgb, var(--accent, #ff5414) 6%, var(--surface-2));
+}
+.food-row-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.food-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.food-row-title strong {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food-row-title .health-badge {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.food-row-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food-row-text small b {
+  color: var(--text);
+}
+.food-row-chevron {
+  color: var(--muted);
+}
+.food-row-add {
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.food-row-add:active,
+.food-row-main:active {
+  transform: scale(0.97);
+}
+
+/* ---------- #6 /foods: sticky search + chip row, folded data note, back to top ---------- */
+.page-back-link {
+  margin-bottom: -8px;
+}
+.food-library-tools.food-search-sticky {
+  display: grid;
+  gap: 8px;
+  margin-inline: -14px;
+  padding: 8px 14px;
+  border-bottom: var(--bw, 1px) solid var(--line);
+  background: var(--surface);
+}
+.chip-scroller {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-inline: -14px;
+  padding: 0 14px 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chip-scroller::-webkit-scrollbar {
+  display: none;
+}
+.chip-scroller .filter-chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: var(--bw, 1px) solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip-scroller .filter-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.filter-select-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.filter-select-row select {
+  min-height: 40px;
+}
+.food-count-line {
+  margin: -4px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.food-data-note-fold summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+.food-data-note-fold p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.back-to-top {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+  z-index: 15;
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--block);
+  color: var(--on-block);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+@media (min-width: 1024px) {
+  .back-to-top {
+    bottom: 24px;
+  }
+  .food-library-tools.food-search-sticky {
+    margin-inline: 0;
+    border: 0;
+    border-radius: var(--r-lg);
+  }
+  .chip-scroller {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* /food: the quick-add list is part of the entry panel on phones (no box-in-a-box) */
+@media (max-width: 520px) {
+  .meal-entry-panel .inline-library-section:not(.editor-library-section) {
+    margin-inline: -4px;
+    padding: 4px 0 0;
+    border: 0;
+    background: none;
+  }
+  .meal-entry-panel .inline-library-section .section-head {
+    margin-bottom: 0;
+  }
+  .meal-entry-panel .inline-library-section .section-head h3 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 1023px) {
+  .food-detail-image img[src*="/food-media/icons/"] {
+    padding: 14px 0;
+  }
+}

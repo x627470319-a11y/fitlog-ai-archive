@@ -8,6 +8,7 @@ import type { PublicUser } from "@/lib/shared/types";
 import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
 import { syncThemeWithServer } from "@/lib/client/themeClient";
 import { BrandWordmark } from "@/components/BrandWordmark";
+import { ViewportWatcher } from "@/components/ViewportWatcher";
 
 const navItems: Array<{ href: string; label: string; icon: typeof Activity; also?: string[] }> = [
   { href: "/", label: "首页", icon: Activity },
@@ -85,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="app-main">{children}</main>
+      <ViewportWatcher />
 
       {confirmGuestLogout ? (
         <div className="guest-logout-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-logout-title">

@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Apple, Info, Plus, Search, X } from "lucide-react";
+import { ArrowUp, ChevronLeft, Plus, Search, X } from "lucide-react";
+import { FoodRow } from "@/components/FoodRow";
+import { useBackToClose } from "@/lib/client/sheetHistory";
 import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -48,6 +51,13 @@ export default function FoodsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const requestRef = useRef(0);
+  // Mobile #6: floating "back to top" once the list is two screens down.
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 2);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
@@ -131,78 +141,50 @@ export default function FoodsPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader
-        title="食物库"
-        description="查看常见食物热量、营养和减脂期建议"
-        action={
-          <div className="icon-button primary" aria-hidden="true">
-            <Apple size={18} />
-          </div>
-        }
-      />
+      {/* Mobile #6: in-app back (WeChat has no browser back button), compact header. */}
+      <Link className="theme-back page-back-link" href="/food">
+        <ChevronLeft size={18} />
+        饮食记录
+      </Link>
+      <PageHeader title="食物库" description="查看常见食物热量、营养和减脂期建议" />
 
-      <section className="panel food-library-tools">
+      <section className="food-library-tools food-search-sticky">
         <div className="search-box">
           <Search size={18} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." />
+          <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." aria-label="搜索食物" />
         </div>
-
-        <div className="form-grid three">
-          <label>
-            <span>分类</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value)}>
-              {foodLibraryCategories.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>健康标识</span>
-            <select value={health} onChange={(event) => setHealth(event.target.value as FoodHealthLevel | "全部")}>
-              {healthFilters.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>数据可靠性</span>
-            <select value={quality} onChange={(event) => setQuality(event.target.value as FoodDataQualityLevel | "全部")}>
-              {qualityFilters.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="health-legend">
-          <span><i className="health-dot green" />减脂友好</span>
-          <span><i className="health-dot yellow" />适量吃</span>
-          <span><i className="health-dot red" />减脂期少吃</span>
-          <span><i className="quality-dot high" />数据较稳</span>
-          <span><i className="quality-dot medium" />需称重/看包装</span>
-          <span><i className="quality-dot low" />优先校准</span>
-        </div>
-
-        <div className="food-data-note">
-          <strong>共 {totalFoods} 项，已显示 {foods.length} 项{hasMore ? "，下滑加载更多" : ""}</strong>
-          <p>基础食材按公开营养数据库和常见食物成分表整理，标注「USDA 数据库」的条目数据来源：USDA FoodData Central；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
+        <div className="chip-scroller" role="group" aria-label="分类">
+          {foodLibraryCategories.map((item) => (
+            <button key={item} type="button" className="filter-chip" aria-pressed={category === item} onClick={() => setCategory(item)}>
+              {item}
+            </button>
+          ))}
         </div>
       </section>
+      <div className="filter-select-row">
+        <select value={health} onChange={(event) => setHealth(event.target.value as FoodHealthLevel | "全部")} aria-label="健康标识">
+          {healthFilters.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.value === "全部" ? "全部健康标识" : item.label}
+            </option>
+          ))}
+        </select>
+        <select value={quality} onChange={(event) => setQuality(event.target.value as FoodDataQualityLevel | "全部")} aria-label="数据可靠性">
+          {qualityFilters.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.value === "全部" ? "全部可靠性" : item.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="food-count-line">共 {totalFoods} 项 · 已显示 {foods.length} 项{hasMore ? " · 下滑加载更多" : ""}</p>
 
       {error ? <ErrorBlock message={error} /> : null}
       {loading ? <LoadingBlock label="正在读取食物库..." /> : null}
 
-      <section className="food-library-grid">
+      <section className="food-row-list food-library-rows">
         {!loading && visibleFoods.length ? (
-          visibleFoods.map((food) => (
-            <FoodLibraryCard food={food} key={food.id} onAdd={addFoodToMeal} onOpen={setSelectedFood} />
-          ))
+          visibleFoods.map((food) => <FoodRow food={food} key={food.id} onAdd={addFoodToMeal} onOpen={setSelectedFood} />)
         ) : !loading ? (
           <p className="empty-text panel">没有匹配的食物</p>
         ) : null}
@@ -215,88 +197,30 @@ export default function FoodsPage() {
         </div>
       ) : null}
 
+      <details className="panel food-data-note-fold">
+        <summary>数据来源与颜色说明</summary>
+        <div className="health-legend">
+          <span><i className="health-dot green" />减脂友好</span>
+          <span><i className="health-dot yellow" />适量吃</span>
+          <span><i className="health-dot red" />减脂期少吃</span>
+          <span><i className="quality-dot high" />数据较稳</span>
+          <span><i className="quality-dot medium" />需称重/看包装</span>
+          <span><i className="quality-dot low" />优先校准</span>
+        </div>
+        <p>基础食材按公开营养数据库和常见食物成分表整理，标注「USDA 数据库」的条目数据来源：USDA FoodData Central；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
+      </details>
+
+      {showTop ? (
+        <button className="back-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <ArrowUp size={18} />
+          回到顶部
+        </button>
+      ) : null}
+
       {selectedFood ? (
         <FoodDetailModal food={selectedFood} onAdd={addFoodItemToMeal} onClose={() => setSelectedFood(null)} />
       ) : null}
     </div>
-  );
-}
-
-function FoodLibraryCard({
-  food,
-  onAdd,
-  onOpen
-}: {
-  food: FoodLibraryItem;
-  onAdd: (food: FoodLibraryItem) => void;
-  onOpen: (food: FoodLibraryItem) => void;
-}) {
-  const sourceInfo = getFoodSourceInfo(food.source, food.category);
-
-  return (
-    <article className="food-library-card">
-      <div className="food-library-image">
-        <img src={assetPath(food.image_url)} alt={`${food.name} 图示`} loading="lazy" onError={(event) => useFallbackFoodImage(event, food)} />
-      </div>
-
-      <div className="food-library-body">
-        <div className="food-library-head">
-          <div>
-            <h2>{food.name}</h2>
-            <p>{food.category} · 默认 {Math.round(food.default_weight_g)}g</p>
-          </div>
-          <HealthBadge level={food.health_level} label={food.health_label} />
-        </div>
-
-        <span className={`food-confidence-pill ${sourceInfo.confidenceTone}`}>{sourceInfo.confidenceLabel}</span>
-        <span className={`food-quality-pill ${food.data_quality_level}`}>{food.data_quality_label}</span>
-
-        <div className="food-nutrition-row">
-          <span><b>{Math.round(food.calories)}</b>kcal/份</span>
-          <span>P {round(food.protein)}g</span>
-          <span>C {round(food.carbs)}g</span>
-          <span>F {round(food.fat)}g</span>
-        </div>
-
-        <div className="food-per100-grid">
-          <div>
-            <span>每 100g</span>
-            <strong>{Math.round(food.calories_per_100g)} kcal</strong>
-          </div>
-          <div>
-            <span>蛋白</span>
-            <strong>{round(food.protein_per_100g)}g</strong>
-          </div>
-          <div>
-            <span>碳水</span>
-            <strong>{round(food.carbs_per_100g)}g</strong>
-          </div>
-          <div>
-            <span>脂肪</span>
-            <strong>{round(food.fat_per_100g)}g</strong>
-          </div>
-        </div>
-        <FoodExtraNutrients food={food} compact />
-
-        <p className="food-health-copy">{food.health_reason}</p>
-        <p className="food-source-note">
-          <strong>{sourceInfo.label}</strong>
-          {sourceInfo.note}
-        </p>
-        <p className={`food-quality-note ${food.data_quality_level}`}>{food.calibration_hint}</p>
-        {food.aliases ? <p className="food-aliases">别名：{food.aliases}</p> : null}
-        <div className="food-card-actions">
-          <button className="button secondary" type="button" onClick={() => onOpen(food)}>
-            <Info size={17} />
-            详情
-          </button>
-          <button className="button primary" type="button" onClick={() => onAdd(food)}>
-            <Plus size={17} />
-            加入本餐
-          </button>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -312,6 +236,7 @@ function FoodDetailModal({
   const [portionG, setPortionG] = useState(food.estimated_weight_g || food.default_weight_g || 100);
   const portionItem = buildMealItemFromFood(food, portionG);
   const sourceInfo = getFoodSourceInfo(food.source, food.category);
+  useBackToClose(true, onClose);
 
   return (
     <div className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
