@@ -7,3 +7,6 @@
 
 /* #2 diet: validation message inside the meal editor (the page-level one is hidden behind the overlay) */
 .meal-editor-error { padding: 0 16px; }
+
+/* QA2 #14 */
+.exercise-result-count { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }

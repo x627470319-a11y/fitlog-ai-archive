@@ -131,15 +131,20 @@ export default function ExercisesPage() {
         </div>
       </section>
 
-      <section className="training-method-grid" aria-label="训练方式建议">
-        {trainingMethods.map((method) => (
-          <article className="training-method-card" key={method.title}>
-            <span>{method.tag}</span>
-            <strong>{method.title}</strong>
-            <p>{method.copy}</p>
-          </article>
-        ))}
-      </section>
+      {/* QA2 #14: the method cards are browsing tips, not results — hide them while searching or filtering. */}
+      {!query.trim() && !muscle && !trainingType && !equipment ? (
+        <section className="training-method-grid" aria-label="训练方式建议">
+          {trainingMethods.map((method) => (
+            <article className="training-method-card" key={method.title}>
+              <span>{method.tag}</span>
+              <strong>{method.title}</strong>
+              <p>{method.copy}</p>
+            </article>
+          ))}
+        </section>
+      ) : !loading ? (
+        <p className="exercise-result-count" aria-live="polite">找到 {exercises.length} 个动作</p>
+      ) : null}
 
       {error ? <ErrorBlock message={error} /> : null}
       {loading ? <LoadingBlock label="正在读取动作库..." /> : null}
