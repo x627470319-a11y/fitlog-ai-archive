@@ -4,11 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { type GymMachine, type GymRoom } from "./demo";
 import type { createGymScene, SceneState } from "./scene";
 
-export function GymScene({ state, onSelect, onUnavailable, machines, room }: { machines: readonly GymMachine[]; room: GymRoom; state: SceneState; onSelect: (id: string) => void; onUnavailable: () => void }) {
+const HINT_KEY = "fitlog.gym.gestureHint";
+
+export function GymScene({ state, onSelect, onUnavailable, machines, room, resetKey = 0 }: { machines: readonly GymMachine[]; room: GymRoom; state: SceneState; onSelect: (id: string) => void; onUnavailable: () => void; resetKey?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const runtime = useRef<ReturnType<typeof createGymScene> | null>(null);
   const [ready, setReady] = useState(false);
+  const [hint, setHint] = useState(false);
+  useEffect(() => { runtime.current?.resetView(); }, [resetKey]);
+  // Mobile #12: tell touch users once that the scene can be turned and zoomed.
+  useEffect(() => {
+    if (!ready || !window.matchMedia("(pointer: coarse)").matches) return;
+    try { if (localStorage.getItem(HINT_KEY)) return; localStorage.setItem(HINT_KEY, "1"); } catch { return; }
+    setHint(true);
+    const timer = window.setTimeout(() => setHint(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
   const latest = useRef({ state, machines, room, onSelect, onUnavailable });
   latest.current = { state, machines, room, onSelect, onUnavailable };
   useEffect(() => { runtime.current?.update(state); }, [state]);
@@ -26,6 +38,7 @@ export function GymScene({ state, onSelect, onUnavailable, machines, room }: { m
   }, []);
   return <div className="gym-scene" ref={host} data-testid="gym-scene" aria-busy={!ready}>
     {!ready ? <div className="gym-scene-loading" role="status">正在搭建三维场馆…</div> : null}
+    {hint ? <div className="gym-gesture-hint" role="status" onClick={() => setHint(false)}>单指左右滑动转视角 · 双指缩放</div> : null}
     {machines.map((machine, index) => <button key={machine.id} type="button"
       ref={element => { if (element) labels.current.set(machine.id, element); else labels.current.delete(machine.id); }}
       className={`gym-scene-label ${state.selectedId === machine.id ? "is-selected" : ""}`}

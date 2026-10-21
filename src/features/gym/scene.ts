@@ -105,6 +105,11 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   const camera = new THREE.PerspectiveCamera(lookDev?.fov ?? 30, 1, 0.1, 300);
   const fromPos = new THREE.Vector3(), fromLook = new THREE.Vector3(), toPos = new THREE.Vector3(), toLook = new THREE.Vector3(), look = new THREE.Vector3();
   let cameraStart: number | null = null, cameraMoving = false, firstFrame = true;
+  // Mobile #12: user orbit on top of the scripted camera — one-finger horizontal drag turns (yaw),
+  // pinch zooms. basePos is where the scripted camera is; the user offset is applied each frame.
+  const basePos = new THREE.Vector3(), orbitOffset = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let userYaw = 0, userZoom = 1;
+  const MAX_YAW = Math.PI / 4, MIN_ZOOM = 0.6, MAX_ZOOM = 1.4;
   let state: SceneState | null = null;
   let disposed = false, lastFrame = 0, labelsDirty = true, viewport = { width: 1, height: 1 };
   let buildQueue: Promise<void> = Promise.resolve();
@@ -165,9 +170,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const out = { pos: toPos, look: toLook };
     const focused = state?.focusId ? machines.find(m => m.id === state!.focusId) : undefined;
     if (focused) focusCamera(focused, out); else overviewCamera(out);
-    fromPos.copy(camera.position); fromLook.copy(look);
+    fromPos.copy(basePos); fromLook.copy(look);
     if (scene.fog instanceof THREE.Fog && lookDev) { const d = toPos.distanceTo(toLook); scene.fog.near = d * 0.95; scene.fog.far = d * (1 + 0.02 / lookDev.fogDensity); }
-    if (!animate || firstFrame) { camera.position.copy(toPos); look.copy(toLook); cameraMoving = false; firstFrame = false; }
+    if (!animate || firstFrame) { basePos.copy(toPos); look.copy(toLook); cameraMoving = false; firstFrame = false; }
     else { cameraMoving = true; cameraStart = null; }
     labelsDirty = true; wake();
   }
@@ -245,9 +250,11 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     if (cameraMoving) {
       if (cameraStart === null) cameraStart = time;
       const p = Math.min((time - cameraStart) / 850, 1), e = p * p * (3 - 2 * p);
-      camera.position.lerpVectors(fromPos, toPos, e); look.lerpVectors(fromLook, toLook, e);
+      basePos.lerpVectors(fromPos, toPos, e); look.lerpVectors(fromLook, toLook, e);
       if (p >= 1) cameraMoving = false; labelsDirty = true;
     }
+    orbitOffset.copy(basePos).sub(look).applyAxisAngle(UP, userYaw).multiplyScalar(userZoom);
+    camera.position.copy(look).add(orbitOffset);
     camera.lookAt(look);
     const animate = state.motion;
     halo.material.uniforms.time.value = time / 1000; halo.material.uniforms.animated.value = animate ? 1 : 0;
@@ -315,6 +322,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       const fp = inst.holder.getObjectByName("footprint") as THREE.LineSegments | undefined;
       if (fp) { fp.visible = next.editing; fp.material = inst.machine.id === next.selectedId ? outlineSelMat : outlineMat; }
     }
+    if (prev && prev.focusId !== next.focusId) { userYaw = 0; userZoom = 1; }
     if (force || !prev || prev.focusId !== next.focusId) retarget(next.motion && Boolean(prev));
     labelsDirty = true; wake();
   }
@@ -334,6 +342,46 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     if (e.pointerType !== "mouse" || hoverFrame) return;
     hoverFrame = requestAnimationFrame(() => { hoverFrame = 0; if (disposed) return; const id = pickAt(e); renderer.domElement.style.cursor = id ? "pointer" : "default"; host.dataset.hover = id ?? ""; });
   };
+  // ---- Mobile #12: gestures. Vertical one-finger drags stay with the page (touch-action: pan-y). ----
+  const setView = (yaw: number, zoom: number) => {
+    userYaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, yaw)); userZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    labelsDirty = true; wake();
+  };
+  let gesture: { kind: "pending" | "turn" | "pinch"; x: number; y: number; yaw: number; zoom: number; dist: number } | null = null;
+  const touchDist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const touchStart = (e: TouchEvent) => {
+    if (e.touches.length >= 2) { e.preventDefault(); gesture = { kind: "pinch", x: 0, y: 0, yaw: userYaw, zoom: userZoom, dist: touchDist(e.touches) || 1 }; downAt = null; return; }
+    const t = e.touches[0]; gesture = { kind: "pending", x: t.clientX, y: t.clientY, yaw: userYaw, zoom: userZoom, dist: 0 };
+  };
+  const touchMove = (e: TouchEvent) => {
+    if (!gesture) return;
+    if (gesture.kind === "pinch") {
+      if (e.touches.length < 2) return;
+      e.preventDefault();
+      setView(userYaw, gesture.zoom * gesture.dist / (touchDist(e.touches) || 1));
+      return;
+    }
+    const t = e.touches[0], dx = t.clientX - gesture.x, dy = t.clientY - gesture.y;
+    if (gesture.kind === "pending") {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.2) { gesture.kind = "turn"; downAt = null; } else { gesture = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    setView(gesture.yaw - dx / Math.max(viewport.width, 1) * Math.PI * 0.9, userZoom);
+  };
+  const touchEnd = (e: TouchEvent) => { if (!e.touches.length) gesture = null; };
+  // Desktop: drag with the mouse to turn as well.
+  let mouseDrag: { x: number; yaw: number } | null = null;
+  const mouseDown = (e: PointerEvent) => { if (e.pointerType === "mouse" && e.button === 0) mouseDrag = { x: e.clientX, yaw: userYaw }; };
+  const mouseMove = (e: PointerEvent) => { if (mouseDrag && e.pointerType === "mouse" && e.buttons & 1) { const dx = e.clientX - mouseDrag.x; if (Math.abs(dx) > 6) setView(mouseDrag.yaw - dx / Math.max(viewport.width, 1) * Math.PI * 0.9, userZoom); } };
+  const mouseUp = () => { mouseDrag = null; };
+  host.addEventListener("touchstart", touchStart, { passive: false });
+  host.addEventListener("touchmove", touchMove, { passive: false });
+  host.addEventListener("touchend", touchEnd);
+  host.addEventListener("touchcancel", touchEnd);
+  renderer.domElement.addEventListener("pointerdown", mouseDown);
+  window.addEventListener("pointermove", mouseMove);
+  window.addEventListener("pointerup", mouseUp);
   const lost = (event: Event) => { event.preventDefault(); renderer.setAnimationLoop(null); onUnavailable(); };
   const visibility = () => { if (document.hidden) renderer.setAnimationLoop(null); else wake(); };
   renderer.domElement.addEventListener("pointerdown", down);
@@ -355,6 +403,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
 
   return {
     update: (next: SceneState) => update(next),
+    resetView: () => setView(0, 1),
     setLayout,
     dispose() {
       disposed = true; observer.disconnect(); renderer.setAnimationLoop(null); if (hoverFrame) cancelAnimationFrame(hoverFrame);
@@ -362,6 +411,10 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       renderer.domElement.removeEventListener("pointermove", move); renderer.domElement.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("scroll", onScroll);
+      host.removeEventListener("touchstart", touchStart); host.removeEventListener("touchmove", touchMove);
+      host.removeEventListener("touchend", touchEnd); host.removeEventListener("touchcancel", touchEnd);
+      renderer.domElement.removeEventListener("pointerdown", mouseDown);
+      window.removeEventListener("pointermove", mouseMove); window.removeEventListener("pointerup", mouseUp);
       const geometries = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>();
       scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { geometries.add(o.geometry); for (const m of [o.material].flat()) mats.add(m); } });
       mats.forEach(m => { for (const key of ["map", "emissiveMap", "bumpMap", "roughnessMap"] as const) (m as THREE.MeshStandardMaterial)[key]?.dispose?.(); m.dispose(); });

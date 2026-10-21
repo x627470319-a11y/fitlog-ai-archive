@@ -30,7 +30,9 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
   const W = room.width, D = room.depth;
   useLayoutEffect(() => {
     const el = viewport.current; if (!el) return;
-    const fit = () => setScale(Math.max(30, Math.min(64, (el.clientWidth - 90) / W)));
+    // Mobile #13: on phones the whole room fits the width (no sideways scrolling, nothing cut off);
+    // the big picker list below the map is the comfortable tap target.
+    const fit = () => { const narrow = el.clientWidth < 600; setScale(Math.max(narrow ? 16 : 30, Math.min(64, (el.clientWidth - (narrow ? 64 : 90)) / W))); };
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
   }, [W]);
   const px = (x: number) => (x + W / 2) * scale, pz = (z: number) => (z + D / 2) * scale;
@@ -42,7 +44,10 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
       const s = sampleWalk(walk, performance.now(), motion);
       const el = coachRef.current;
       if (el) {
-        el.style.left = `${px(s.x)}px`; el.style.top = `${pz(s.z)}px`;
+        // Mobile #15: once arrived, stand on the aisle side of the machine instead of on top of its tile.
+        const aisleMid = (room.aisle.z0 + room.aisle.z1) / 2;
+        const dz = s.arrived && !s.walking ? Math.sign(aisleMid - s.z) * Math.min(0.85, Math.abs(aisleMid - s.z)) : 0;
+        el.style.left = `${px(s.x)}px`; el.style.top = `${pz(s.z + dz)}px`;
         el.dataset.state = s.walking ? "walking" : s.arrived ? "arrived" : "idle";
         el.style.setProperty("--heading", `${-s.heading}rad`);
       }
@@ -87,7 +92,7 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
   const dragProblem = drag && drag.moved && (drag.dc || drag.dr) ? checkMove(drag.id, drag.col + drag.dc, drag.row + drag.dr) : null;
   const aisleTop = pz(room.aisle.z0), aisleH = (room.aisle.z1 - room.aisle.z0) * scale;
 
-  return <div ref={viewport} className={`gym-grid-map${editing ? " is-editing" : ""}`} aria-label="训练馆二维地图">
+  return <div ref={viewport} className={`gym-grid-map${editing ? " is-editing" : ""}${scale < 34 ? " is-compact" : ""}`} aria-label="训练馆二维地图">
     <div className="gym-grid-floor" style={{ width: W * scale, height: D * scale, ["--cell" as string]: `${scale * CELL}px` }}>
       <span className="gym-grid-wall is-back" aria-hidden="true"><b><BrandWordmark height={11} label={null} /></b><i>镜面墙</i></span>
       <span className="gym-grid-wall is-left" aria-hidden="true" />

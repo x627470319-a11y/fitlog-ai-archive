@@ -19,6 +19,7 @@ import { GymLibraryPicker } from "./GymLibraryPicker";
 import "./gym.css";
 import "./gym-redo.css";
 import "./gym-qa.css";
+import "./gym-mobile.css";
 
 export function GymPrototype() {
   const library = useGymLibrary();
@@ -30,6 +31,8 @@ export function GymPrototype() {
   const {machines, room} = useMemo(() => placeLayout(library.layout, library.catalog), [library.layout, library.catalog]);
   const ids = useMemo(() => library.layout.items.map(item => item.id), [library.layout]);
   const [view, setView] = useState<"2d" | "3d">("3d");
+  const [resetKey, setResetKey] = useState(0);
+  const backToOverview = () => { setFocusId(null); setResetKey(k => k + 1); };
   const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>("lat");
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -164,12 +167,12 @@ export function GymPrototype() {
     <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局保存到账号 · 试记仅本页演示 · 预览版</p></div>
     <section className="gym-workspace" aria-label="训练馆体验样机">
       <div className="gym-toolbar">
-        <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{machines.length} 件器材 · {room.width} × {room.depth} 米</small></strong>
+        <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
           <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={17} />2D 地图</button>
           <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={17} />3D 场馆</button>
         </div>
-        <button type="button" className="gym-overview" onClick={() => setFocusId(null)}><Home size={17} />回到全馆</button>
+        <button type="button" className="gym-overview" onClick={backToOverview}><Home size={17} />回到全馆</button>
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
         <label className="gym-toggle"><input type="checkbox" checked={showCoach} onChange={event => setShowCoach(event.target.checked)} />教练</label>
       </div>
@@ -184,8 +187,23 @@ export function GymPrototype() {
         <section className="gym-stage" aria-label="场馆地图">
           {<div className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
-              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} />}
+              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} />}
             </div> : null)}
+            {/* Mobile #11: view switch + overview float on the map corner (the toolbar row is hidden on phones). */}
+            <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
+              <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
+              <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
+              <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={18} /></button>
+            </div>
+            {/* Mobile #14: placement controls sit on the map, in thumb reach, while a machine is being moved. */}
+            {editing && selected ? <div className="gym-float-edit" role="toolbar" aria-label="摆放微调">
+              <button type="button" aria-label="向左移动 0.5 米" onClick={() => nudge(-1, 0)}><ArrowLeft size={20}/></button>
+              <button type="button" aria-label="向上移动 0.5 米" onClick={() => nudge(0, -1)}><ArrowUp size={20}/></button>
+              <button type="button" aria-label="向下移动 0.5 米" onClick={() => nudge(0, 1)}><ArrowDown size={20}/></button>
+              <button type="button" aria-label="向右移动 0.5 米" onClick={() => nudge(1, 0)}><ArrowRight size={20}/></button>
+              <button type="button" aria-label="旋转 90°" onClick={rotate}><RotateCw size={20}/></button>
+              <button type="button" className="gym-float-done" onClick={() => setEditing(false)}><Check size={18}/>完成</button>
+            </div> : null}
             {!machines.length ? <div className="gym-empty-overlay"><Box size={30}/><h2>空场地 {room.width} × {room.depth} 米</h2><p>从器材库挑选常用器材，会自动吸附到网格空位并留出通道。</p><button type="button" onClick={() => setShowLibrary(true)}>打开器材库</button></div> : null}
           </div>}
           <div className="gym-picker-wrap"><div className="gym-picker-head"><div><strong><Dumbbell size={18}/>器械选择</strong><span>点击器械，快速定位</span></div><small><MapPin size={15}/>当前区域：{selected ? ZONE_LABELS[gymAsset(selected.kind).zone] : "全馆"}</small></div>
@@ -195,7 +213,7 @@ export function GymPrototype() {
               </button>)}
             </div>
           </div>
-          <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用右侧按钮移动、旋转。" : "网格已显示。用右侧按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
+          <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
         </section>
         {selected ? <MachinePanel key={selected.id} actionId={actionByMachine[selected.id] ?? selected.actions[0]?.id} onPickAction={pickAction} demoName={selectedDemo ?? gymAsset(selected.kind).demo} onRemove={removeMachine} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
       </div> : null}
@@ -262,12 +280,12 @@ function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, re
     <form className="gym-record-form" onSubmit={submit}>
       <div className="gym-record-heading"><h3>演示记录</h3><span>当前动作 {count} 组</span></div>
       <div className="gym-fields">
-        {mode === "timed" ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
-          : mode === "hold" ? <label><span>保持（秒）</span><input aria-label="演示保持时间（秒）" type="number" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
-          : mode === "reps" ? <label><span>次数（次） · 徒手，无需重量</span><input aria-label="演示次数" type="number" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
+        {mode === "timed" ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" inputMode="decimal" enterKeyHint="done" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
+          : mode === "hold" ? <label><span>保持（秒）</span><input aria-label="演示保持时间（秒）" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
+          : mode === "reps" ? <label><span>次数（次） · 徒手，无需重量</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
           : <>
-          <label><span>重量（kg）</span><input aria-label="演示重量（kg）" type="number" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
-          <label><span>次数（次）</span><input aria-label="演示次数" type="number" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
+          <label><span>重量（kg）</span><input aria-label="演示重量（kg）" type="number" inputMode="decimal" enterKeyHint="next" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
+          <label><span>次数（次）</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
         </>}
       </div>
       <button type="submit" className="gym-primary">试记一组</button>
