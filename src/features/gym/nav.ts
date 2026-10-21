@@ -17,7 +17,7 @@ export type CoachWalk = {
   facing: number;
   demo: DemoName;
 };
-const NAV = 0.25, RADIUS = 0.22, WALK_SPEED = 1.35;
+const NAV = 0.25, RADIUS = 0.22, WALK_SPEED = 1.7, MAX_WALK_SECONDS = 2.2;
 
 type Box = { x0: number; x1: number; z0: number; z1: number };
 function obstacles(machines: readonly GymMachine[], skip?: string): Box[] {
@@ -125,9 +125,9 @@ export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: 
   if (target.use) points.push(target.use);
   points = points.filter((p, i) => i === 0 || Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) > 0.02);
   const distances = [0]; for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z));
-  // Long cross-room walks speed up a little so the demo never takes too long to start.
+  // QA2 #15: brisker pace and a 2.2 s cap so switching machines starts the demo quickly (was up to ~4 s).
   const total = distances[distances.length - 1];
-  return { targetId: machine.id, points, distances, startedAt, speed: Math.max(WALK_SPEED, total / 7), facing: target.facing, demo };
+  return { targetId: machine.id, points, distances, startedAt, speed: Math.max(WALK_SPEED, total / MAX_WALK_SECONDS), facing: target.facing, demo };
 }
 
 export type CoachSample = { x: number; z: number; heading: number; walking: boolean; arrived: boolean; demoTime: number; progress: number };
