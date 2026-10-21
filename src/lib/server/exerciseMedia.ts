@@ -38,7 +38,13 @@ export const generatedExerciseMediaTargets: ExerciseMediaTarget[] = [
   { name: "钟摆深蹲", url: "/exercise-media/machines/pendulum-squat.png" },
   { name: "双杠臂屈伸自重", url: "/exercise-media/machines/bodyweight-dips-station.png" },
   { name: "GHD背伸", url: "/exercise-media/machines/ghd-back-extension.png" },
-  { name: "臀桥", url: "/exercise-media/machines/barbell-glute-bridge.png" }
+  { name: "臀桥", url: "/exercise-media/machines/barbell-glute-bridge.png" },
+  { name: "仰卧臂屈伸", url: "/exercise-media/machines/lying-triceps-extension.png" },
+  { name: "单腿硬拉", url: "/exercise-media/machines/single-leg-deadlift.png" },
+  { name: "保加利亚深蹲", url: "/exercise-media/machines/bulgarian-split-squat.png" },
+  { name: "徒手深蹲", url: "/exercise-media/machines/bodyweight-squat.png" },
+  { name: "罗马尼亚硬拉", url: "/exercise-media/machines/romanian-deadlift.png" },
+  { name: "颈前深蹲", url: "/exercise-media/machines/front-squat.png" }
 ];
 
 const mediaByName = new Map(generatedExerciseMediaTargets.map((target) => [target.name, target.url]));

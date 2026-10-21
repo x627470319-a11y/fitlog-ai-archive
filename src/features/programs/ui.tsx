@@ -143,13 +143,14 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
           {plan.unmatched.length ? <div className="pg-diff-row"><span className="pg-diff-dot">暂无</span><div><strong>动作库还没有的动作</strong>
             <small>{plan.unmatched.join("、")}：不会加器材，可以在「我的训练」里换成库里的动作。</small></div></div> : null}
         </div>
+        {plan.limitProblem && !done ? <div className="pg-msg" role="alert" data-testid="gym-limit">{plan.limitProblem}</div> : null}
         <p className="pg-muted" style={{ margin: 0 }}>{gymLayoutStore.scopeNote}</p>
         {done ? <div className="pg-section">
           <div className="pg-msg ok" role="status"><Check size={14} /> 已加入场馆{added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。</div>
           <Link className="pg-btn full" href="/training/gym">去我的场馆看看</Link>
         </div> : <div className="pg-actions">
           <button className="pg-btn ghost" onClick={onClose} disabled={busy}>取消</button>
-          <button className="pg-btn accent" onClick={confirm} disabled={busy} data-testid="gym-import-confirm">{busy ? "正在加入…" : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
+          <button className="pg-btn accent" onClick={confirm} disabled={busy || Boolean(plan.limitProblem)} data-testid="gym-import-confirm">{busy ? "正在加入…" : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
         </div>}
       </> : null}
     </section>

@@ -2,13 +2,15 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Utensils } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { programGoals, programLevels, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
+import { gymAsset } from "@/features/gym/assets";
+import type { MachineKind } from "@/features/gym/demo";
 
 type ListData = { programs: ProgramSummary[]; coaches: (CoachPublic & { program_count: number })[] };
 const FREQ = [{ k: "all", l: "全部" }, { k: "le3", l: "≤3 天" }, { k: "4", l: "4 天" }, { k: "ge5", l: "5 天+" }] as const;
@@ -101,7 +103,7 @@ function ProgramsList() {
         <div className="pg-grid-2">
           {g.programs.map((p, i) => <article key={p.slug} className={`pg-card ${TONES[i % TONES.length]}`} data-testid="program-card">
             <span className="pg-weeks">{weeksLabel(p.duration_weeks)}</span>
-            <img className="pg-art" src={assetPath(`/gym-assets/library/thumb/${p.art_kind}.png`)} alt="" />
+            <img className="pg-art" src={assetPath(gymAsset(p.art_kind as MachineKind).thumbnail)} alt="" loading="lazy" />
             <Link className="pg-card-link pg-card-body" href={`/programs/${p.slug}`}>
               <h2>{p.title}</h2>
               <p>{p.subtitle}</p>
@@ -116,6 +118,16 @@ function ProgramsList() {
               <Link className="pg-icon-btn" href={`/programs/${p.slug}`} aria-label={`查看${p.title}详情`} style={{ width: 48, height: 48 }}><ChevronRight size={18} /></Link>
             </div>
           </article>)}
+          {g.coach?.slug === "coach-a" && (goal === "全部" || goal === "减脂" || goal === "增肌") ? <article className="pg-card tone-accent" data-testid="diet-card">
+            <Link className="pg-card-link pg-card-body" href="/programs/diet">
+              <h2>饮食计划</h2>
+              <p>按你的体重算碳水、蛋白、脂肪起始量，可以设为饮食目标</p>
+              <div className="pg-tags"><span className="pg-tag">饮食</span><span className="pg-tag ghost">按体重计算</span></div>
+            </Link>
+            <div className="pg-row" style={{ position: "relative", zIndex: 1 }}>
+              <Link className="pg-btn full" style={{ flex: 1 }} href="/programs/diet"><Utensils size={18} /> 算我的饮食目标</Link>
+            </div>
+          </article> : null}
         </div>
       </section>)}
     </>}

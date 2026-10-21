@@ -8,6 +8,7 @@ import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
+import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
@@ -334,6 +335,13 @@ export default function TrainingPage() {
     }
   }
 
+  function applyProgramExercise(draft: TrainingPlanDraft, label: string) {
+    setForm((current) => ({ ...current, ...draft, save_template: false, template_name: "" }));
+    setMessage(`已套用名师计划动作：${label}，请确认重量和次数后保存。`);
+    setError("");
+    window.setTimeout(() => document.querySelector("form.panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
+
   function startTimer(seconds = timerSeconds) {
     setTimerSeconds(seconds);
     setTimerRemaining(seconds);
@@ -376,6 +384,9 @@ export default function TrainingPage() {
       />
 
       <TrainingViews active="records" />
+
+      {/* 名师计划（内测）：今天要练的动作，点「记录」填到下面的表单 */}
+      <MyProgramToday variant="training" logs={logs} exercises={exercises} onRecord={applyProgramExercise} />
 
       {templates.length ? (
         <section className="panel">

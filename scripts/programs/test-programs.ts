@@ -9,11 +9,17 @@ import { parseProgramInput, publishProblem, userProgramFromDetail, type ProgramD
 import { buildGymCatalog } from "@/features/gym/catalog";
 import { DEFAULT_EQUIPMENT } from "@/features/gym/demo";
 import { readStoredLayout, placementProblem, catalogMap } from "@/features/gym/layout";
-import { planGymImport } from "@/features/programs/gymImport";
+import { layoutLimitProblem, planGymImport } from "@/features/programs/gymImport";
+import { getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
 import type { Exercise } from "@/lib/shared/types";
 
 let passed = 0;
-function test(name: string, fn: () => void) { fn(); passed++; console.log("ok -", name); }
+const pending: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>) {
+  const r = fn();
+  if (r instanceof Promise) pending.push(r.then(() => { passed++; console.log("ok -", name); }));
+  else { passed++; console.log("ok -", name); }
+}
 const names = new Set(exerciseSeed.map((e) => e.name));
 const all = [...coachProgramSeed, ...editorialProgramSeed];
 
@@ -82,11 +88,12 @@ const catalog = buildGymCatalog(library);
 function ctxFor(raw: string | null) { return { catalog, layout: readStoredLayout(raw, catalog, DEFAULT_EQUIPMENT).layout, userId: 1, hadSaved: raw !== null, unreadable: false }; }
 function exercisesOf(slug: string) { const p = all.find((x) => x.slug === slug)!; return p.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_name ? byName.get(e.exercise_name)!.id : null, name: e.display_name }))); }
 
-test("home bodyweight plan only needs the mat; missing moves are reported", () => {
+test("home bodyweight plan only needs the mat; every move is in the library", () => {
   const plan = planGymImport(ctxFor(null), exercisesOf("ranji-home-bodyweight-3x"));
   const added = plan.needs.filter((n) => n.status === "new").map((n) => n.equipmentId);
   assert.deepEqual(added, ["mat"]);
-  assert.deepEqual(plan.unmatched, ["徒手深蹲"]);
+  assert.deepEqual(plan.unmatched, []);
+  assert.equal(plan.limitProblem, null);
   assert.equal(plan.after.items.length, plan.before.items.length + 1);
 });
 test("PPL adds the pull-up station and links 引体向上 to it; placements are valid", () => {
@@ -99,10 +106,84 @@ test("PPL adds the pull-up station and links 引体向上 to it; placements are 
   // Bench press needs the bench too, but its primary link is the barbell rack.
   assert.equal(plan.links[byName.get("杠铃卧推")!.id], "squat");
 });
-test("coach program: approx exercises still map to equipment; none are unmatched", () => {
-  const plan = planGymImport(ctxFor(null), exercisesOf("coach-a-3split-linear"));
-  assert.deepEqual(plan.unmatched.sort(), ["仰卧臂屈伸", "保加利亚深蹲", "单腿硬拉"].sort());
-  assert.ok(plan.needs.some((n) => n.equipmentId === "equipment:罗马椅"));
+test("coach programs: every exercise maps to the library and to equipment (no missing moves)", () => {
+  for (const slug of ["coach-a-3split-linear", "coach-a-3split-beginner", "coach-a-fatloss-40d"]) {
+    const plan = planGymImport(ctxFor(null), exercisesOf(slug));
+    assert.deepEqual(plan.unmatched, [], slug);
+    for (const id of ["lat", "row", "cable", "dumbbells", "squat"]) assert.ok(plan.needs.some((n) => n.equipmentId === id), `${slug} needs ${id}`);
+    assert.ok(plan.needs.some((n) => n.equipmentId === "equipment:罗马椅"), slug);
+    assert.ok(plan.needs.some((n) => n.equipmentId === "bench"), slug);
+  }
+  for (const p of all) for (const d of p.days) for (const e of d.exercises) assert.notEqual(e.match, "none", `${p.slug}/${e.display_name}`);
+});
+test("new library exercises have media cards (PNG + WebP twin)", async () => {
+  const fs = await import("node:fs");
+  for (const n of ["仰卧臂屈伸", "单腿硬拉", "保加利亚深蹲", "徒手深蹲", "罗马尼亚硬拉", "颈前深蹲"]) {
+    assert.ok(byName.has(n), n);
+    const url = getGeneratedExerciseMediaUrl(n);
+    assert.ok(url, n);
+    for (const f of [url, url.replace(/\.png$/, ".webp")]) assert.ok(fs.existsSync(`public${f}`), f);
+  }
+});
+const userFacing = (p: (typeof coachProgramSeed)[number]) => JSON.stringify({ ...p, license_note: "", sources: [], days: p.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sources: [] })) })) });
+test("名师A content review: no internal notes / bare refs in user-facing text; rest + RPE 10 filled", () => {
+  for (const p of coachProgramSeed) {
+    const text = userFacing(p);
+    for (const bad of ["待核对", "转写", "待名师确认", "regression 字段", "目录#", "库内", "预览片", "存疑", "（或退阶）"]) assert.ok(!text.includes(bad), `${p.slug}: ${bad}`);
+    assert.ok(!/#\d{3}/.test(text), `${p.slug}: bare #ref`);
+    assert.equal(p.duration_weeks, null); assert.equal(p.session_minutes, null);
+    for (const d of p.days) for (const e of d.exercises) assert.ok(e.rest_label && e.rest_seconds > 0, `${p.slug}/${e.display_name} rest`);
+  }
+  const linear = coachProgramSeed.find((p) => p.slug === "coach-a-3split-linear")!;
+  const ex = new Map(linear.days.flatMap((d) => d.exercises.map((e) => [e.display_name, e] as const)));
+  assert.match(ex.get("单手钢线下拉")!.reps_label, /^3 组 × 12（RPE 8）\+ 1 组休息暂停.*RPE 10/);
+  assert.match(ex.get("单手器械划船")!.note, /第 2 周 2 \+ 2，第 3 周 1 \+ 3；第 4 周回到 2 组 × 10/);
+  assert.match(ex.get("杠铃卧推")!.note, /15 \/ 12 \/ 10 \/ 8 → 15 \/ 12 \/ 8 \/ 8 → 15 \/ 8 \/ 8 \/ 8/);
+  assert.equal(ex.get("Y字侧平举")!.rpe, 10);
+  assert.equal(ex.get("颈前深蹲")!.regression, "高脚杯深蹲"); assert.ok(names.has("高脚杯深蹲"));
+  assert.ok(!ex.get("杠铃卧推")!.key_points.length && !ex.get("钢线弯举")!.key_points.length, "borrowed cues removed");
+  for (const e of ex.values()) assert.equal(e.match, "exact", e.display_name);
+  assert.match(linear.schedule_note, /练三天歇一天，再练两天歇一天/); assert.ok(!linear.schedule_note.includes("练四休一"));
+});
+test("新手版: 3 sets, RPE 6, short notes, rules + #056 source, regressions never repeat a move of the same day", () => {
+  const beg = coachProgramSeed.find((p) => p.slug === "coach-a-3split-beginner")!;
+  assert.equal(beg.status, "published"); assert.ok(beg.rules.length >= 3);
+  assert.ok(beg.sources.some((s) => s.ref === "目录#056"));
+  for (const d of beg.days) {
+    const sameDay = new Set(d.exercises.flatMap((e) => [e.display_name, e.exercise_name]));
+    for (const e of d.exercises) {
+      assert.equal(e.sets, 3, e.display_name); assert.equal(e.rpe, 6, e.display_name);
+      assert.ok(!/力竭|组/.test(e.reps_label), e.reps_label);
+      assert.match(e.note, /^第 1–2 周 3 组 × [\d–]+、RPE 6–7、不力竭；第 3 周起按原版。$/);
+      const reg = e.regression.replace("（燃记建议）", "");
+      assert.ok(!reg || !sameDay.has(reg), `${e.display_name} → ${reg}`);
+    }
+  }
+});
+test("减脂计划 reuses the 三分化 days; nutrition targets follow the whiteboard tables", async () => {
+  const { MACRO_TABLE, FATLOSS_PHASES, dietTargets, bandForSessions, phaseTarget, gramsLabel } = await import("@/lib/shared/coachNutrition");
+  const fat = coachProgramSeed.find((p) => p.slug === "coach-a-fatloss-40d")!;
+  const linear = coachProgramSeed.find((p) => p.slug === "coach-a-3split-linear")!;
+  assert.deepEqual(fat.days, linear.days); assert.equal(fat.goal, "减脂");
+  assert.deepEqual(MACRO_TABLE.map((b) => [b.carbs.easyGain, b.carbs.easyLean, b.protein, b.fat]), [
+    [[2.5, 2.5], [3, 3], [1.2, 1.5], [0.4, 0.6]], [[3, 3], [4, 4], [1.4, 1.6], [0.5, 0.6]], [[5, 5], [5, 5.5], [1.6, 2.0], [0.5, 0.7]]]);
+  assert.equal(bandForSessions(5).key, "5-6"); assert.equal(bandForSessions(3).key, "3-4"); assert.equal(bandForSessions(1).key, "1-2");
+  assert.equal(gramsLabel([1.4, 1.6], 80), "112–128 g");
+  assert.deepEqual(dietTargets({ carbs: [3, 3], protein: [1.4, 1.6], fat: [0.5, 0.6] }, 80), { target_protein: 120, target_calories: 1840 });
+  assert.deepEqual(FATLOSS_PHASES.map((p) => [p.carbs, p.protein, ...p.fat]), [[3, 1.4, 0.4, 0.5], [5, 1.0, 0.4, 0.5], [2.5, 1.6, 0.5, 0.6], [6, 1.2, 0.5, 0.6], [2, 1.8, 0.5, 0.6], [6, 1.2, 0.5, 0.6], [2, 1.8, 0.5, 0.6]]);
+  assert.equal(gramsLabel(phaseTarget(FATLOSS_PHASES[0], false).carbs, 80), "240 g");
+});
+test("old internal-beta DBs get the rest_label column added (additive)", () => {
+  const db = new Database(":memory:");
+  db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY); CREATE TABLE program_exercises (id INTEGER PRIMARY KEY AUTOINCREMENT, day_id INTEGER NOT NULL, position INTEGER NOT NULL, display_name TEXT NOT NULL, exercise_name TEXT NOT NULL DEFAULT '', match_level TEXT NOT NULL DEFAULT 'exact', sets INTEGER NOT NULL DEFAULT 3, reps INTEGER NOT NULL DEFAULT 10, reps_label TEXT NOT NULL DEFAULT '', rest_seconds INTEGER NOT NULL DEFAULT 0, rpe REAL, weight_kg REAL, note TEXT NOT NULL DEFAULT '', key_points_json TEXT NOT NULL DEFAULT '[]', regression TEXT NOT NULL DEFAULT '', sources_json TEXT NOT NULL DEFAULT '[]')");
+  initializeProgramTables(db);
+  const row = db.prepare("SELECT rest_label FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id JOIN programs p ON p.id = d.program_id WHERE p.slug = 'coach-a-3split-linear' AND pe.position = 1 AND d.day_index = 1").get() as { rest_label: string };
+  assert.equal(row.rest_label, "30 秒–3 分钟");
+});
+test("gym layout limits: overflow is explained before saving", () => {
+  const big = JSON.stringify({ version: 2, length: 30, items: Array.from({ length: 201 }, (_, i) => ({ id: `mat#${i}`, col: 0, row: 0, rot: 0 })) });
+  assert.match(layoutLimitProblem(big) ?? "", /200 件/);
+  assert.equal(layoutLimitProblem(JSON.stringify({ version: 2, length: 30, items: [] })), null);
 });
 test("importing twice adds nothing the second time", () => {
   const first = planGymImport(ctxFor(null), exercisesOf("ranji-upper-lower-4x"));
@@ -116,4 +197,4 @@ test("user copy keeps schedule and flags unresolved exercises", () => {
   const copy = userProgramFromDetail(detail);
   assert.equal(copy.days[0].exercises[0].match, "none"); assert.deepEqual(copy.schedule, detail.schedule);
 });
-console.log(`\n${passed} tests passed`);
+Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

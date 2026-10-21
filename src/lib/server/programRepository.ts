@@ -56,7 +56,7 @@ type ProgramRow = { id: number; slug: string; coach_id: number | null; title: st
   status: string; sort_order: number; is_builtin: number; admin_locked: number; version: number; updated_at: string };
 type DayRow = { id: number; program_id: number; day_index: number; title: string; focus: string; warmup: string; notes: string };
 type ExerciseRow = { id: number; day_id: number; position: number; display_name: string; exercise_name: string; match_level: string; sets: number; reps: number;
-  reps_label: string; rest_seconds: number; rpe: number | null; weight_kg: number | null; note: string; key_points_json: string; regression: string; sources_json: string };
+  reps_label: string; rest_seconds: number; rest_label: string; rpe: number | null; weight_kg: number | null; note: string; key_points_json: string; regression: string; sources_json: string };
 
 const parse = <T,>(raw: string, fallback: T): T => { try { return JSON.parse(raw) as T; } catch { return fallback; } };
 const coachPublic = (c: CoachRow): CoachPublic => ({ id: c.id, slug: c.slug, display_name: c.display_name, title: c.title, avatar_url: c.avatar_url, bio: c.bio });
@@ -94,7 +94,7 @@ function resolveDays(programId: number, library: ReturnType<typeof exerciseLibra
       const lib = e.exercise_name ? library.byName.get(e.exercise_name) : undefined;
       return {
         position: e.position, display_name: e.display_name, exercise_name: lib ? e.exercise_name : "",
-        match: (lib ? e.match_level : "none") as ExerciseMatch, sets: e.sets, reps: e.reps, reps_label: e.reps_label, rest_seconds: e.rest_seconds,
+        match: (lib ? e.match_level : "none") as ExerciseMatch, sets: e.sets, reps: e.reps, reps_label: e.reps_label, rest_seconds: e.rest_seconds, rest_label: e.rest_label ?? "",
         rpe: e.rpe, weight_kg: e.weight_kg, note: e.note, key_points: parse(e.key_points_json, []), regression: e.regression, sources: parse(e.sources_json, []),
         exercise_id: lib?.id ?? null, muscle_group: lib?.muscle_group ?? "", training_type: lib?.training_type ?? "", equipment: lib?.equipment ?? "",
         demo_media_url: lib?.demo_media_url ?? ""
@@ -214,7 +214,7 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
           return {
             uid: String(e?.uid || `e${++n}`).slice(0, 20), display_name: name, exercise_name: lib?.name ?? "", exercise_id: lib?.id ?? null,
             match: (lib ? (e?.match && e.match !== "none" ? e.match : "exact") : "none") as ExerciseMatch,
-            sets: Math.round(num(e?.sets, 1, 20, 3)), reps: Math.round(num(e?.reps, 0, 200, 10)), reps_label: String(e?.reps_label ?? "").slice(0, 40),
+            sets: Math.round(num(e?.sets, 1, 20, 3)), reps: Math.round(num(e?.reps, 0, 200, 10)), reps_label: String(e?.reps_label ?? "").slice(0, 120),
             weight_kg: e?.weight_kg === null || e?.weight_kg === undefined ? null : num(e.weight_kg, 0, 500, 0),
             rest_seconds: Math.round(num(e?.rest_seconds, 0, 900, 0)), note: String(e?.note ?? "").slice(0, 300),
             ...(typeof e?.gym_equipment_id === "string" && e.gym_equipment_id ? { gym_equipment_id: e.gym_equipment_id.slice(0, 80) } : {})

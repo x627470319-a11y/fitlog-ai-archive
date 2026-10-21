@@ -38,6 +38,8 @@ export type ProgramExercise = {
   reps: number;
   reps_label: string;
   rest_seconds: number;
+  /** Human rest guidance from the source (e.g. 30 秒–3 分钟); rest_seconds is only the timer default. */
+  rest_label?: string;
   rpe: number | null;
   weight_kg: number | null;
   note: string;
@@ -117,6 +119,13 @@ export type UserProgram = {
   created_at: string; updated_at: string;
 };
 
+/** Readable 「组 × 次」: labels that already describe their own sets (e.g. 「3 组 × 12 + 1 组休息暂停…」) are shown as-is. */
+export function doseLabel(e: { sets: number; reps: number; reps_label?: string }) {
+  const label = (e.reps_label ?? "").trim();
+  if (label && /组/.test(label)) return label;
+  return `${e.sets} 组 × ${label || e.reps}${/^[\d–\-]+$/.test(label || String(e.reps)) ? " 次" : ""}`;
+}
+
 export function normalizeSchedule(value: unknown, dayIndexes: number[]): (number | null)[] {
   const list = Array.isArray(value) ? value : [];
   return Array.from({ length: 7 }, (_, i) => {
@@ -165,7 +174,7 @@ export function parseProgramInput(raw: unknown): ProgramInput {
           match: exerciseName ? pick(x.match, ["exact", "variant", "approx", "none"] as const, "exact") : "none",
           sets: Math.max(1, Math.min(20, Math.round(num(x.sets, 3) ?? 3))),
           reps: Math.max(0, Math.min(200, Math.round(num(x.reps, 10) ?? 10))),
-          reps_label: str(x.reps_label, 60), rest_seconds: Math.max(0, Math.min(900, Math.round(num(x.rest_seconds, 0) ?? 0))),
+          reps_label: str(x.reps_label, 120), rest_label: str(x.rest_label, 40), rest_seconds: Math.max(0, Math.min(900, Math.round(num(x.rest_seconds, 0) ?? 0))),
           rpe: num(x.rpe, null), weight_kg: num(x.weight_kg, null), note: str(x.note, 600),
           key_points: strList(x.key_points), regression: str(x.regression, 60), sources: sources(x.sources)
         };

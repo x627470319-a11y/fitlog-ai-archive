@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarDays, Dumbbell, RefreshCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
+import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
@@ -109,6 +110,9 @@ export default function PlanPage() {
   return (
     <div className="page-stack">
       <PageHeader title="智能训练计划" description="根据目标、训练经验和动作库生成一周训练安排" />
+
+      {/* 名师计划（内测）：只对内测名单显示，加入过计划才出现 */}
+      <MyProgramToday variant="plan" />
 
       {loading ? (
         <section className="panel">

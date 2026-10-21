@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
-import { WEEKDAY_LABELS, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
+import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
 import { ExercisePicker, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel } from "@/features/programs/ui";
 
 type PickerTarget = { day: number; uid?: string } | null;
@@ -130,7 +130,7 @@ export default function MyProgramPage() {
             <label>重量 kg<input type="number" inputMode="decimal" min={0} step={0.5} placeholder="—" value={e.weight_kg ?? ""} onChange={(ev) => patchExercise(day.day_index, e.uid, { weight_kg: ev.target.value === "" ? null : Number(ev.target.value) })} /></label>
             <label>休息 秒<input type="number" inputMode="numeric" min={0} max={900} step={15} value={e.rest_seconds} onChange={(ev) => patchExercise(day.day_index, e.uid, { rest_seconds: Number(ev.target.value) || 0 })} /></label>
           </div>
-          {e.reps_label ? <span className="pg-muted">原计划：{e.sets} 组 × {e.reps_label}</span> : null}
+          {e.reps_label ? <span className="pg-muted">原计划：{doseLabel(e)}</span> : null}
           {e.match === "none" ? <span className="pg-muted">动作库暂无这个动作：可以照常训练，或点「换」选库里的动作，场馆才能关联器材。</span> : null}
         </div>)}
         <button className="pg-btn ghost full" onClick={() => setPicker({ day: day.day_index })}><Plus size={18} /> 添加动作</button>

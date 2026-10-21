@@ -1,18 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { apiPath } from "@/lib/shared/basePath";
+import { checkProgramsAccess } from "@/features/programs/access";
 
 // QA2 #20: styles live in qa2.css (global) — a route-level CSS module was preloaded by every
 // prefetch of /training and logged "preloaded but not used". The heavy gym route isn't prefetched
 // either, so its CSS isn't preloaded on the records page.
-
-// 名师计划 is internal-test only; the entry appears only when /api/programs/access says 200.
-let programsAccess: Promise<boolean> | null = null;
-function checkProgramsAccess() {
-  programsAccess ??= fetch(apiPath("/programs/access")).then((r) => r.ok).catch(() => { programsAccess = null; return false; });
-  return programsAccess;
-}
 
 export function TrainingViews({ active }: { active: "gym" | "records" | "programs" }) {
   const [programs, setPrograms] = useState(false);

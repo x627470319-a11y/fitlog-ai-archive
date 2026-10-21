@@ -21,6 +21,13 @@ CARDS = [
  (30, "双杠臂屈伸自重", "bodyweight-dips-station", "anat_upper", "肱三头肌、胸大肌、肩前束", "屈肘下放，再推起", "沉肩不耸肩，下放不过深"),
  (31, "GHD背伸", "ghd-back-extension", "anat_back", "竖脊肌、臀大肌、腿后侧", "髋部折叠下放，再伸髋起身", "背部中立，起身到水平即可"),
  (32, "臀桥", "barbell-glute-bridge", "anat_back", "臀大肌、腿后侧、核心", "髋部向上伸展，顶端夹臀，控制下放", "肋骨收住，顶端不要过度反弓"),
+ # 名师计划用到、动作库原来缺的 6 个动作
+ (33, "仰卧臂屈伸", "lying-triceps-extension", "anat_upper", "肱三头肌", "上臂固定，屈肘把杠放到额头上方，再伸直", "肘部不要外张，重量宁轻勿重"),
+ (34, "单腿硬拉", "single-leg-deadlift", "anat_back", "臀大肌、腿后侧、核心", "髋部向后折叠，后腿与躯干成一直线，再伸髋站起", "骨盆保持水平，背部中立，先徒手练稳"),
+ (35, "保加利亚深蹲", "bulgarian-split-squat", "anat_legs", "股四头肌、臀大肌", "后脚搭凳，前腿垂直下蹲，再蹬地站起", "前膝跟脚尖同向，躯干稍前倾"),
+ (36, "徒手深蹲", "bodyweight-squat", "anat_legs", "股四头肌、臀大肌、核心", "屈髋屈膝下蹲到大腿接近水平，再站起", "脚跟踩实，膝盖跟脚尖同向"),
+ (37, "罗马尼亚硬拉", "romanian-deadlift", "anat_back", "腿后侧、臀大肌、竖脊肌", "膝微屈，髋部后推让杠贴腿下滑，再伸髋站起", "背部中立，杠铃贴腿，下放到膝下即可"),
+ (38, "颈前深蹲", "front-squat", "anat_legs", "股四头肌、臀大肌、核心", "杠铃架在肩前，躯干直立下蹲，再站起", "肘部抬高，上背收紧，不要含胸"),
 ]
 
 def trim(im, thr=238, pad=30):
@@ -66,4 +73,7 @@ def build(idx, name, slug, anat, muscles, traj, caution):
     print("ok", slug)
 
 if __name__ == "__main__":
-    for c in CARDS: build(*c)
+    import sys
+    only = set(sys.argv[1:])  # optional: slugs to build (raw files of older cards are not kept in every checkout)
+    for c in CARDS:
+        if not only or c[2] in only: build(*c)

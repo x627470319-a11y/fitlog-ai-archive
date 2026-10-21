@@ -1,11 +1,12 @@
 import { getDb } from "@/lib/server/db";
+import { GYM_LAYOUT_MAX_ITEMS, GYM_LAYOUT_MAX_JSON_BYTES } from "@/lib/shared/gymLayoutLimits";
 
 // QA #10/#13: one saved gym layout per account (was browser-only localStorage).
 // The server only checks shape and size; placement rules stay in the client (src/features/gym/layout.ts),
 // which re-validates every item against the catalog when it loads a layout.
 
-const MAX_JSON_BYTES = 32 * 1024;
-const MAX_ITEMS = 200;
+const MAX_JSON_BYTES = GYM_LAYOUT_MAX_JSON_BYTES;
+const MAX_ITEMS = GYM_LAYOUT_MAX_ITEMS;
 
 type Row = { layout_json: string; updated_at: string };
 export type StoredGymLayout = { version: 2; length: number; items: Array<{ id: string; col: number; row: number; rot: 0 | 1 | 2 | 3 }> };

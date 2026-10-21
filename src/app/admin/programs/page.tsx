@@ -1,4 +1,5 @@
 "use client";
+import { NUTRITION_ADMIN_NOTES } from "@/features/programs/adminNotes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, Eye, FileJson, Plus, RefreshCw, Save, UserMinus, UserPlus } from "lucide-react";
@@ -132,6 +133,12 @@ export default function AdminProgramsPage() {
           </div>
         </div>)}
       </div>
+    </section>
+
+    <section className="pg-section" data-testid="nutrition-admin-notes">
+      <h2>饮食内容 · 内部备注 <small>只在管理后台显示</small></h2>
+      {NUTRITION_ADMIN_NOTES.map((n) => <div key={n.title} className="pg-card"><strong style={{ fontSize: 14 }}>{n.title}</strong>
+        <ul className="pg-list pg-muted">{n.lines.map((l) => <li key={l}>{l}</li>)}</ul></div>)}
     </section>
 
     <section className="pg-card pg-form" data-testid="json-panel">

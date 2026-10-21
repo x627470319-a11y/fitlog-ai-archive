@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { LICENSE_LABELS, STATUS_LABELS, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
+import { LICENSE_LABELS, STATUS_LABELS, doseLabel, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
+import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
+import { FatLossNutrition } from "@/features/programs/NutritionPanels";
 import { CoachAvatar, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel } from "@/features/programs/ui";
 
 export default function ProgramDetailPage() {
@@ -80,11 +82,10 @@ export default function ProgramDetailPage() {
               {day.exercises.map((e) => <div key={e.position} className="pg-ex">
                 <span className="pg-ex-idx">{e.position}</span>
                 <div>
-                  <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{e.sets} 组 × {e.reps_label || e.reps}</span></div>
-                  <span className="pg-ex-meta">{[e.exercise_id && e.exercise_name !== e.display_name ? `动作库：${e.exercise_name}` : "", e.rpe ? `RPE ${e.rpe}` : "", e.rest_seconds ? `休息 ${e.rest_seconds} 秒` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
+                  <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
+                  <span className="pg-ex-meta">{[e.exercise_id && e.exercise_name !== e.display_name ? `动作库：${e.exercise_name}` : "", e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `组间歇 ${e.rest_label}` : e.rest_seconds ? `组间歇 ${e.rest_seconds} 秒` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
                   {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
                   {e.key_points.length ? <ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul> : null}
-                  {e.sources.length ? <div className="pg-src">来源：{e.sources.map((s) => `${s.ref ?? s.label}${s.evidence ? ` ${s.evidence}` : ""}`).join("；")}</div> : null}
                 </div>
               </div>)}
               {day.notes ? <div className="pg-note"><b>要点</b>{day.notes}</div> : null}
@@ -99,16 +100,17 @@ export default function ProgramDetailPage() {
           <div className="pg-equip">{program.equipment.map((n) => <span key={n}>{n}</span>)}</div>
           {missing.length ? <div className="pg-msg">动作库暂时没有：{[...new Set(missing)].join("、")}。加入后可以换成库里的动作。</div> : null}
         </section>
-        {program.phases.length ? <section className="pg-section"><h2>阶段</h2>
-          {program.phases.map((ph) => <div key={ph.name} className="pg-note"><b>第 {ph.weeks} 周 · {ph.name}</b>{ph.rule}</div>)}
+        {FATLOSS_PROGRAM_SLUGS.has(program.slug) ? <FatLossNutrition /> : program.phases.length ? <section className="pg-section"><h2>阶段</h2>
+          {program.phases.map((ph, i) => <div key={i} className="pg-note"><b>{/^\d/.test(ph.weeks) ? `第 ${ph.weeks} 周` : ph.weeks} · {ph.name}</b>{ph.rule}</div>)}
         </section> : null}
-        {program.rules.length ? <section className="pg-section"><h2>训练规则</h2>
+        {program.rules.length ? <section className="pg-section"><h2>{FATLOSS_PROGRAM_SLUGS.has(program.slug) ? "训练与有氧" : "训练规则"}</h2>
           <div className="pg-card"><ul className="pg-list">{program.rules.map((r) => <li key={r}>{r}</li>)}</ul></div>
         </section> : null}
         <section className="pg-section"><h2>来源与授权</h2>
           <div className="pg-card" data-testid="attribution">
             <div className="pg-tags"><span className="pg-tag">{LICENSE_LABELS[program.license_status]}</span><span className="pg-tag ghost">v{program.version}</span></div>
             <p style={{ opacity: 1 }}>{program.attribution}</p>
+            {FATLOSS_PROGRAM_SLUGS.has(program.slug) ? <p className="pg-muted">{NUTRITION_DISCLAIMER}</p> : null}
             {program.sources.length ? <ul className="pg-list pg-muted">{program.sources.map((s) => <li key={s.label + (s.evidence ?? "")}>{s.label}{s.evidence ? ` · ${s.evidence}` : ""}</li>)}</ul> : null}
           </div>
         </section>

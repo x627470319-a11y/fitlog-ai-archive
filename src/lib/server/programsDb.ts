@@ -80,6 +80,7 @@ export function initializeProgramTables(db: Database.Database) {
       reps INTEGER NOT NULL DEFAULT 10,
       reps_label TEXT NOT NULL DEFAULT '',
       rest_seconds INTEGER NOT NULL DEFAULT 0,
+      rest_label TEXT NOT NULL DEFAULT '',
       rpe REAL,
       weight_kg REAL,
       note TEXT NOT NULL DEFAULT '',
@@ -124,6 +125,9 @@ export function initializeProgramTables(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_program_exercises_day ON program_exercises(day_id, position);
     CREATE INDEX IF NOT EXISTS idx_user_programs_user ON user_programs(user_id, updated_at DESC);
   `);
+  // Internal-beta DBs created before rest_label existed (additive, idempotent).
+  const peCols = (db.prepare("PRAGMA table_info(program_exercises)").all() as { name: string }[]).map((c) => c.name);
+  if (!peCols.includes("rest_label")) db.exec("ALTER TABLE program_exercises ADD COLUMN rest_label TEXT NOT NULL DEFAULT ''");
   seedCoaches(db);
   for (const program of [...coachProgramSeed, ...editorialProgramSeed]) upsertProgram(db, program, { builtin: true });
 }
@@ -194,11 +198,11 @@ export function upsertProgram(db: Database.Database, program: ProgramInput, opti
     }
     const insertDay = db.prepare("INSERT INTO program_days (program_id, day_index, title, focus, warmup, notes) VALUES (?, ?, ?, ?, ?, ?)");
     const insertExercise = db.prepare(`INSERT INTO program_exercises (day_id, position, display_name, exercise_name, match_level, sets, reps, reps_label,
-      rest_seconds, rpe, weight_kg, note, key_points_json, regression, sources_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      rest_seconds, rest_label, rpe, weight_kg, note, key_points_json, regression, sources_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     for (const day of program.days) {
       const dayId = Number(insertDay.run(id, day.day_index, day.title, day.focus, day.warmup, day.notes).lastInsertRowid);
       for (const e of day.exercises) {
-        insertExercise.run(dayId, e.position, e.display_name, e.exercise_name, e.match, e.sets, e.reps, e.reps_label, e.rest_seconds, e.rpe, e.weight_kg,
+        insertExercise.run(dayId, e.position, e.display_name, e.exercise_name, e.match, e.sets, e.reps, e.reps_label, e.rest_seconds, e.rest_label ?? "", e.rpe, e.weight_kg,
           e.note, JSON.stringify(e.key_points), e.regression, JSON.stringify(e.sources));
       }
     }
