@@ -1,10 +1,12 @@
 import type { FoodHealthLevel } from "@/lib/shared/types";
 import { apiPath } from "@/lib/shared/basePath";
+import { buildFoodIconUrl, FOOD_ICONS_ENABLED } from "@/lib/shared/foodIcons";
 
 type FoodImageInput = {
   id?: number;
   name: string;
   category: string;
+  aliases?: string | null;
   health_level?: FoodHealthLevel | string;
 };
 
@@ -71,6 +73,8 @@ export function isRemotePlaceholderPhoto(url: string | null | undefined) {
 }
 
 export function buildFoodFallbackImageUrl(food: FoodImageInput) {
+  // 统一扁平图标（开关见 foodIcons.ts）；关闭后回到旧的 SVG 插画接口。
+  if (FOOD_ICONS_ENABLED) return buildFoodIconUrl(food);
   const params = new URLSearchParams({
     name: food.name,
     category: food.category,

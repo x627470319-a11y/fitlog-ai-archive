@@ -29,3 +29,9 @@ rm -rf /tmp/usda   # 用完删掉原始数据
 - source = `usda_fdc`，source_ref = `fdc:<fdcId>`；每次启动幂等 upsert。
 - 名称已存在且不是 usda_fdc（内置 / 自定义 / 管理员改过）→ 不动。
 - usda_fdc 行只在 `admin_locked = 0 AND is_custom = 0` 且数值有变化时刷新。
+
+## 食物图标（风格① 极简扁平）
+
+- 生成：`python3 scripts/foods/build-food-icons.py` → `public/food-media/icons/<slug>.svg`（156 个，手写 96×96 SVG，2–3 平涂色）+ `src/lib/shared/foodIconRules.json`（关键词 / 分类兜底）。
+- 匹配：`src/lib/shared/foodIcons.ts` → `resolveFoodIcon()`。先去掉括号注释，按「命中位置最靠后 → 关键词更长 → 分类更贴近」挑图标（中文中心词在后）；名称没命中时依次试别名、括号内注释，最后用分类兜底图标，不会出现空白。
+- 开关：`FOOD_ICONS_ENABLED`（默认 `true`，所有食物统一显示图标）。改成 `false` 就恢复旧逻辑（库里的照片 → `/api/food-library/image` 插画）。旧照片文件没删，库里的 `image_url` 也没改，只是另外放在 `photo_url` 字段供后台编辑。

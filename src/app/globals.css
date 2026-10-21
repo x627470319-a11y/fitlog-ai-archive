@@ -3011,6 +3011,24 @@ textarea:focus {
   object-fit: cover;
 }
 
+/* 统一扁平食物图标（src/lib/shared/foodIcons.ts 开关）：完整显示、居中留白，不裁切 */
+.food-library-image:has(img[src*="/food-media/icons/"]),
+.food-detail-image:has(img[src*="/food-media/icons/"]) {
+  background: color-mix(in srgb, var(--accent, #ff5414) 6%, var(--surface-2));
+}
+
+.food-library-image img[src*="/food-media/icons/"],
+.food-detail-image img[src*="/food-media/icons/"] {
+  object-fit: contain;
+  padding: 13% 0;
+}
+
+.quick-food-thumb[src*="/food-media/icons/"] {
+  object-fit: contain;
+  padding: 5px;
+  background: color-mix(in srgb, var(--accent, #ff5414) 6%, var(--surface-2));
+}
+
 .food-detail-image .icon-button {
   position: absolute;
   top: 10px;

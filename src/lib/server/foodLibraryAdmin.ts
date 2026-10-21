@@ -54,7 +54,8 @@ function cleanText(value: unknown, maxLength: number) {
 
 function cleanImageUrl(value: unknown) {
   const imageUrl = cleanText(value, 500);
-  return imageUrl.startsWith("/api/food-library/image") ? "" : imageUrl;
+  // 自动生成的插画 / 统一图标都不写回库里，只保存真正上传或指定的图片。
+  return imageUrl.startsWith("/api/food-library/image") || imageUrl.includes("/food-media/icons/") ? "" : imageUrl;
 }
 
 function cleanNumber(value: unknown) {

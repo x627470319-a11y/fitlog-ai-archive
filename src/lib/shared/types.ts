@@ -60,6 +60,8 @@ export type FoodLibraryItem = MealAnalysisItem & {
   category: string;
   aliases: string;
   image_url: string;
+  /** 库里原始存的照片地址（统一图标模式下 image_url 是图标，这里保留原值供后台编辑）。 */
+  photo_url?: string;
   admin_locked: boolean;
   is_custom: boolean;
   health_level: FoodHealthLevel;

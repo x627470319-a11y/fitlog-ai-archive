@@ -14,6 +14,7 @@ import {
 } from "@/lib/shared/energy";
 import { classifyFoodHealth } from "@/lib/shared/foodHealth";
 import { buildFoodPhotoUrl, isRemotePlaceholderPhoto } from "@/lib/shared/foodImage";
+import { buildFoodIconUrl, FOOD_ICONS_ENABLED } from "@/lib/shared/foodIcons";
 import { evaluateFoodDataQuality } from "@/lib/shared/foodQuality";
 import { round1 } from "@/lib/shared/number";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
@@ -1010,7 +1011,13 @@ function foodLibraryRowToItem(row: FoodLibraryRow): FoodLibraryItem {
     ...quality,
     admin_locked: Boolean(row.admin_locked),
     is_custom: Boolean(row.is_custom),
-    image_url: row.image_url && !isRemotePlaceholderPhoto(row.image_url) ? row.image_url : buildFoodPhotoUrl({ id: row.id, name: row.name, category: row.category, health_level: health.health_level })
+    // 开关打开时所有食物统一用扁平图标；库里原有的照片地址原样保留在 photo_url（管理后台编辑用），文件也未删除。
+    image_url: FOOD_ICONS_ENABLED
+      ? buildFoodIconUrl({ name: row.name, category: row.category, aliases: row.aliases })
+      : row.image_url && !isRemotePlaceholderPhoto(row.image_url)
+        ? row.image_url
+        : buildFoodPhotoUrl({ id: row.id, name: row.name, category: row.category, health_level: health.health_level }),
+    photo_url: row.image_url && !isRemotePlaceholderPhoto(row.image_url) ? row.image_url : ""
   };
 }
 
