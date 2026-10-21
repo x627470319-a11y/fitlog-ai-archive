@@ -3011,6 +3011,24 @@ textarea:focus {
   object-fit: cover;
 }
 
+/* 统一扁平食物图标（src/lib/shared/foodIcons.ts 开关）：完整显示、居中留白，不裁切 */
+.food-library-image:has(img[src*="/food-media/icons/"]),
+.food-detail-image:has(img[src*="/food-media/icons/"]) {
+  background: color-mix(in srgb, var(--accent, #ff5414) 6%, var(--surface-2));
+}
+
+.food-library-image img[src*="/food-media/icons/"],
+.food-detail-image img[src*="/food-media/icons/"] {
+  object-fit: contain;
+  padding: 13% 0;
+}
+
+.quick-food-thumb[src*="/food-media/icons/"] {
+  object-fit: contain;
+  padding: 5px;
+  background: color-mix(in srgb, var(--accent, #ff5414) 6%, var(--surface-2));
+}
+
 .food-detail-image .icon-button {
   position: absolute;
   top: 10px;
@@ -4239,4 +4257,44 @@ textarea:focus {
   .admin-actions .button {
     flex: 1;
   }
+}
+
+/* 扩展营养素（膳食纤维 / 糖 / 钠），目前只有 USDA 条目有数据 */
+.food-extra-nutrients {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+}
+
+.food-extra-nutrients .food-extra-scope {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.food-extra-nutrients div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line, color-mix(in srgb, var(--muted) 30%, transparent));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.food-extra-nutrients strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.food-extra-nutrients.compact {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
 }

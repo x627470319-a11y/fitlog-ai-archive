@@ -71,7 +71,8 @@ const foodSourceLabels: Record<FoodNutritionSource, string> = {
   prepared_food_estimate: "菜品估算",
   packaged_average: "包装均值",
   condiment_estimate: "油脂调味估算",
-  builtin_estimate: "内置估算"
+  builtin_estimate: "内置估算",
+  usda_fdc: "USDA FoodData Central"
 };
 
 const foodSourceOptions = Object.entries(foodSourceLabels) as Array<[FoodNutritionSource, string]>;
@@ -365,7 +366,7 @@ export default function AdminPage() {
       name: food.name,
       category: food.category,
       aliases: food.aliases,
-      image_url: food.image_url.startsWith("/api/food-library/image") ? "" : food.image_url,
+      image_url: food.photo_url ?? (food.image_url.startsWith("/api/food-library/image") || food.image_url.includes("/food-media/icons/") ? "" : food.image_url),
       default_weight_g: food.default_weight_g,
       calories_per_100g: food.calories_per_100g,
       protein_per_100g: food.protein_per_100g,

@@ -6,7 +6,7 @@ export type ActivityLevel = "久坐" | "轻度活动" | "中等活动" | "高活
 export type TrainingExperience = "新手" | "有基础" | "进阶";
 export type FoodHealthLevel = "green" | "yellow" | "red";
 export type FoodDataQualityLevel = "high" | "medium" | "low";
-export type FoodNutritionSource = "reference_food_database" | "prepared_food_estimate" | "packaged_average" | "condiment_estimate" | "builtin_estimate";
+export type FoodNutritionSource = "reference_food_database" | "prepared_food_estimate" | "packaged_average" | "condiment_estimate" | "builtin_estimate" | "usda_fdc";
 export type AiMode = "mock" | "openai" | "openai-compatible";
 export type UserRole = "admin" | "user" | "guest";
 export type EntitlementSource = "invite" | "admin_grant" | "subscription" | "own_api_key";
@@ -60,6 +60,8 @@ export type FoodLibraryItem = MealAnalysisItem & {
   category: string;
   aliases: string;
   image_url: string;
+  /** 库里原始存的照片地址（统一图标模式下 image_url 是图标，这里保留原值供后台编辑）。 */
+  photo_url?: string;
   admin_locked: boolean;
   is_custom: boolean;
   health_level: FoodHealthLevel;
@@ -74,7 +76,12 @@ export type FoodLibraryItem = MealAnalysisItem & {
   protein_per_100g: number;
   carbs_per_100g: number;
   fat_per_100g: number;
+  /** 以下三项仅部分来源（如 USDA）提供；null 表示暂无数据 */
+  fiber_per_100g: number | null;
+  sugar_per_100g: number | null;
+  sodium_mg_per_100g: number | null;
   source: FoodNutritionSource | string;
+  source_ref: string;
 };
 
 export type TrainingLog = {

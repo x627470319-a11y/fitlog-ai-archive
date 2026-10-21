@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonFromError } from "@/lib/server/api";
 import { requireCurrentUser } from "@/lib/server/auth";
-import { countFoodLibraryItems, getFoodLibraryItems } from "@/lib/server/repository";
+import { FOOD_LIBRARY_MAX_LIMIT, countFoodLibraryItems, getFoodLibraryItems } from "@/lib/server/repository";
 import { toNumber } from "@/lib/shared/number";
 
 export const runtime = "nodejs";
@@ -22,9 +22,9 @@ export function GET(request: NextRequest) {
     const health = params.get("health");
     if (health && health !== "全部" && health !== "all") {
       // health_level is derived per row, so filter in JS and page the result.
-      const all = getFoodLibraryItems({ ...filters, limit: 1000, offset: 0 }).filter((food) => food.health_level === health);
+      const all = getFoodLibraryItems({ ...filters, limit: FOOD_LIBRARY_MAX_LIMIT, offset: 0 }).filter((food) => food.health_level === health);
       const start = Math.max(0, Math.round(filters.offset));
-      const size = Math.max(1, Math.min(1000, Math.round(filters.limit)));
+      const size = Math.max(1, Math.min(500, Math.round(filters.limit)));
       return NextResponse.json({ foods: all.slice(start, start + size), total: all.length });
     }
     const foods = getFoodLibraryItems(filters);

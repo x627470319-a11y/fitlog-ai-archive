@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Apple, Info, Plus, Search, X } from "lucide-react";
+import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
@@ -190,7 +191,7 @@ export default function FoodsPage() {
 
         <div className="food-data-note">
           <strong>共 {totalFoods} 项，已显示 {foods.length} 项{hasMore ? "，下滑加载更多" : ""}</strong>
-          <p>基础食材按公开营养数据库和常见食物成分表整理；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
+          <p>基础食材按公开营养数据库和常见食物成分表整理，标注「USDA 数据库」的条目数据来源：USDA FoodData Central；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
         </div>
       </section>
 
@@ -275,6 +276,7 @@ function FoodLibraryCard({
             <strong>{round(food.fat_per_100g)}g</strong>
           </div>
         </div>
+        <FoodExtraNutrients food={food} compact />
 
         <p className="food-health-copy">{food.health_reason}</p>
         <p className="food-source-note">
@@ -389,6 +391,7 @@ function FoodDetailModal({
               <strong>{round(food.fat_per_100g)}g</strong>
             </div>
           </div>
+          <FoodExtraNutrients food={food} portionG={portionG} />
 
           <div className={`food-advice-box ${food.health_level}`}>
             <strong>减脂建议</strong>

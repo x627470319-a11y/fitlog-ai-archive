@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getAiSettings, getFoodLibraryItems } from "@/lib/server/repository";
+import { FOOD_LIBRARY_MAX_LIMIT, getAiSettings, getFoodLibraryItems } from "@/lib/server/repository";
 import { foodLibrarySeed, type FoodLibrarySeedItem } from "@/lib/server/foodLibrarySeed";
 import type { FoodLibraryItem, MealAnalysisResult } from "@/lib/shared/types";
 
@@ -16,7 +16,7 @@ type AnalyzeMealTextInput = {
 type FoodNutritionReference = Pick<
   FoodLibraryItem | FoodLibrarySeedItem,
   "name" | "aliases" | "default_weight_g" | "calories_per_100g" | "protein_per_100g" | "carbs_per_100g" | "fat_per_100g"
->;
+> & { source?: string };
 
 export type MealAnalysisServiceResult = {
   analysis: MealAnalysisResult;
@@ -546,8 +546,10 @@ function findFoodLibraryMatch(name: string, foodLibrary = getRuntimeFoodLibrary(
 
   if (exactMatch) return exactMatch;
 
+  // 模糊匹配只在内置 / 自定义条目里做；USDA 扩展条目名字带生熟、部位等限定，只接受完全匹配，避免误配
   return (
     foodLibrary.find((food) => {
+      if (food.source === "usda_fdc") return false;
       const names = [food.name, ...(food.aliases ? food.aliases.split(",") : [])].map((value) => normalizeFoodName(value)).filter(Boolean);
       return names.some((candidate) => normalizedName.includes(candidate) || candidate.includes(normalizedName));
     }) ?? null
@@ -555,14 +557,16 @@ function findFoodLibraryMatch(name: string, foodLibrary = getRuntimeFoodLibrary(
 }
 
 function getFoodNameHints() {
+  // 提示词只放内置 / 自定义食物名；USDA 扩展 1000+ 条会让提示词过长
   return getRuntimeFoodLibrary()
+    .filter((food) => food.source !== "usda_fdc")
     .map((food) => food.name)
     .join("、");
 }
 
 function getRuntimeFoodLibrary(): FoodNutritionReference[] {
   try {
-    const foods = getFoodLibraryItems({ limit: 1000 });
+    const foods = getFoodLibraryItems({ limit: FOOD_LIBRARY_MAX_LIMIT });
     if (foods.length) return foods;
   } catch (error) {
     console.warn("Falling back to seed food library for AI nutrition matching", error);
@@ -753,7 +757,11 @@ function extractTextFoodItems(text: string, foodLibrary: FoodNutritionReference[
       }))
     )
     .filter((candidate) => candidate.normalizedName.length >= 2 || allowedSingleCharacterFoodAliases.has(candidate.normalizedName))
-    .sort((left, right) => right.normalizedName.length - left.normalizedName.length);
+    .sort(
+      (left, right) =>
+        right.normalizedName.length - left.normalizedName.length ||
+        Number(left.food.source === "usda_fdc") - Number(right.food.source === "usda_fdc")
+    );
 
   const items: MealAnalysisResult["items"] = [];
   const usedFoodNames = new Set<string>();
