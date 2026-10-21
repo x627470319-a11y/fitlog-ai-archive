@@ -1,4 +1,0 @@
-.views { display: inline-flex; gap: 6px; align-items: center; align-self: flex-start; width: fit-content; padding: 0; background: transparent; }
-.views a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: var(--bw) solid var(--line); border-radius: var(--r-pill); background: var(--card); box-shadow: var(--skin-shadow); font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
-.views a[aria-current="page"] { background: var(--block); border-color: var(--block); color: var(--on-block); font-weight: 700; }
-.views a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
