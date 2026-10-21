@@ -32,3 +32,10 @@
 .guest-logout-actions { display: grid; gap: 8px; }
 .guest-logout-actions .button { width: 100%; min-height: 44px; justify-content: center; }
 .guest-logout-actions .button.ghost { border: 0; background: transparent; color: var(--muted); }
+
+/* QA2 #23: touch targets ≥ 40px (were 16–30px) */
+.mini-action { min-height: 40px; padding-inline: 12px; }
+.auth-inline-link a,
+.welcome-trust a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; }
+.checkbox-row input[type="checkbox"] { width: 22px; min-width: 22px; height: 22px; }
+/* 3D labels keep their size on purpose (overflow:hidden + 10 labels); the machine picker below (68px rows) is the touch-friendly path. */
