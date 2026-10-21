@@ -45,3 +45,6 @@
 .training-views a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: var(--bw) solid var(--line); border-radius: var(--r-pill); background: var(--card); box-shadow: var(--skin-shadow); font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .training-views a[aria-current="page"] { background: var(--block); border-color: var(--block); color: var(--on-block); font-weight: 700; }
 .training-views a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* QA2 #13: plan → 记录 scrolls to the form; keep its heading clear of the sticky top bar. */
+#training-form { scroll-margin-top: calc(84px + var(--sa-top, 0px)); }
