@@ -1,4 +1,5 @@
 // Pre-renders public/gym-assets/library/{thumb,top}/<kind>.png from the 3D models.
+// QA2 #27: only the .webp twins are shipped — convert the rendered PNGs to WebP (q≈82) and delete the PNGs before committing.
 // Dev-only tool (not a project dependency). Needs `esbuild` and `playwright-core` installed in
 // some directory plus a local Chrome:
 //   GYM_TOOLS=/path/to/tools node scripts/gym-assets/render-gym-assets.mjs [kind ...]
