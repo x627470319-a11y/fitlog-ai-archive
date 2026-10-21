@@ -5,6 +5,7 @@ import { requireCurrentUser } from "@/lib/server/auth";
 import { createFoodLog, getFoodLogs } from "@/lib/server/repository";
 import { todayLocalDate } from "@/lib/shared/date";
 import { round1 } from "@/lib/shared/number";
+import { recordDateError, validateFoodItems } from "@/lib/shared/limits";
 import type { Confidence, MealAnalysisItem, MealType } from "@/lib/shared/types";
 
 export const runtime = "nodejs";
@@ -23,6 +24,13 @@ export async function POST(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
     const body = await request.json();
+    // QA2 #2: range-check raw items before normalising (normalising used to silently zero negatives).
+    const rawItems = Array.isArray(body.items) ? (body.items as Array<Record<string, unknown>>) : [];
+    const date = typeof body.date === "string" && body.date ? body.date : todayLocalDate();
+    const invalid = recordDateError(date) ?? validateFoodItems(rawItems);
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 });
+    }
     const items = normalizeItems(body.items);
     const totals = items.reduce(
       (sum, item) => ({
@@ -39,7 +47,7 @@ export async function POST(request: NextRequest) {
     }
 
     const log = createFoodLog(user.id, {
-      date: typeof body.date === "string" ? body.date : todayLocalDate(),
+      date,
       meal_type: normalizeMealType(body.meal_type),
       image_path: typeof body.image_path === "string" ? body.image_path : null,
       total_calories: round1(totals.calories),

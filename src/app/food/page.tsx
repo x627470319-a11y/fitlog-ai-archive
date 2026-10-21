@@ -11,6 +11,7 @@ import { classifyFoodHealth, type FoodHealthInfo } from "@/lib/shared/foodHealth
 import { buildFoodFallbackImageUrl } from "@/lib/shared/foodImage";
 import { getFoodSourceInfo } from "@/lib/shared/foodSource";
 import { round1 } from "@/lib/shared/number";
+import { FOOD_ITEM_LIMITS, recordDateError, validateFoodItems } from "@/lib/shared/limits";
 import type {
   Confidence,
   DashboardData,
@@ -410,6 +411,12 @@ export default function FoodPage() {
   async function saveCurrentLog() {
     if (!items.length) {
       setError("请先分析图片或手动添加食物。");
+      return;
+    }
+    // QA2 #2: same limits as the API, checked before the request so the message shows in the editor.
+    const invalid = recordDateError(date) ?? validateFoodItems(items as unknown as Array<Record<string, unknown>>);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 
@@ -966,11 +973,11 @@ export default function FoodPage() {
                         <span>{health.health_reason}</span>
                       </div>
                       <div className="nutrition-grid">
-                        <NumberField label="重量g" value={item.estimated_weight_g} onChange={(value) => updateItem(index, "estimated_weight_g", value)} />
-                        <NumberField label="热量" value={item.calories} onChange={(value) => updateItem(index, "calories", value)} />
-                        <NumberField label="蛋白" value={item.protein} onChange={(value) => updateItem(index, "protein", value)} />
-                        <NumberField label="碳水" value={item.carbs} onChange={(value) => updateItem(index, "carbs", value)} />
-                        <NumberField label="脂肪" value={item.fat} onChange={(value) => updateItem(index, "fat", value)} />
+                        <NumberField label="重量g" max={FOOD_ITEM_LIMITS.estimated_weight_g.max} value={item.estimated_weight_g} onChange={(value) => updateItem(index, "estimated_weight_g", value)} />
+                        <NumberField label="热量" max={FOOD_ITEM_LIMITS.calories.max} value={item.calories} onChange={(value) => updateItem(index, "calories", value)} />
+                        <NumberField label="蛋白" max={FOOD_ITEM_LIMITS.protein.max} value={item.protein} onChange={(value) => updateItem(index, "protein", value)} />
+                        <NumberField label="碳水" max={FOOD_ITEM_LIMITS.carbs.max} value={item.carbs} onChange={(value) => updateItem(index, "carbs", value)} />
+                        <NumberField label="脂肪" max={FOOD_ITEM_LIMITS.fat.max} value={item.fat} onChange={(value) => updateItem(index, "fat", value)} />
                       </div>
                       <div className="item-save-row">
                         <span>数值修正后可保存为常用食物，之后不用重复改。</span>
@@ -997,6 +1004,7 @@ export default function FoodPage() {
               </label>
             </div>
 
+            {error ? <div className="meal-editor-error"><ErrorBlock message={error} /></div> : null}
             <div className="meal-editor-actions">
               <button className="button secondary" type="button" onClick={addItem}>
                 <Plus size={18} />
@@ -1116,16 +1124,18 @@ function LibraryQuickFoodCard({
 function NumberField({
   label,
   value,
-  onChange
+  onChange,
+  max
 }: {
   label: string;
   value: number;
   onChange: (value: string) => void;
+  max?: number;
 }) {
   return (
     <label>
       <span>{label}</span>
-      <input type="number" inputMode="decimal" min="0" step="0.1" value={value} onChange={(event) => onChange(event.target.value)} />
+      <input type="number" inputMode="decimal" min="0" max={max} step="0.1" value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

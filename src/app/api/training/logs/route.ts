@@ -5,6 +5,7 @@ import { requireCurrentUser } from "@/lib/server/auth";
 import { createTrainingLog, getTrainingLogs } from "@/lib/server/repository";
 import { todayLocalDate } from "@/lib/shared/date";
 import { toNumber } from "@/lib/shared/number";
+import { validateTrainingInput } from "@/lib/shared/limits";
 import type { TrainingType } from "@/lib/shared/types";
 
 export const runtime = "nodejs";
@@ -29,8 +30,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "请选择或填写训练动作。" }, { status: 400 });
     }
 
+    const date = typeof body.date === "string" && body.date ? body.date : todayLocalDate();
+    // QA2 #1: reject impossible values instead of storing them (they skewed weekly volume and the AI advice).
+    const invalid = validateTrainingInput({ ...body, date, exercise_name: exerciseName });
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 });
+    }
+
     const log = createTrainingLog(user.id, {
-      date: typeof body.date === "string" ? body.date : todayLocalDate(),
+      date,
       training_type: normalizeTrainingType(body.training_type),
       muscle_group: typeof body.muscle_group === "string" && body.muscle_group ? body.muscle_group : "全身",
       exercise_name: exerciseName,
