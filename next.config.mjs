@@ -15,12 +15,12 @@ const nextConfig = {
     // safe to cache for a year. Food/exercise media are not versioned, so a shorter window.
     // QA2 #21: baseline security headers. CSP is limited to directives that can't break Next's inline
     // bootstrap scripts / three.js workers (no script-src); the APK WebView loads pages top-level, not framed.
+    // HSTS is deliberately left to nginx: the shared host also serves plain HTTP on :3000 for other apps.
     const security = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
-      { key: "Strict-Transport-Security", value: "max-age=15552000" },
       { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" }
     ];
     return [
