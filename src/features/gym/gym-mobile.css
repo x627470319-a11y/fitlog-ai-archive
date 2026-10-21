@@ -38,7 +38,7 @@ html .gym-page .gym-grid-map.is-compact .gym-grid-coach { width: 32px; height: 3
   html .gym-page .gym-toolbar .gym-room-title { flex: 1 1 100%; font-size: 16px; }
   html .gym-page .gym-toolbar .gym-view-switch,
   html .gym-page .gym-toolbar .gym-overview { display: none; }
-  html .gym-page .gym-toolbar .gym-toggle { min-height: 36px; font-size: 13px; }
+  html .gym-page .gym-toolbar .gym-toggle { min-height: 44px; font-size: 14px; }
   html .gym-page .gym-viewport {
     order: 2; position: relative;
     height: min(52dvh, 420px); min-height: 260px;

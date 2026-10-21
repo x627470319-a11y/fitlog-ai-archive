@@ -354,7 +354,7 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .chip-scroller .filter-chip {
   flex: 0 0 auto;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   border: var(--bw, 1px) solid var(--line);
   background: var(--card);
