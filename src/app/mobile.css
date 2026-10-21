@@ -505,3 +505,88 @@ html[data-kb="open"] .sticky-save-bar {
     color: var(--muted);
   }
 }
+
+/* ---------- #20 type floor on phones: helper text ≥12px (was 10–11px) ---------- */
+@media (max-width: 1023px) {
+  .signal-badge,
+  .daily-action-number small,
+  .stat-label,
+  .dashboard-focus-stat .stat-title,
+  .dashboard-focus-stat small,
+  .meal-pill small,
+  .meal-pill span,
+  .today-task-card p,
+  .today-task-card span,
+  .today-task-card .task-chip,
+  .bar-column small,
+  .chart-labels small,
+  .training-method-card span,
+  .theme-skin-option small,
+  .theme-swatch small,
+  .theme-preview-days b,
+  .mini-usage-row small,
+  .admin-food-row small,
+  .admin-food-row span,
+  .admin-food-status {
+    font-size: 12px;
+  }
+}
+
+/* ---------- #21 44px touch targets on phones ---------- */
+@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+  .mini-action,
+  .food-card-actions .button,
+  .timer-actions .button,
+  .timer-actions .icon-button,
+  .icon-button,
+  .tab-row button,
+  .segmented button,
+  .training-views a,
+  .training-views button {
+    min-height: var(--tap);
+  }
+  .icon-button,
+  .timer-actions .icon-button {
+    min-width: var(--tap);
+  }
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: var(--tap);
+  }
+  .topbar-user > a.topbar-guest-upgrade {
+    height: var(--tap);
+    min-width: var(--tap);
+  }
+}
+
+/* ---------- #24 admin on a phone: 16px fields so iOS doesn't zoom ---------- */
+/* (also #17 on the programs branch). !important: several feature sheets set 12–14px with class selectors. */
+@media (max-width: 1023px) {
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  main select,
+  main textarea,
+  [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  [role="dialog"] select,
+  [role="dialog"] textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- #25 no top-right primary action on phones (the in-page button / tab bar already cover it) ---------- */
+@media (max-width: 1023px) {
+  .page-header .icon-button.primary[aria-label="新增饮食"] {
+    display: none;
+  }
+}
+
+/* ---------- #7 /exercises: tips folded ---------- */
+.training-method-fold summary {
+  display: flex;
+  min-height: var(--tap);
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+.training-method-fold[open] summary {
+  margin-bottom: 10px;
+}

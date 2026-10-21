@@ -2,7 +2,8 @@
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowUp, ChevronLeft, Search } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -47,6 +48,13 @@ export default function ExercisesPage() {
   // QA #28: show 12 at a time (page was 33k px tall on phones); details are folded per card.
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  // Mobile #7: "回到顶部" once the list is two screens down.
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 2);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -87,61 +95,59 @@ export default function ExercisesPage() {
 
   return (
     <div className="page-stack">
+      {/* Mobile #7: back link, sticky search + muscle chips, other filters scroll away, tips folded. */}
+      <Link className="theme-back page-back-link" href="/training">
+        <ChevronLeft size={18} />
+        训练记录
+      </Link>
       <PageHeader title="动作库" description="按部位、类型和器械筛选常用动作" />
 
-      <section className="panel">
+      <section className="food-library-tools food-search-sticky">
         <div className="search-box">
           <Search size={18} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索动作、肌群或提示" />
+          <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索动作、肌群或提示" aria-label="搜索动作" />
         </div>
-        <div className="form-grid three">
-          <label>
-            <span>肌肉群</span>
-            <select value={muscle} onChange={(event) => setMuscle(event.target.value)}>
-              <option value="">全部</option>
-              {muscleGroups.map((group) => (
-                <option key={group} value={group}>
-                  {group}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>训练类型</span>
-            <select value={trainingType} onChange={(event) => setTrainingType(event.target.value)}>
-              <option value="">全部</option>
-              {trainingTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>器械</span>
-            <select value={equipment} onChange={(event) => setEquipment(event.target.value)}>
-              <option value="">全部</option>
-              {equipmentTypes.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="chip-scroller" role="group" aria-label="肌肉群">
+          {["", ...muscleGroups].map((group) => (
+            <button key={group || "all"} type="button" className="filter-chip" aria-pressed={muscle === group} onClick={() => setMuscle(group)}>
+              {group || "全部"}
+            </button>
+          ))}
         </div>
       </section>
+      <div className="filter-select-row">
+        <select value={trainingType} onChange={(event) => setTrainingType(event.target.value)} aria-label="训练类型">
+          <option value="">全部类型</option>
+          {trainingTypes.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </select>
+        <select value={equipment} onChange={(event) => setEquipment(event.target.value)} aria-label="器械">
+          <option value="">全部器械</option>
+          {equipmentTypes.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* QA2 #14: the method cards are browsing tips, not results — hide them while searching or filtering. */}
       {!query.trim() && !muscle && !trainingType && !equipment ? (
-        <section className="training-method-grid" aria-label="训练方式建议">
-          {trainingMethods.map((method) => (
-            <article className="training-method-card" key={method.title}>
-              <span>{method.tag}</span>
-              <strong>{method.title}</strong>
-              <p>{method.copy}</p>
-            </article>
-          ))}
-        </section>
+        <details className="panel training-method-fold">
+          <summary>训练方式建议（{trainingMethods.length}）</summary>
+          <section className="training-method-grid" aria-label="训练方式建议">
+            {trainingMethods.map((method) => (
+              <article className="training-method-card" key={method.title}>
+                <span>{method.tag}</span>
+                <strong>{method.title}</strong>
+                <p>{method.copy}</p>
+              </article>
+            ))}
+          </section>
+        </details>
       ) : !loading ? (
         <p className="exercise-result-count" aria-live="polite">找到 {exercises.length} 个动作</p>
       ) : null}
@@ -160,6 +166,12 @@ export default function ExercisesPage() {
             显示更多（还有 {exercises.length - visible} 个动作）
           </button>
         </div>
+      ) : null}
+      {showTop ? (
+        <button className="back-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <ArrowUp size={18} />
+          回到顶部
+        </button>
       ) : null}
     </div>
   );
