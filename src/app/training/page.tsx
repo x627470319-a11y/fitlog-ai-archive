@@ -472,7 +472,7 @@ export default function TrainingPage() {
         </section>
       ) : null}
 
-      <form className="panel" id="training-form" onSubmit={saveTraining}>
+      <form className="panel" id="training-form" onSubmit={saveTraining} noValidate>
         <div className="section-head">
           <div>
             <h2>新增训练</h2>

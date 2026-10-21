@@ -169,7 +169,7 @@ export default function SettingsPage() {
       {error ? <ErrorBlock message={error} /> : null}
 
       {settings ? (
-        <form className="panel" onSubmit={save}>
+        <form className="panel" onSubmit={save} noValidate>
           <div className="section-head">
             <div>
               <h2>身体目标</h2>

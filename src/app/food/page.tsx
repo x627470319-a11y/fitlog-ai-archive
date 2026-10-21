@@ -944,7 +944,7 @@ export default function FoodPage() {
       {editorOpen && items.length ? (
         <div className="meal-editor-overlay" role="dialog" aria-modal="true" aria-label="本餐估算编辑">
           <button className="meal-editor-backdrop" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭本餐估算" />
-          <form className="meal-editor-sheet" onSubmit={saveLog}>
+          <form className="meal-editor-sheet" onSubmit={saveLog} noValidate>
             <div className="meal-editor-header">
               <div>
                 <h2>本餐估算</h2>
