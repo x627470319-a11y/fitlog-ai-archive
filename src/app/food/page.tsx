@@ -93,6 +93,8 @@ type SaveFeedback = {
   message: string;
 };
 
+const QUICK_FOOD_PAGE = 24;
+
 export default function FoodPage() {
   const draftHydratedRef = useRef(false);
   const [date, setDate] = useState(todayLocalDate());
@@ -107,6 +109,8 @@ export default function FoodPage() {
   const [logs, setLogs] = useState<FoodLog[]>([]);
   const [favoriteFoods, setFavoriteFoods] = useState<FavoriteFood[]>([]);
   const [libraryFoods, setLibraryFoods] = useState<FoodLibraryItem[]>([]);
+  // QA2 #16: render 24 quick foods first (was 120 cards / 2.4k DOM nodes), more on demand.
+  const [quickVisible, setQuickVisible] = useState(QUICK_FOOD_PAGE);
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryCategory, setLibraryCategory] = useState("全部");
   const [libraryQuality, setLibraryQuality] = useState<FoodDataQualityLevel | "全部">("全部");
@@ -258,6 +262,7 @@ export default function FoodPage() {
       if (response.ok) {
         const foods = data.foods ?? [];
         setLibraryFoods(foods);
+        setQuickVisible(QUICK_FOOD_PAGE);
         setLibraryTotal(Number.isFinite(data.total) ? data.total : foods.length);
       }
     } finally {
@@ -640,7 +645,8 @@ export default function FoodPage() {
     limit?: number;
     compact?: boolean;
   } = {}) {
-    const visibleFoods = typeof limit === "number" ? libraryFoods.slice(0, limit) : libraryFoods;
+    const visibleFoods = libraryFoods.slice(0, typeof limit === "number" ? limit : quickVisible);
+    const moreLoaded = typeof limit === "number" ? 0 : libraryFoods.length - visibleFoods.length;
 
     return (
     <div className={`quick-section inline-library-section ${compact ? "editor-library-section" : ""}`}>
@@ -690,6 +696,13 @@ export default function FoodPage() {
           <p className="empty-text">{libraryLoading ? "正在搜索食物库..." : "没有匹配的食物"}</p>
         )}
       </div>
+      {moreLoaded > 0 ? (
+        <div className="food-library-more">
+          <button className="button secondary" type="button" onClick={() => setQuickVisible((value) => value + QUICK_FOOD_PAGE)}>
+            显示更多（还有 {moreLoaded} 项）
+          </button>
+        </div>
+      ) : null}
     </div>
     );
   }
