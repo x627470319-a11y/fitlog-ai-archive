@@ -269,6 +269,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       // QA #10: keep every label fully inside the canvas and avoid overlaps.
       // The selected label is placed first; others nudge up once, then hide if they still collide.
       const { width, height } = viewport;
+      // QA2 #10: the sticky page header can cover the top of the canvas once the page scrolls.
+      const topInset = (() => { const bar = document.querySelector(".topbar"); if (!bar) return 0; const hostTop = host.getBoundingClientRect().top; return Math.max(0, Math.min(height * 0.6, bar.getBoundingClientRect().bottom - hostTop)); })();
       const placed: Array<{ l: number; t: number; r: number; b: number }> = [];
       const selId = state.selectedId;
       const order = [...machines].sort((a, b) => Number(b.id === selId) - Number(a.id === selId));
@@ -282,11 +284,11 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
         const w = label.offsetWidth || 30, h = label.offsetHeight || 22;
         const halfW = w / 2 + 6, halfH = h / 2 + 4;
         const x = Math.max(halfW, Math.min(width - halfW, (projection.x + 1) * width / 2));
-        let y = Math.max(halfH, Math.min(height - halfH, (1 - projection.y) * height / 2));
+        let y = Math.max(halfH + topInset, Math.min(height - halfH, (1 - projection.y) * height / 2));
         if (!hidden) {
           const hit = (yy: number) => placed.some(p => x - w / 2 < p.r && x + w / 2 > p.l && yy - h / 2 < p.b && yy + h / 2 > p.t);
           if (hit(y)) {
-            const up = Math.max(halfH, y - h - 2);
+            const up = Math.max(halfH + topInset, y - h - 2);
             if (!selected && !hit(up)) y = up; else if (!selected) hidden = true;
           }
         }
@@ -339,6 +341,8 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   renderer.domElement.addEventListener("pointermove", move);
   renderer.domElement.addEventListener("webglcontextlost", lost);
   document.addEventListener("visibilitychange", visibility);
+  const onScroll = () => { labelsDirty = true; wake(); };
+  window.addEventListener("scroll", onScroll, { passive: true });
   function resize() {
     const { width, height } = host.getBoundingClientRect(); if (!width || !height) return;
     viewport = { width, height }; renderer.setSize(width, height);
@@ -357,6 +361,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       renderer.domElement.removeEventListener("pointerdown", down); renderer.domElement.removeEventListener("pointerup", up);
       renderer.domElement.removeEventListener("pointermove", move); renderer.domElement.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("scroll", onScroll);
       const geometries = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>();
       scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { geometries.add(o.geometry); for (const m of [o.material].flat()) mats.add(m); } });
       mats.forEach(m => { for (const key of ["map", "emissiveMap", "bumpMap", "roughnessMap"] as const) (m as THREE.MeshStandardMaterial)[key]?.dispose?.(); m.dispose(); });
