@@ -33,6 +33,14 @@ export function evaluateFoodDataQuality(input: FoodQualityInput): FoodQualityInf
     return qualityInfo("high", "管理员已校准", "管理员已手动修正过，重启或部署不会被内置数据覆盖。", false);
   }
 
+  if (source === "usda_fdc" && category !== "家常外卖" && category !== "油脂调味") {
+    if (highImpactServing) {
+      return qualityInfo("medium", "高热量需称量", "USDA 实验室分析值较稳，但单位热量或脂肪较高，建议按实际克重记录。", false);
+    }
+
+    return qualityInfo("high", "基础数据较稳", "来自 USDA FoodData Central 实验室分析值，注意区分生重 / 熟重，主要修正实际重量。", false);
+  }
+
   if (source === "reference_food_database") {
     if (highImpactServing) {
       return qualityInfo("medium", "高热量需称量", "基础营养值较稳，但单位热量或脂肪较高，建议按实际克重记录。", false);

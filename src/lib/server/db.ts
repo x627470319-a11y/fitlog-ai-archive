@@ -5,6 +5,7 @@ import { ensureStorageDirs, DATA_DIR, DB_PATH } from "@/lib/server/paths";
 import { exerciseSeed } from "@/lib/server/exerciseSeed";
 import { generatedExerciseMediaTargets, getAvailableGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
 import { foodLibrarySeed } from "@/lib/server/foodLibrarySeed";
+import usdaFoodData from "@/lib/server/data/usdaFoods.json";
 import { getDefaultExerciseDemoMedia } from "@/lib/shared/exerciseDemo";
 
 type DbGlobal = typeof globalThis & {
@@ -407,9 +408,15 @@ function initializeDb(db: Database.Database) {
   ensureColumn(db, "food_library", "image_url", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "food_library", "admin_locked", "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, "food_library", "is_custom", "INTEGER NOT NULL DEFAULT 0");
+  // 扩展营养字段：可空，老数据保持 NULL（界面显示「暂无」）
+  ensureColumn(db, "food_library", "fiber_per_100g", "REAL");
+  ensureColumn(db, "food_library", "sugar_per_100g", "REAL");
+  ensureColumn(db, "food_library", "sodium_mg_per_100g", "REAL");
+  ensureColumn(db, "food_library", "source_ref", "TEXT NOT NULL DEFAULT ''");
   backfillUserSettingsQuestionnaire(db);
   seedAiSettings(db);
   seedFoodLibrary(db);
+  seedUsdaFoods(db);
   seedExercises(db);
   backfillExerciseDemoMedia(db);
   refreshBuiltinDemoMedia(db);
@@ -451,6 +458,86 @@ function seedFoodLibrary(db: Database.Database) {
   });
 
   transaction();
+}
+
+type UsdaFoodSeed = {
+  name: string;
+  category: string;
+  aliases: string;
+  default_weight_g: number;
+  calories_per_100g: number;
+  protein_per_100g: number;
+  carbs_per_100g: number;
+  fat_per_100g: number;
+  fiber_per_100g: number | null;
+  sugar_per_100g: number | null;
+  sodium_mg_per_100g: number | null;
+  source_ref: string;
+};
+
+/**
+ * USDA FoodData Central 扩展库（CC0）。幂等：
+ * - 名称已存在且不是 usda_fdc 来源（内置 / 用户自定义 / 管理员改过）→ 完全不动；
+ * - 已存在的 usda_fdc 行只有在 admin_locked = 0 且 is_custom = 0 时才刷新数值。
+ */
+function seedUsdaFoods(db: Database.Database) {
+  const foods = (usdaFoodData as { foods: UsdaFoodSeed[] }).foods;
+  const now = new Date().toISOString();
+  const upsert = db.prepare(`
+    INSERT INTO food_library (
+      name, category, aliases, image_url, default_weight_g, calories_per_100g,
+      protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, sugar_per_100g, sodium_mg_per_100g,
+      source, source_ref, admin_locked, is_custom, created_at, updated_at
+    ) VALUES (
+      @name, @category, @aliases, '', @default_weight_g, @calories_per_100g,
+      @protein_per_100g, @carbs_per_100g, @fat_per_100g, @fiber_per_100g, @sugar_per_100g, @sodium_mg_per_100g,
+      'usda_fdc', @source_ref, 0, 0, @now, @now
+    )
+    ON CONFLICT(name) DO UPDATE SET
+      category = excluded.category,
+      aliases = excluded.aliases,
+      default_weight_g = excluded.default_weight_g,
+      calories_per_100g = excluded.calories_per_100g,
+      protein_per_100g = excluded.protein_per_100g,
+      carbs_per_100g = excluded.carbs_per_100g,
+      fat_per_100g = excluded.fat_per_100g,
+      fiber_per_100g = excluded.fiber_per_100g,
+      sugar_per_100g = excluded.sugar_per_100g,
+      sodium_mg_per_100g = excluded.sodium_mg_per_100g,
+      source_ref = excluded.source_ref,
+      updated_at = excluded.updated_at
+    WHERE food_library.source = 'usda_fdc' AND food_library.admin_locked = 0 AND food_library.is_custom = 0
+      AND (
+        food_library.source_ref != excluded.source_ref
+        OR food_library.calories_per_100g != excluded.calories_per_100g
+        OR food_library.aliases != excluded.aliases
+        OR food_library.category != excluded.category
+        OR food_library.default_weight_g != excluded.default_weight_g
+        OR food_library.fiber_per_100g IS NOT excluded.fiber_per_100g
+        OR food_library.sugar_per_100g IS NOT excluded.sugar_per_100g
+        OR food_library.sodium_mg_per_100g IS NOT excluded.sodium_mg_per_100g
+      )
+  `);
+
+  db.transaction(() => {
+    for (const food of foods) {
+      upsert.run({
+        name: food.name,
+        category: food.category,
+        aliases: food.aliases ?? "",
+        default_weight_g: food.default_weight_g,
+        calories_per_100g: food.calories_per_100g,
+        protein_per_100g: food.protein_per_100g,
+        carbs_per_100g: food.carbs_per_100g,
+        fat_per_100g: food.fat_per_100g,
+        source_ref: food.source_ref,
+        fiber_per_100g: food.fiber_per_100g ?? null,
+        sugar_per_100g: food.sugar_per_100g ?? null,
+        sodium_mg_per_100g: food.sodium_mg_per_100g ?? null,
+        now
+      });
+    }
+  })();
 }
 
 function clearLegacyPersonalData(db: Database.Database) {

@@ -17,6 +17,15 @@ export function getFoodSourceInfo(source: FoodNutritionSource | string, category
     };
   }
 
+  if (source === "usda_fdc") {
+    return {
+      label: "USDA 数据库",
+      confidenceLabel: category === "家常外卖" ? "美式做法，仅供参考" : "实验室分析值",
+      confidenceTone: category === "家常外卖" ? "low" : "high",
+      note: "数据来源：USDA FoodData Central（美国农业部，CC0 公共领域）。每 100g 分析值，注意名称里的生 / 熟状态。"
+    };
+  }
+
   if (source === "prepared_food_estimate" || category === "家常外卖") {
     return {
       label: "菜品估算",

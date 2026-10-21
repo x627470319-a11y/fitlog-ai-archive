@@ -762,6 +762,8 @@ function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
   if (query) {
     where.push("(name LIKE @q OR aliases LIKE @q)");
     params.q = `%${query}%`;
+    params.qExact = query;
+    params.qPrefix = `${query}%`;
   }
 
   if (filters?.category && filters.category !== "全部") {
@@ -793,7 +795,7 @@ function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
       is_custom = 1
       OR admin_locked = 1
       OR (
-        source = 'reference_food_database'
+        (source = 'reference_food_database' OR (source = 'usda_fdc' AND category NOT IN ('家常外卖', '油脂调味')))
         AND default_weight_g < 350
         AND calories_per_100g < 250
         AND fat_per_100g < 18
@@ -807,7 +809,7 @@ function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
         source IN ('condiment_estimate', 'packaged_average')
         OR category = '油脂调味'
         OR (
-          source = 'reference_food_database'
+          (source = 'reference_food_database' OR (source = 'usda_fdc' AND category != '家常外卖'))
           AND (default_weight_g >= 350 OR calories_per_100g >= 250 OR fat_per_100g >= 18)
         )
       )
@@ -818,25 +820,42 @@ function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
       AND admin_locked = 0
       AND source NOT IN ('reference_food_database', 'condiment_estimate', 'packaged_average')
       AND category != '油脂调味'
+      AND (source != 'usda_fdc' OR category = '家常外卖')
     `);
   }
 
   return { where, params };
 }
 
+/** 食物库总量已超过 2000（内置 + USDA），全量读取的上限放宽到 5000 */
+export const FOOD_LIBRARY_MAX_LIMIT = 5000;
+
 export function getFoodLibraryItems(filters?: FoodLibraryFilters) {
   const db = getDb();
   const { where, params } = buildFoodLibraryFilterQuery(filters);
-  params.limit = Math.max(1, Math.min(1000, Math.round(filters?.limit ?? 120)));
+  params.limit = Math.max(1, Math.min(FOOD_LIBRARY_MAX_LIMIT, Math.round(filters?.limit ?? 120)));
   params.offset = Math.max(0, Math.round(filters?.offset ?? 0));
+  // 有搜索词时：完全匹配 > 前缀匹配 > 别名完全匹配 > 其他；同档内内置/自定义优先于 USDA 扩展
+  const searchRank = params.qExact !== undefined
+    ? `CASE
+        WHEN name = @qExact THEN 0
+        WHEN name LIKE @qPrefix THEN 1
+        WHEN (',' || aliases || ',') LIKE ('%,' || @qExact || ',%') THEN 2
+        ELSE 3
+      END,
+      CASE WHEN source = 'usda_fdc' THEN 1 ELSE 0 END,
+      LENGTH(name),`
+    : "CASE WHEN source = 'usda_fdc' THEN 1 ELSE 0 END,";
 
   const rows = db.prepare(`
     SELECT
       id, name, category, aliases, image_url, default_weight_g, calories_per_100g,
-      protein_per_100g, carbs_per_100g, fat_per_100g, source, admin_locked, is_custom
+      protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, sugar_per_100g, sodium_mg_per_100g,
+      source, source_ref, admin_locked, is_custom
     FROM food_library
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
     ORDER BY
+      ${searchRank}
       CASE category
         WHEN '主食' THEN 1
         WHEN '蛋奶豆肉' THEN 2
@@ -870,7 +889,8 @@ export function getFoodLibraryItemById(id: number) {
   const row = db.prepare(`
     SELECT
       id, name, category, aliases, image_url, default_weight_g, calories_per_100g,
-      protein_per_100g, carbs_per_100g, fat_per_100g, source, admin_locked, is_custom
+      protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, sugar_per_100g, sodium_mg_per_100g,
+      source, source_ref, admin_locked, is_custom
     FROM food_library
     WHERE id = ?
   `).get(id) as FoodLibraryRow | undefined;

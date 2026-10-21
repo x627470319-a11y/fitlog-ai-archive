@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
 import { BookOpen, Camera, Copy, FileText, Plus, Save, Search, Sparkles, Star, Trash2, UploadCloud, X } from "lucide-react";
+import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
@@ -1359,6 +1360,7 @@ function FoodDetailModal({
               <strong>{round(food.fat_per_100g)}g</strong>
             </div>
           </div>
+          <FoodExtraNutrients food={food} portionG={portionG} />
 
           <div className={`food-advice-box ${food.health_level}`}>
             <strong>减脂建议</strong>

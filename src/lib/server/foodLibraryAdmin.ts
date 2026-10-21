@@ -3,7 +3,7 @@ import { foodLibraryCategories } from "@/lib/shared/types";
 import type { FoodNutritionSource } from "@/lib/shared/types";
 import type { FoodLibraryInput } from "@/lib/server/repository";
 
-const sources: FoodNutritionSource[] = ["reference_food_database", "prepared_food_estimate", "packaged_average", "condiment_estimate", "builtin_estimate"];
+const sources: FoodNutritionSource[] = ["reference_food_database", "prepared_food_estimate", "packaged_average", "condiment_estimate", "builtin_estimate", "usda_fdc"];
 
 export function normalizeFoodLibraryPayload(body: unknown): FoodLibraryInput {
   const row = body as Record<string, unknown>;

@@ -71,7 +71,8 @@ const foodSourceLabels: Record<FoodNutritionSource, string> = {
   prepared_food_estimate: "菜品估算",
   packaged_average: "包装均值",
   condiment_estimate: "油脂调味估算",
-  builtin_estimate: "内置估算"
+  builtin_estimate: "内置估算",
+  usda_fdc: "USDA FoodData Central"
 };
 
 const foodSourceOptions = Object.entries(foodSourceLabels) as Array<[FoodNutritionSource, string]>;
