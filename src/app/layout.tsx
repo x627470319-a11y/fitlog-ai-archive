@@ -9,7 +9,8 @@ import "./qa2.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/shared/theme";
 
 export const metadata: Metadata = {
-  title: "燃记 AI · FitLog",
+  // QA2 #24: one brand spelling ("FitLog") and a per-page prefix.
+  title: { default: "燃记 AI · FitLog", template: "%s · 燃记 FitLog" },
   description: "饮食训练助手"
 };
 

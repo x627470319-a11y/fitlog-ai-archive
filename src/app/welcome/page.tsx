@@ -31,7 +31,7 @@ export default function WelcomePage() {
       >
         <div className="welcome-hero-content">
           <span className="welcome-kicker"><Sparkles size={16} /> 内测开放中</span>
-          <h1 className="welcome-wordmark" aria-label="燃记 AI · FitLog"><BrandWordmark variant="display" height={64} label={null} /></h1>
+          <h1 className="welcome-wordmark"><BrandWordmark variant="display" height={64} label={null} /><span className="sr-only">燃记 AI · FitLog</span></h1>
           <p>拍照记录饮食，结合训练和身体目标，快速看懂今天还该怎么吃、怎么练。</p>
           <div className="welcome-actions">
             <GuestStartButton className="button primary">先试用，不用注册</GuestStartButton>
