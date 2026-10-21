@@ -377,68 +377,6 @@ export default function TrainingPage() {
 
       <TrainingViews active="records" />
 
-      <section className="metric-grid training-stats">
-        <div className="metric-card tone-green">
-          <span>本周训练</span>
-          <strong title="同一天的多个动作算一次训练">{countTrainingSessions(weeklyLogs)}<small>次</small></strong>
-        </div>
-        <div className="metric-card tone-orange">
-          <span>本周时长</span>
-          <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
-        </div>
-        <div className="metric-card">
-          <span>本周容量</span>
-          <strong>{formatVolumeKg(weeklyVolume)}<small>kg</small></strong>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>训练部位覆盖</h2>
-            <p>最近 7 天</p>
-          </div>
-        </div>
-        <div className="coverage-grid">
-          {weeklyMuscles.length ? (
-            weeklyMuscles.map(([muscle, count]) => (
-              <div key={muscle}>
-                <span>{muscle}</span>
-                <strong>{count}</strong>
-              </div>
-            ))
-          ) : (
-            <p className="empty-text">本周还没有训练记录</p>
-          )}
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>本周训练计划</h2>
-            <p>按主要部位覆盖给出轻量提醒。</p>
-          </div>
-          <Trophy size={22} />
-        </div>
-        <div className="tag-row">
-          {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
-        </div>
-        {personalRecords.length ? (
-          <div className="record-grid">
-            {personalRecords.map((record) => (
-              <div key={record.exercise}>
-                <strong>{record.exercise}</strong>
-                <span>最大重量 {record.maxWeight} kg</span>
-                <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
-        )}
-      </section>
-
       {templates.length ? (
         <section className="panel">
           <div className="section-head">
@@ -472,6 +410,7 @@ export default function TrainingPage() {
         </section>
       ) : null}
 
+      {/* Mobile #4: record form first (templates feed it), weekly stats below. */}
       <form className="panel" id="training-form" onSubmit={saveTraining} noValidate>
         <div className="section-head">
           <div>
@@ -612,11 +551,76 @@ export default function TrainingPage() {
         {message ? <div className="inline-message">{message}</div> : null}
         {error ? <ErrorBlock message={error} /> : null}
 
-        <button className="button primary full" type="submit" disabled={busy}>
-          <Save size={18} />
-          {busy ? "保存中..." : "保存训练记录"}
-        </button>
+        {/* Mobile #4: the save button sticks above the bottom nav while the form is on screen. */}
+        <div className="sticky-save-bar">
+          <button className="button primary full" type="submit" disabled={busy}>
+            <Save size={18} />
+            {busy ? "保存中..." : "保存训练记录"}
+          </button>
+        </div>
       </form>
+
+      <section className="metric-grid training-stats">
+        <div className="metric-card tone-green">
+          <span>本周训练</span>
+          <strong title="同一天的多个动作算一次训练">{countTrainingSessions(weeklyLogs)}<small>次</small></strong>
+        </div>
+        <div className="metric-card tone-orange">
+          <span>本周时长</span>
+          <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
+        </div>
+        <div className="metric-card">
+          <span>本周容量</span>
+          <strong>{formatVolumeKg(weeklyVolume)}<small>kg</small></strong>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>训练部位覆盖</h2>
+            <p>最近 7 天</p>
+          </div>
+        </div>
+        <div className="coverage-grid">
+          {weeklyMuscles.length ? (
+            weeklyMuscles.map(([muscle, count]) => (
+              <div key={muscle}>
+                <span>{muscle}</span>
+                <strong>{count}</strong>
+              </div>
+            ))
+          ) : (
+            <p className="empty-text">本周还没有训练记录</p>
+          )}
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <h2>本周训练计划</h2>
+            <p>按主要部位覆盖给出轻量提醒。</p>
+          </div>
+          <Trophy size={22} />
+        </div>
+        <div className="tag-row">
+          {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
+        </div>
+        {personalRecords.length ? (
+          <div className="record-grid">
+            {personalRecords.map((record) => (
+              <div key={record.exercise}>
+                <strong>{record.exercise}</strong>
+                <span>最大重量 {record.maxWeight} kg</span>
+                <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
+        )}
+      </section>
 
       <section className="panel">
         <div className="section-head">

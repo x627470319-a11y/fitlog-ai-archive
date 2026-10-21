@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Palette, Plus, Save, Trash2 } from "lucide-react";
+import { ChevronRight, Palette, Plus, Save, Trash2, LogOut } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -323,6 +323,12 @@ export default function SettingsPage() {
           </div>
         </section>
       ) : null}
+
+      {/* Mobile #19: logout lives at the bottom of 我的 (with confirmation), not only as the top-bar icon. */}
+      <button className="button secondary full settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("fitlog:logout-request"))}>
+        <LogOut size={18} />
+        退出登录
+      </button>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
 import { syncThemeWithServer } from "@/lib/client/themeClient";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { ViewportWatcher } from "@/components/ViewportWatcher";
+import { useBackToClose } from "@/lib/client/sheetHistory";
 
 const navItems: Array<{ href: string; label: string; icon: typeof Activity; also?: string[] }> = [
   { href: "/", label: "首页", icon: Activity },
@@ -25,7 +26,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const rawPathname = usePathname();
   const pathname = appBasePath && rawPathname.startsWith(appBasePath) ? rawPathname.slice(appBasePath.length) || "/" : rawPathname;
   const [user, setUser] = useState<PublicUser | null>(null);
-  const [confirmGuestLogout, setConfirmGuestLogout] = useState(false);
+  // Mobile #19: every logout asks first (guests get the "your data stays on this device" warning).
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  useBackToClose(confirmLogout, () => setConfirmLogout(false));
   const isAuthPage = ["/login", "/register", "/setup", "/forgot-password", "/reset-password", "/welcome"].includes(pathname);
 
   useEffect(() => {
@@ -47,10 +50,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isAuthPage, pathname]);
 
   function requestLogout() {
-    // QA2 #19: a guest's data is only reachable from this browser; warn before leaving.
-    if (user?.role === "guest") setConfirmGuestLogout(true);
-    else void logout();
+    setConfirmLogout(true);
   }
+  useEffect(() => {
+    // 「我的」页底部的退出按钮走同一个确认框。
+    const open = () => setConfirmLogout(true);
+    window.addEventListener("fitlog:logout-request", open);
+    return () => window.removeEventListener("fitlog:logout-request", open);
+  }, []);
+
+  // Mobile #10: on phones the top bar slides away while scrolling down and comes back on the
+  // way up, so sticky search bars / action bars get its 56px back (WeChat webviews are ~560px).
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia("(max-width: 1023px)");
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        if (!media.matches || y < 72) delete root.dataset.topbar;
+        else if (y > lastY + 6) root.dataset.topbar = "hidden";
+        else if (y < lastY - 6) delete root.dataset.topbar;
+        lastY = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      delete root.dataset.topbar;
+    };
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    delete root.dataset.topbar;
+    // Mobile #10: WeChat shows document.title in its own bar; name the page there instead of a second logo bar.
+    if (!root.dataset.wx) return;
+    const timer = window.setTimeout(() => {
+      const heading = document.querySelector("main h1")?.textContent?.trim();
+      if (heading) document.title = `${heading} · 燃记`;
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
+  useEffect(() => {
+    // Sticky search / filter bars sit right under the top bar; expose its real height.
+    const bar = document.querySelector<HTMLElement>(".topbar");
+    if (!bar || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty("--topbar-h", `${bar.offsetHeight}px`));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   async function logout() {
     await fetch(apiPath("/auth/logout"), { method: "POST" });
@@ -86,22 +139,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="app-main">{children}</main>
-      <ViewportWatcher />
 
-      {confirmGuestLogout ? (
+      {confirmLogout && user?.role === "guest" ? (
         <div className="guest-logout-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-logout-title">
-          <button className="guest-logout-backdrop" type="button" aria-label="关闭提示" tabIndex={-1} onClick={() => setConfirmGuestLogout(false)} />
+          <button className="guest-logout-backdrop" type="button" aria-label="关闭提示" tabIndex={-1} onClick={() => setConfirmLogout(false)} />
           <div className="guest-logout-card">
             <h2 id="guest-logout-title">退出试用账号？</h2>
             <p>试用记录只保存在这台设备的浏览器里。退出后在本机点「先试用」还能找回；清除浏览器数据或换设备后就找不回了。</p>
             <div className="guest-logout-actions">
-              <Link className="button primary" href="/upgrade" onClick={() => setConfirmGuestLogout(false)}>先保存记录</Link>
+              <Link className="button primary" href="/upgrade" onClick={() => setConfirmLogout(false)}>先保存记录</Link>
               <button className="button secondary" type="button" onClick={() => void logout()}>仍然退出</button>
-              <button className="button ghost" type="button" onClick={() => setConfirmGuestLogout(false)}>取消</button>
+              <button className="button ghost" type="button" onClick={() => setConfirmLogout(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      ) : confirmLogout ? (
+        <div className="guest-logout-overlay" role="dialog" aria-modal="true" aria-labelledby="logout-title" data-testid="logout-confirm">
+          <button className="guest-logout-backdrop" type="button" aria-label="关闭提示" tabIndex={-1} onClick={() => setConfirmLogout(false)} />
+          <div className="guest-logout-card">
+            <h2 id="logout-title">退出登录？</h2>
+            <p>退出后需要重新输入邮箱和密码才能登录{user?.email ? `（${user.email}）` : ""}。</p>
+            <div className="guest-logout-actions">
+              <button className="button primary" type="button" onClick={() => setConfirmLogout(false)}>取消</button>
+              <button className="button secondary" type="button" onClick={() => void logout()}>退出登录</button>
             </div>
           </div>
         </div>
       ) : null}
+      <ViewportWatcher />
 
       {!isAuthPage ? (
         <nav className="bottom-nav" aria-label="主导航">
