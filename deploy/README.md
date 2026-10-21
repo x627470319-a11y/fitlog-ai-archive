@@ -137,3 +137,23 @@ tar -czf fitlog-backup-$(date +%F).tgz data uploads .env.production
 ```bash
 docker compose up -d --build
 ```
+
+## 无缝切换与 Server Action 噪音（QA2 #26，需确认后再改服务器）
+
+1. **发布目录**：`deploy.sh`（systemd 模式）现在会在构建完成后生成 `releases/<时间戳>`（硬链接，几乎不占空间），并把 `current` 指向它，保留最近 2 个版本。要真正消除构建期间的静态资源 500，需要一次性把 systemd 改成：
+
+   ```ini
+   ExecStart=/usr/local/lib/nodejs/node-v24.16.0-linux-x64/bin/node /opt/fitlog-ai/current/server.js
+   ```
+
+   然后 `systemctl daemon-reload`。数据目录由 `.env.production` 里的 `FITLOG_DATA_DIR` / `FITLOG_UPLOADS_DIR` 指定，不受影响。
+
+2. **Next-Action 探测**：本应用没有任何 Server Action（`grep "use server"` 为空），日志里的 `Server Reference ID did not match` 都是外部扫描器。可在 nginx 的 `location /fitlog/` 与子域名 `location /` 里加：
+
+   ```nginx
+   if ($http_next_action) { return 403; }
+   ```
+
+3. **HSTS**：主域名在 80/3000 端口还有其他 HTTP 服务，所以应用本身不发 HSTS；如需开启，请在 nginx 443 server 块里按域名评估后添加。
+
+4. **过期游客清理**：`node scripts/cleanup-guests.mjs --days=30` 只预览；加 `--apply --backup-dir=/opt/fitlog-backups` 才会先备份再删除。生产执行前需确认。

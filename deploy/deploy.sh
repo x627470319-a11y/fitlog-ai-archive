@@ -40,6 +40,8 @@ rsync -az --delete \
   --exclude ".env.production" \
   --exclude "/data" \
   --exclude "/uploads" \
+  --exclude "/releases" \
+  --exclude "/current" \
   ./ "${REMOTE}:${SERVER_PATH}/"
 
 run_ssh "cd '${SERVER_PATH}' \
@@ -48,13 +50,24 @@ run_ssh "cd '${SERVER_PATH}' \
   && mkdir -p data uploads"
 
 if [[ "${DEPLOY_MODE}" == "systemd" ]]; then
-  run_ssh "cd '${SERVER_PATH}' \
+  # QA2 #26: `next build` wipes .next/ — if the live server runs from .next/standalone, its static
+  # files vanish for the whole build (nginx logged 500s). Build first, then assemble an immutable
+  # release (hard links, ~no extra disk), carry over the previous release's static chunks so open
+  # tabs keep working, flip the `current` symlink and restart. Keeps the last 2 releases.
+  # One-time switch (needs owner approval): systemd ExecStart → ${SERVER_PATH}/current/server.js.
+  run_ssh "set -e; cd '${SERVER_PATH}' \
     && npm ci \
     && npm run build \
     && mkdir -p .next/standalone/.next/static .next/standalone/public \
     && rsync -a .next/static/ .next/standalone/.next/static/ \
     && rsync -a node_modules/better-sqlite3/ .next/standalone/node_modules/better-sqlite3/ \
     && rsync -a public/ .next/standalone/public/ \
+    && stamp=\$(date +%Y%m%d-%H%M%S) && mkdir -p releases \
+    && cp -al .next/standalone releases/\$stamp \
+    && if [ -d current/.next/static ]; then rsync -a --ignore-existing current/.next/static/ releases/\$stamp/.next/static/; fi \
+    && ln -sfn releases/\$stamp current \
+    && (ls -1d releases/*/ | sort -r | tail -n +3 | xargs -r rm -rf) \
+    && if systemctl cat fitlog-ai | grep -q '/current/server.js'; then echo '切换到 release '\$stamp; else echo '提示：systemd 仍从 .next/standalone 启动，构建期间会短暂 500；改 ExecStart 到 current/server.js 后即可无缝切换。'; fi \
     && systemctl restart fitlog-ai"
 elif [[ "${DEPLOY_MODE}" == "docker" ]]; then
   run_ssh "cd '${SERVER_PATH}' && docker compose up -d --build"
