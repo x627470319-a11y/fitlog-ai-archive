@@ -9,10 +9,11 @@ import { apiPath, appBasePath, appPath } from "@/lib/shared/basePath";
 import { syncThemeWithServer } from "@/lib/client/themeClient";
 import { BrandWordmark } from "@/components/BrandWordmark";
 
-const navItems = [
+const navItems: Array<{ href: string; label: string; icon: typeof Activity; also?: string[] }> = [
   { href: "/", label: "首页", icon: Activity },
-  { href: "/food", label: "饮食", icon: Utensils },
-  { href: "/training", label: "训练", icon: Dumbbell },
+  // QA2 #18: library pages belong to their section so the nav always shows where you are.
+  { href: "/food", label: "饮食", icon: Utensils, also: ["/foods"] },
+  { href: "/training", label: "训练", icon: Dumbbell, also: ["/exercises"] },
   { href: "/plan", label: "计划", icon: CalendarDays },
   { href: "/settings", label: "我的", icon: Settings }
 ];
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const rawPathname = usePathname();
   const pathname = appBasePath && rawPathname.startsWith(appBasePath) ? rawPathname.slice(appBasePath.length) || "/" : rawPathname;
   const [user, setUser] = useState<PublicUser | null>(null);
+  const [confirmGuestLogout, setConfirmGuestLogout] = useState(false);
   const isAuthPage = ["/login", "/register", "/setup", "/forgot-password", "/reset-password", "/welcome"].includes(pathname);
 
   useEffect(() => {
@@ -42,6 +44,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       })
       .catch(() => setUser(null));
   }, [isAuthPage, pathname]);
+
+  function requestLogout() {
+    // QA2 #19: a guest's data is only reachable from this browser; warn before leaving.
+    if (user?.role === "guest") setConfirmGuestLogout(true);
+    else void logout();
+  }
 
   async function logout() {
     await fetch(apiPath("/auth/logout"), { method: "POST" });
@@ -69,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Shield size={17} />
               </Link>
             ) : null}
-            <button type="button" onClick={logout} aria-label="退出登录">
+            <button type="button" onClick={requestLogout} aria-label="退出登录">
               <LogOut size={17} />
             </button>
           </div>
@@ -78,11 +86,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="app-main">{children}</main>
 
+      {confirmGuestLogout ? (
+        <div className="guest-logout-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-logout-title">
+          <button className="guest-logout-backdrop" type="button" aria-label="取消" onClick={() => setConfirmGuestLogout(false)} />
+          <div className="guest-logout-card">
+            <h2 id="guest-logout-title">退出试用账号？</h2>
+            <p>试用记录只保存在这台设备的浏览器里。退出后在本机点「先试用」还能找回；清除浏览器数据或换设备后就找不回了。</p>
+            <div className="guest-logout-actions">
+              <Link className="button primary" href="/upgrade" onClick={() => setConfirmGuestLogout(false)}>先保存记录</Link>
+              <button className="button secondary" type="button" onClick={() => void logout()}>仍然退出</button>
+              <button className="button ghost" type="button" onClick={() => setConfirmGuestLogout(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {!isAuthPage ? (
         <nav className="bottom-nav" aria-label="主导航">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = item.href === "/" ? pathname === "/" : [item.href, ...(item.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
             return (
               <Link key={item.href} className={active ? "nav-item active" : "nav-item"} href={item.href} aria-current={active ? "page" : undefined}>
                 <Icon aria-hidden="true" size={20} strokeWidth={2.2} />

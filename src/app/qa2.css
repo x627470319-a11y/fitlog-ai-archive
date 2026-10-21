@@ -10,3 +10,25 @@
 
 /* QA2 #14 */
 .exercise-result-count { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+
+/* QA2 #17: desktop food library showed 2 tall cards per row. */
+@media (min-width: 1024px) {
+  .food-library-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .food-library-grid .food-library-body { padding: 12px; gap: 8px; }
+}
+
+/* QA2 #18: same pill width whether or not an item is active, so the desktop nav doesn't jump. */
+@media (min-width: 1024px) {
+  .bottom-nav .nav-item,
+  .bottom-nav .nav-item.active { padding: 0 15px; }
+}
+
+/* QA2 #19: guest logout confirmation */
+.guest-logout-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px max(16px, var(--sa-right, 0px)) calc(20px + var(--safe-bottom, 0px)) max(16px, var(--sa-left, 0px)); }
+.guest-logout-backdrop { position: absolute; inset: 0; border: 0; background: rgba(0, 0, 0, 0.45); cursor: pointer; }
+.guest-logout-card { position: relative; width: min(420px, 100%); display: grid; gap: 12px; padding: 20px; border-radius: var(--r-lg); background: var(--card); color: var(--text); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6); }
+.guest-logout-card h2 { margin: 0; font-size: 18px; }
+.guest-logout-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.guest-logout-actions { display: grid; gap: 8px; }
+.guest-logout-actions .button { width: 100%; min-height: 44px; justify-content: center; }
+.guest-logout-actions .button.ghost { border: 0; background: transparent; color: var(--muted); }
