@@ -1,11 +1,12 @@
 "use client";
 
+import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { apiPath, assetPath } from "@/lib/shared/basePath";
+import { apiPath } from "@/lib/shared/basePath";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import type { Exercise } from "@/lib/shared/types";
 import { equipmentTypes, muscleGroups, trainingTypes } from "@/lib/shared/types";
@@ -178,7 +179,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
 
       {hasRealExerciseMedia(exercise.demo_media_url) ? (
         <div className="exercise-media">
-          <img src={assetPath(exercise.demo_media_url)} alt={`${exercise.name} 动作教学图`} loading="lazy" />
+          <ExerciseMedia url={exercise.demo_media_url!} alt={`${exercise.name} 动作教学图`} />
         </div>
       ) : (
         <ExerciseGuide exercise={exercise} />

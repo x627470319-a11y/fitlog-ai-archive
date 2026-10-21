@@ -1,10 +1,10 @@
 "use client";
 
+import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
-import { assetPath } from "@/lib/shared/basePath";
 import { type DemoSet, type GymMachine } from "./demo";
 import { autoPlace, catalogMap, footprintCells, instanceNumber, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
 import { planWalk, sampleWalk, type CoachWalk } from "./nav";
@@ -277,7 +277,7 @@ function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, re
     {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
       <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>
       {action.steps ? <p>{action.steps}</p> : null}
-      {action.image ? <><img src={assetPath(action.image)} alt={`${action.name}现有教学图卡`} /><p>现有动作库图卡，非视频；图卡需结合动作说明理解。</p></> : <p>此动作暂无教学图卡。</p>}
+      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}现有教学图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>现有动作库图卡，非视频；图卡需结合动作说明理解。</p></> : <p>此动作暂无教学图卡。</p>}
       <p>样机阶段尚未接入视频。视频链接、文件上传和默认教学将在下一阶段加入。</p>
     </section> : null}
   </aside>;

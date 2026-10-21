@@ -1,5 +1,6 @@
 "use client";
 
+import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
@@ -8,7 +9,7 @@ import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { ErrorBlock } from "@/components/StatusViews";
-import { apiPath, assetPath } from "@/lib/shared/basePath";
+import { apiPath } from "@/lib/shared/basePath";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
 import { countTrainingSessions, formatVolumeKg } from "@/lib/shared/trainingStats";
@@ -560,7 +561,7 @@ export default function TrainingPage() {
             </div>
             {hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
               <div className="selected-exercise-media">
-                <img src={assetPath(selectedExercise.demo_media_url)} alt={`${selectedExercise.name} 动作教学图`} />
+                <ExerciseMedia url={selectedExercise.demo_media_url!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
               </div>
             ) : (
               <ExerciseGuide exercise={selectedExercise} compact />
