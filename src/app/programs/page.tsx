@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Plus, Utensils } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
-import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
+import { ErrorBlock } from "@/components/StatusViews";
 import { programGoals, programLevels, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { Suspense } from "react";
@@ -57,7 +57,7 @@ function ProgramsList() {
     } catch (e) { setError(e instanceof Error ? e.message : "加入失败"); setAdding(""); }
   }
 
-  if (!data && !error) return <LoadingBlock label="正在加载名师计划…" />;
+  if (!data && !error) return <ProgramsSkeleton />;
   return <div className="pg-page">
     <TrainingViews active="programs" />
     <div className="pg-head">
@@ -135,5 +135,15 @@ function ProgramsList() {
 }
 
 export default function ProgramsPage() {
-  return <Suspense fallback={<LoadingBlock label="正在加载名师计划…" />}><ProgramsList /></Suspense>;
+  return <Suspense fallback={<ProgramsSkeleton />}><ProgramsList /></Suspense>;
+}
+
+/** Mobile #23: card-shaped placeholders while the list loads on a slow network. */
+function ProgramsSkeleton() {
+  return <div className="pg-page" aria-busy="true" role="status" aria-label="正在加载名师计划">
+    <div className="pg-skel pg-skel-line" style={{ width: "40%" }} />
+    <div className="pg-skel pg-skel-title" style={{ width: "60%" }} />
+    <div className="pg-skel pg-skel-chips" />
+    {[0, 1, 2].map((i) => <div key={i} className="pg-card pg-skel-card"><div className="pg-skel pg-skel-line" style={{ width: "30%" }} /><div className="pg-skel pg-skel-title" style={{ width: "70%" }} /><div className="pg-skel pg-skel-line" /><div className="pg-skel pg-skel-line" style={{ width: "55%" }} /></div>)}
+  </div>;
 }

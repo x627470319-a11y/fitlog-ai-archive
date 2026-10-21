@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
@@ -23,6 +23,10 @@ export default function MyProgramPage() {
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [gymOpen, setGymOpen] = useState(false);
   const [openDay, setOpenDay] = useState<number | null>(null);
+  // Mobile #17: delete is immediate but undoable for 5 s.
+  const [undo, setUndo] = useState<{ day: number; index: number; exercise: UserProgramExercise } | null>(null);
+  const undoTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
   function load(p: UserProgram) {
     setProgram(p); setTitle(p.title); setData(p.data); setSaved(JSON.stringify({ t: p.title, d: p.data }));
@@ -55,7 +59,22 @@ export default function MyProgramPage() {
     }) }));
   }
   function remove(day: number, uid: string) {
+    const list = data?.days.find((x) => x.day_index === day)?.exercises ?? [];
+    const index = list.findIndex((e) => e.uid === uid);
+    if (index < 0) return;
+    setUndo({ day, index, exercise: list[index] });
+    window.clearTimeout(undoTimer.current);
+    undoTimer.current = window.setTimeout(() => setUndo(null), 5000);
     setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.filter((e) => e.uid !== uid) }) }));
+  }
+  function undoRemove() {
+    if (!undo) return;
+    const { day, index, exercise } = undo;
+    setData((d) => d && ({ ...d, days: d.days.map((x) => {
+      if (x.day_index !== day || x.exercises.some((e) => e.uid === exercise.uid)) return x;
+      const list = [...x.exercises]; list.splice(Math.min(index, list.length), 0, exercise); return { ...x, exercises: list };
+    }) }));
+    setOpenDay(day); setUndo(null); window.clearTimeout(undoTimer.current);
   }
   function picked(e: Exercise) {
     if (!picker) return;
@@ -122,7 +141,7 @@ export default function MyProgramPage() {
             <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, -1)} disabled={idx === 0} aria-label="上移"><ArrowUp size={14} /></button>
             <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, 1)} disabled={idx === day.exercises.length - 1} aria-label="下移"><ArrowDown size={14} /></button>
             <button className="pg-icon-btn" onClick={() => setPicker({ day: day.day_index, uid: e.uid })} aria-label={`替换${e.display_name}`} title="换动作"><Repeat2 size={14} /></button>
-            <button className="pg-icon-btn" onClick={() => remove(day.day_index, e.uid)} aria-label={`删除${e.display_name}`} disabled={day.exercises.length <= 1}><Trash2 size={14} /></button>
+            <button className="pg-icon-btn danger" onClick={() => remove(day.day_index, e.uid)} aria-label={`删除${e.display_name}`} disabled={day.exercises.length <= 1}><Trash2 size={14} /></button>
           </header>
           <div className="pg-edit-grid">
             <label>组数<input type="number" inputMode="numeric" min={1} max={20} value={e.sets} onChange={(ev) => patchExercise(day.day_index, e.uid, { sets: Number(ev.target.value) || 1 })} /></label>
@@ -144,6 +163,11 @@ export default function MyProgramPage() {
       <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={18} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
     </div>
     <button className="pg-btn ghost small" style={{ justifySelf: "start" }} onClick={removeCopy}><Trash2 size={14} /> 删除这份计划</button>
+
+    {undo ? <div className="pg-undo-toast" role="status" data-testid="undo-toast">
+      <span>已删除「{undo.exercise.display_name}」</span>
+      <button type="button" onClick={undoRemove}>撤销</button>
+    </div> : null}
 
     {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
     {gymOpen ? <GymImportSheet exercises={allExercises} title={title} onClose={() => setGymOpen(false)} onApplied={async (plan) => {

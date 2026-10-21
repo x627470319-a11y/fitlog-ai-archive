@@ -176,3 +176,47 @@
 .pg-meals { display: grid; gap: 8px; }
 .pg-meals div { display: grid; grid-template-columns: 44px 1fr; gap: 8px; font-size: 14px; line-height: 1.5; }
 .pg-meals b { font-size: 13px; }
+
+/* ---------- Mobile pass (2026-10-21 audit #16–#18, #23) ---------- */
+/* #16 sheets: size to the visual viewport, header drag closes, confirm bar always in reach */
+.pg-sheet { max-height: min(88vh, calc(var(--vvh, 100dvh) - 12px)); }
+.pg-sheet-top { display: grid; gap: 10px; margin: -18px -16px 0; padding: 8px 16px 0; touch-action: none; cursor: grab; }
+.pg-sheet-grab { width: 44px; height: 5px; margin: 4px auto 2px; }
+.pg-sheet-actions { position: sticky; bottom: calc(-18px - var(--safe-bottom, 0px)); z-index: 2; margin: 0 -16px calc(-18px - var(--safe-bottom, 0px)); padding: 10px 16px calc(12px + var(--safe-bottom, 0px)); background: var(--surface); border-top: var(--bw) solid var(--line); }
+.pg-map-fold summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pg-map-fold[open] summary { margin-bottom: 6px; }
+.pg-map-fold .pg-legend { margin-top: 8px; }
+/* #18 chips and small buttons reach 40–44px */
+.pg-chip.small { min-height: 40px; padding: 0 14px; font-size: 13px; }
+.pg-chips { gap: 8px; }
+.pg-btn.small { min-height: 44px; }
+.pg-icon-btn { width: 44px; height: 44px; }
+/* #17 editor: name on its own row on phones, delete set apart */
+.pg-icon-btn.danger { margin-left: 6px; color: var(--danger, #c62828); }
+@media (max-width: 520px) {
+  .pg-edit-ex header { flex-wrap: wrap; }
+  .pg-edit-ex header strong { flex: 1 0 100%; }
+  .pg-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pg-edit-grid input, .pg-input, .pg-select { min-height: 44px; }
+.pg-wd-select select { min-height: 44px; }
+.pg-undo-toast { position: fixed; left: 50%; bottom: calc(var(--nav-h, 64px) + var(--safe-bottom, 0px) + 88px); z-index: 40; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 6px 6px 6px 16px; border-radius: var(--r-pill); background: var(--block); color: var(--on-block); font-size: 14px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); transform: translateX(-50%); }
+.pg-undo-toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-undo-toast button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-weight: 800; }
+@media (min-width: 1024px) { .pg-undo-toast { bottom: 96px; } }
+/* #20 helper text ≥12px on phones */
+@media (max-width: 1023px) {
+  .pg-badge-test, .pg-filter-row > span, .pg-tag, .pg-wd, .pg-note b, .pg-ex .pg-src, .pg-match, .pg-diff-sum span, .pg-diff-dot,
+  .pg-edit-grid label, .pg-wd-select label, .pg-legend, .pg-nu-table small { font-size: 12px; }
+}
+/* #10 WeChat: the sticky action bar is slimmer */
+html[data-wx] .pg-actions-sticky { padding: 6px; }
+html[data-wx] .pg-actions-sticky .pg-btn { min-height: 44px; }
+/* #23 loading skeleton */
+.pg-skel { border-radius: var(--r-md); background: linear-gradient(90deg, var(--line) 0%, color-mix(in srgb, var(--line) 40%, var(--card)) 50%, var(--line) 100%); background-size: 200% 100%; animation: pg-skel 1.2s ease-in-out infinite; }
+.pg-skel-line { height: 12px; }
+.pg-skel-title { height: 22px; }
+.pg-skel-chips { height: 40px; }
+.pg-skel-card { min-height: 140px; }
+@keyframes pg-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .pg-skel { animation: none; } }

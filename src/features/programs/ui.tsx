@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Check, Search, X } from "lucide-react";
@@ -7,6 +7,7 @@ import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
+import { useBackToClose } from "@/lib/client/sheetHistory";
 import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportPlan } from "./gymImport";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -45,9 +46,11 @@ export function dayShortLabel(title: string, index: number) {
   return `D${index}`;
 }
 
-/** Renders sheets on <body> so they sit above the app shell (bottom nav, sticky bars). */
-function Portal({ children, onEscape }: { children: ReactNode; onEscape?: () => void }) {
+/** Renders sheets on <body> so they sit above the app shell (bottom nav, sticky bars).
+ *  Mobile #8: system / WeChat back closes the sheet (history entry), not the page. */
+function Portal({ children, onEscape, onBack }: { children: ReactNode; onEscape?: () => void; onBack: () => void }) {
   const [ready, setReady] = useState(false);
+  useBackToClose(true, onBack);
   useEffect(() => {
     setReady(true);
     document.body.classList.add("pg-sheet-open");
@@ -59,6 +62,30 @@ function Portal({ children, onEscape }: { children: ReactNode; onEscape?: () => 
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, [onEscape]);
   return ready ? createPortal(children, document.body) : null;
+}
+
+/** Mobile #16: the grab handle works — drag the sheet down (from the handle / title row) to close it. */
+function useSwipeDown(onClose: () => void, disabled = false) {
+  const sheet = useRef<HTMLElement>(null);
+  const drag = useRef<{ y: number; dy: number; id: number } | null>(null);
+  function onPointerDown(e: ReactPointerEvent<HTMLElement>) {
+    if (disabled || (e.target as HTMLElement).closest("button, a, input, select, textarea")) return;
+    drag.current = { y: e.clientY, dy: 0, id: e.pointerId };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e: ReactPointerEvent<HTMLElement>) {
+    const d = drag.current; if (!d || d.id !== e.pointerId || !sheet.current) return;
+    d.dy = Math.max(0, e.clientY - d.y);
+    sheet.current.style.transform = d.dy ? `translateY(${d.dy}px)` : "";
+    sheet.current.style.transition = "none";
+  }
+  function onPointerUp(e: ReactPointerEvent<HTMLElement>) {
+    const d = drag.current; drag.current = null; if (!d || d.id !== e.pointerId || !sheet.current) return;
+    sheet.current.style.transition = "transform 160ms ease";
+    if (d.dy > 90) { sheet.current.style.transform = "translateY(100%)"; window.setTimeout(onClose, 140); }
+    else sheet.current.style.transform = "";
+  }
+  return { sheet, handle: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } };
 }
 
 export function MatchBadge({ match }: { match: ExerciseMatch }) {
@@ -116,11 +143,14 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
     finally { setBusy(false); }
   }
   const lengthChanged = plan && plan.after.length !== plan.before.length;
-  return <Portal onEscape={busy ? undefined : onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <section className="pg-sheet" role="dialog" aria-modal="true" aria-labelledby="pg-gym-title" data-testid="gym-import-sheet">
-      <span className="pg-sheet-grab" />
+  const swipe = useSwipeDown(onClose, busy);
+  // The diff map is folded on phones (confirm stays in reach); open by default on wider screens.
+  const [wideMap] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 760px)").matches);
+  return <Portal onEscape={busy ? undefined : onClose} onBack={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <section className="pg-sheet" ref={swipe.sheet} role="dialog" aria-modal="true" aria-labelledby="pg-gym-title" data-testid="gym-import-sheet">
+      <div className="pg-sheet-top" {...swipe.handle}><span className="pg-sheet-grab" aria-hidden="true" />
       <div className="pg-row"><h2 id="pg-gym-title">一键加入场馆</h2><span className="pg-spacer" />
-        <button className="pg-icon-btn" onClick={onClose} aria-label="关闭" disabled={busy}><X size={16} /></button></div>
+        <button className="pg-icon-btn" onClick={onClose} aria-label="关闭" disabled={busy}><X size={16} /></button></div></div>
       <p className="pg-muted" style={{ margin: 0 }}>「{title}」需要的器材，没有的会自动摆进你的场馆。确认前不会改动任何东西。</p>
       {error ? <div className="pg-msg">{error}</div> : null}
       {!plan && !error ? <div className="pg-empty">正在读取你的场馆…</div> : null}
@@ -130,8 +160,11 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
           <div><b>{present.length}</b><span>场馆已有</span></div>
           <div><b>{plan.unmatched.length}</b><span>无需器材/暂无</span></div>
         </div>
-        <DiffMap ctx={ctx} plan={plan} />
+        <details className="pg-map-fold" open={wideMap}>
+          <summary>场馆平面预览</summary>
+          <DiffMap ctx={ctx} plan={plan} />
         <div className="pg-legend"><span><i style={{ background: "var(--accent)" }} />新加入</span><span><i style={{ background: "var(--f3)", opacity: .55 }} />已有器材</span><span><i style={{ background: "var(--line)" }} />中间通道</span></div>
+        </details>
         {!ctx.hadSaved ? <div className="pg-msg">你还没保存过场馆，会在默认的 {plan.before.items.length} 件器材基础上加入。</div> : null}
         {lengthChanged ? <div className="pg-msg">场地会从 {plan.before.length * CELL} 米加长到 {plan.after.length * CELL} 米，才放得下新器材。</div> : null}
         <div className="pg-section" style={{ gap: 6 }}>
@@ -148,7 +181,7 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
         {done ? <div className="pg-section">
           <div className="pg-msg ok" role="status"><Check size={14} /> 已加入场馆{added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。</div>
           <Link className="pg-btn full" href="/training/gym">去我的场馆看看</Link>
-        </div> : <div className="pg-actions">
+        </div> : <div className="pg-actions pg-sheet-actions">
           <button className="pg-btn ghost" onClick={onClose} disabled={busy}>取消</button>
           <button className="pg-btn accent" onClick={confirm} disabled={busy || Boolean(plan.limitProblem)} data-testid="gym-import-confirm">{busy ? "正在加入…" : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
         </div>}
@@ -173,13 +206,14 @@ export function ExercisePicker({ title, hintMuscle, onPick, onClose }: { title: 
   useEffect(() => { loadExercises().then(setAll).catch((e) => setError(e instanceof Error ? e.message : "加载失败")); }, []);
   const muscles = useMemo(() => ["全部", ...new Set(all.map((e) => e.muscle_group))], [all]);
   const list = all.filter((e) => (muscle === "全部" || e.muscle_group === muscle) && (!q || e.name.includes(q.trim()) || e.equipment.includes(q.trim())));
-  return <Portal onEscape={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="pg-sheet" role="dialog" aria-modal="true" aria-label={title}>
-      <span className="pg-sheet-grab" />
-      <div className="pg-row"><h2>{title}</h2><span className="pg-spacer" /><button className="pg-icon-btn" onClick={onClose} aria-label="关闭"><X size={16} /></button></div>
+  const swipe = useSwipeDown(onClose);
+  return <Portal onEscape={onClose} onBack={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="pg-sheet" ref={swipe.sheet} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="pg-sheet-top" {...swipe.handle}><span className="pg-sheet-grab" aria-hidden="true" />
+      <div className="pg-row"><h2>{title}</h2><span className="pg-spacer" /><button className="pg-icon-btn" onClick={onClose} aria-label="关闭"><X size={16} /></button></div></div>
       <label className="pg-row" style={{ position: "relative" }}>
         <Search size={16} style={{ position: "absolute", left: 10, color: "var(--muted)" }} />
-        <input className="pg-input" style={{ paddingLeft: 32 }} placeholder="搜索动作或器械" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="pg-input" type="search" enterKeyHint="search" style={{ paddingLeft: 32 }} placeholder="搜索动作或器械" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <div className="pg-chips">{muscles.map((m) => <button key={m} className="pg-chip small" aria-pressed={muscle === m} onClick={() => setMuscle(m)}>{m}</button>)}</div>
       {error ? <div className="pg-msg">{error}</div> : null}
