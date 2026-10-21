@@ -24,7 +24,7 @@ export type Limit = { min: number; max: number; label: string; unit: string };
 export function rangeError(value: unknown, limit: Limit, prefix = ""): string | null {
   const n = Number(value ?? 0);
   if (!Number.isFinite(n)) return `${prefix}${limit.label}不是有效数字。`;
-  if (n < limit.min || n > limit.max) return `${prefix}${limit.label}需要在 ${limit.min}–${limit.max}${limit.unit ? " " + limit.unit : ""} 之间。`;
+  if (n < limit.min || n > limit.max) return `${prefix}${limit.label}需要在 ${limit.min}–${limit.max}${limit.unit ? (/^[a-z]/i.test(limit.unit) ? " " : "") + limit.unit : ""} 之间。`;
   return null;
 }
 

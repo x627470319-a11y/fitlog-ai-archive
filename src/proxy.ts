@@ -85,5 +85,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|exercise-demos|exercise-media|food-media|gym-assets|brand|icon|apple-icon|manifest.webmanifest).*)"]
+  // QA2 #20: with basePath the catch-all pattern does not match the bare /fitlog root, so list "/" explicitly
+  // (otherwise anonymous visitors got the home page, a 401 from /api/dashboard, then a client redirect).
+  matcher: ["/", "/((?!_next/static|_next/image|favicon.ico|exercise-demos|exercise-media|food-media|gym-assets|brand|icon|apple-icon|manifest.webmanifest).*)"]
 };
