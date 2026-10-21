@@ -12,7 +12,8 @@
     "check:live": "node scripts/check-live.mjs",
     "reset-password": "node scripts/reset-password.mjs",
     "exercise:generate-images": "node scripts/generate_exercise_raw_images_openai.mjs",
-    "exercise:build-cards": "python3 scripts/build_exercise_media_cards.py"
+    "exercise:build-cards": "python3 scripts/build_exercise_media_cards.py",
+    "guests:cleanup": "node scripts/cleanup-guests.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",
