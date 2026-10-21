@@ -228,7 +228,7 @@ function buildCoachContext(data: DashboardData): CoachContext {
   const targetSurplus = 250;
   const calorieRemaining = Math.round(data.settings.target_calories - data.today.calories);
   const proteinRemaining = Math.max(0, Math.round(data.settings.target_protein - data.today.protein));
-  const weeklyTrainingCount = data.weekly_training.reduce((sum, item) => sum + item.count, 0);
+  const weeklyTrainingCount = data.weekly_training_sessions ?? 0; // QA2 #6
   const trainingGap = Math.max(0, data.settings.training_days_per_week - weeklyTrainingCount);
   const coveredMuscles = new Set(data.weekly_training.map((item) => normalizeMuscleGroup(item.muscle_group)));
   const missingMuscles = keyMuscles.filter((muscle) => !coveredMuscles.has(muscle)).slice(0, 3);

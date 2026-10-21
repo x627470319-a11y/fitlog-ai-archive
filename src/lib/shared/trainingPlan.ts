@@ -1,3 +1,4 @@
+import { formatLocalDate } from "@/lib/shared/date";
 import type {
   Exercise,
   GoalType,
@@ -243,7 +244,18 @@ function buildSummary(settings: UserSettings, daysPerWeek: number, recentTrainin
         ? "以力量保肌肉，配合中低强度有氧扩大热量缺口"
         : "以稳定训练频率和动作质量为主";
 
-  return `按你的目标「${settings.goal}」、${settings.training_experience}水平和每周 ${daysPerWeek} 天训练安排：${goalText}。最近 7 天已有 ${recentTrainingCount} 天训练记录，计划可以按疲劳程度前后调换。`;
+  return `按你的目标「${settings.goal}」、${settings.training_experience}水平和每周 ${daysPerWeek} 天训练安排：${goalText}。${recentTrainingSentence(recentTrainingCount)}`;
+}
+
+function recentTrainingSentence(count: number) {
+  return `最近 7 天已有 ${count} 天训练记录，计划可以按疲劳程度前后调换。`;
+}
+
+/** QA2 #8: a saved plan keeps its exercises, but "最近 7 天 N 天" must reflect today's logs, not generation time. */
+export function withLiveRecentTraining<T extends { summary: string; recent_training_count: number }>(plan: T, logs: TrainingLog[]): T {
+  const count = countRecentTrainingDays(logs);
+  if (count === plan.recent_training_count) return plan;
+  return { ...plan, recent_training_count: count, summary: plan.summary.replace(/最近 7 天已有 \d+ 天训练记录，计划可以按疲劳程度前后调换。/, recentTrainingSentence(count)) };
 }
 
 function buildWatchouts(settings: UserSettings) {
@@ -293,10 +305,10 @@ function shouldAvoidForInjury(exerciseName: string, injuryNote: string) {
   return false;
 }
 
-function countRecentTrainingDays(logs: TrainingLog[]) {
+export function countRecentTrainingDays(logs: TrainingLog[]) {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 6);
-  const cutoffText = cutoff.toISOString().slice(0, 10);
+  const cutoffText = formatLocalDate(cutoff); // QA2 #12: local date, not UTC
   return new Set(logs.filter((log) => log.date >= cutoffText).map((log) => log.date)).size;
 }
 

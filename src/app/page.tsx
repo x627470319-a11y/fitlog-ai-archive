@@ -184,7 +184,7 @@ export default function DashboardPage() {
             label="记录"
             title="今日记录"
             value={`${loggedMealCount}/4 餐`}
-            detail={data.today.training_count ? `${data.today.training_count} 次训练` : "未训练"}
+            detail={data.today.training_count ? `已训练 · ${data.today.exercise_count ?? 0} 个动作` : "未训练"}
           />
         </div>
 
@@ -456,7 +456,7 @@ export default function DashboardPage() {
           <div className="section-head">
             <div>
               <h2>今日训练</h2>
-              <p>{data.today.training_count} 次，{data.today.training_minutes} 分钟</p>
+              <p>{data.today.training_count ? `${data.today.exercise_count ?? 0} 个动作` : "未训练"}，{data.today.training_minutes} 分钟</p>
             </div>
             <Dumbbell size={22} />
           </div>

@@ -81,7 +81,7 @@ export default function PlanPage() {
       if (!response.ok) throw new Error(data.error || "训练计划生成失败");
       setPlan(data.plan);
       setQuota(data.quota ?? null);
-      setMessage(data.plan?.used_fallback ? "AI 暂不可用，已使用本地规则生成训练计划。" : "智能训练计划已更新。");
+      setMessage(data.notice ?? (data.plan?.used_fallback ? "AI 暂不可用，已使用本地规则生成训练计划。" : "智能训练计划已更新。"));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "训练计划生成失败");
     } finally {

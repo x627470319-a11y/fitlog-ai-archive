@@ -304,7 +304,10 @@ export type DashboardData = {
       protein: number;
       logged: boolean;
     }>;
+    /** QA2 #6: training sessions today (0 or 1 — one training day), not exercise rows. */
     training_count: number;
+    /** Number of exercise rows logged today. */
+    exercise_count: number;
     training_minutes: number;
     muscles: string[];
   };
@@ -336,6 +339,8 @@ export type DashboardData = {
   weight_trend: Array<{ date: string; weight_kg: number }>;
   calorie_trend: Array<{ date: string; calories: number }>;
   weekly_training: Array<{ muscle_group: string; count: number }>;
+  /** QA2 #6: distinct training days in the last 7 days. */
+  weekly_training_sessions: number;
   recent_food_logs: FoodLog[];
   recent_training_logs: TrainingLog[];
   instant_advice: CoachAdvice;

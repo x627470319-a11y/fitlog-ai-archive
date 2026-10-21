@@ -1355,12 +1355,12 @@ export function getDashboardData(userId: number): DashboardData {
 
   const todayTraining = db.prepare(`
     SELECT
-      COUNT(*) as training_count,
+      COUNT(*) as exercise_count,
       COALESCE(SUM(duration_minutes), 0) as training_minutes,
       GROUP_CONCAT(DISTINCT muscle_group) as muscles
     FROM training_logs
     WHERE user_id = ? AND date = ?
-  `).get(userId, today) as { training_count: number; training_minutes: number; muscles: string | null };
+  `).get(userId, today) as { exercise_count: number; training_minutes: number; muscles: string | null };
 
   const todayTrainingEnergyRows = db.prepare(`
     SELECT training_type, duration_minutes
@@ -1390,6 +1390,9 @@ export function getDashboardData(userId: number): DashboardData {
     GROUP BY muscle_group
     ORDER BY count DESC, muscle_group ASC
   `).all(userId, days[0]) as WeeklyTrainingRow[];
+  const weeklyTrainingSessions = (db.prepare(`
+    SELECT COUNT(DISTINCT date) as sessions FROM training_logs WHERE user_id = ? AND date >= ?
+  `).get(userId, days[0]) as { sessions: number }).sessions;
 
   const weightMap = new Map(weightRows.map((row) => [row.date, row.weight_kg]));
   const calorieMap = new Map(calorieRows.map((row) => [row.date, row.calories]));
@@ -1438,7 +1441,8 @@ export function getDashboardData(userId: number): DashboardData {
           logged: Boolean(meal)
         };
       }),
-      training_count: todayTraining.training_count,
+      training_count: todayTraining.exercise_count > 0 ? 1 : 0,
+      exercise_count: todayTraining.exercise_count,
       training_minutes: todayTraining.training_minutes,
       muscles: todayTraining.muscles ? todayTraining.muscles.split(",") : []
     },
@@ -1484,6 +1488,7 @@ export function getDashboardData(userId: number): DashboardData {
       calories: round1(calorieMap.get(date) ?? 0)
     })),
     weekly_training: weeklyTraining,
+    weekly_training_sessions: weeklyTrainingSessions,
     recent_food_logs: getFoodLogs(userId, 4),
     recent_training_logs: getTrainingLogs(userId, 4),
     instant_advice: {

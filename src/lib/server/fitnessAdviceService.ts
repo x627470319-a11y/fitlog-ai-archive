@@ -153,7 +153,8 @@ async function generateWithOpenAI(
 }
 
 function buildAdviceContext(data: DashboardData) {
-  const weeklyTrainingCount = data.weekly_training.reduce((sum, item) => sum + item.count, 0);
+  // QA2 #6: sessions = training days, so "4 exercises today" is not "4 of 3 planned sessions done".
+  const weeklyTrainingCount = data.weekly_training_sessions ?? 0;
   const calorieBalance = Math.round(data.energy_balance.calorie_balance);
   const calorieDeficit = Math.round(data.energy_balance.calorie_deficit);
   const proteinGap = Math.max(0, Math.round(data.energy_balance.protein_gap));

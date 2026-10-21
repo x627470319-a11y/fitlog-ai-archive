@@ -9,7 +9,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
-import { todayLocalDate } from "@/lib/shared/date";
+import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
+import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
+import { countTrainingSessions, formatVolumeKg } from "@/lib/shared/trainingStats";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingTemplate, TrainingType } from "@/lib/shared/types";
@@ -106,7 +108,7 @@ export default function TrainingPage() {
       }));
       setMessage("已套用智能训练计划动作，请确认重量和次数后保存。");
       setError("");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToForm();
     }
   }
 
@@ -147,7 +149,8 @@ export default function TrainingPage() {
   const weeklyLogs = useMemo(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 6);
-    const cutoffText = cutoff.toISOString().slice(0, 10);
+    // QA2 #12: local date, not UTC (toISOString shifted the window by a day before 08:00 in UTC+8).
+    const cutoffText = formatLocalDate(cutoff);
     return logs.filter((log) => log.date >= cutoffText);
   }, [logs]);
 
@@ -207,6 +210,12 @@ export default function TrainingPage() {
       setError(logMode === "hold" ? "请填写组数和每组保持的秒数。" : "请填写组数和次数。");
       return;
     }
+    // QA2 #1: same sanity limits as the API (e.g. 99999 kg used to be saved).
+    const invalid = validateTrainingInput(payload);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setBusy(true);
 
     try {
@@ -233,10 +242,12 @@ export default function TrainingPage() {
   }
 
   function updateTrainingType(trainingType: TrainingType) {
+    // QA2 #11: minutes typed for cardio must not ride along into a strength log (and vice versa).
     setForm((current) => ({
       ...current,
       training_type: trainingType,
-      muscle_group: ["有氧运动", "无氧运动"].includes(trainingType) ? "全身" : current.muscle_group
+      muscle_group: ["有氧运动", "无氧运动"].includes(trainingType) ? "全身" : current.muscle_group,
+      duration_minutes: trainingType === current.training_type ? current.duration_minutes : 0
     }));
   }
 
@@ -256,7 +267,12 @@ export default function TrainingPage() {
     }));
     setMessage(`已套用模板：${template.name}`);
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToForm();
+  }
+
+  function scrollToForm() {
+    // QA2 #13: land on the pre-filled form, not the top of the page three screens above it.
+    window.setTimeout(() => document.getElementById("training-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
   }
 
   function reuseLog(log: TrainingLog) {
@@ -276,7 +292,7 @@ export default function TrainingPage() {
     }));
     setMessage(`已套用历史记录：${log.exercise_name}`);
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToForm();
   }
 
   async function deleteTraining(log: TrainingLog) {
@@ -363,7 +379,7 @@ export default function TrainingPage() {
       <section className="metric-grid training-stats">
         <div className="metric-card tone-green">
           <span>本周训练</span>
-          <strong>{weeklyLogs.length}<small>次</small></strong>
+          <strong title="同一天的多个动作算一次训练">{countTrainingSessions(weeklyLogs)}<small>次</small></strong>
         </div>
         <div className="metric-card tone-orange">
           <span>本周时长</span>
@@ -371,7 +387,7 @@ export default function TrainingPage() {
         </div>
         <div className="metric-card">
           <span>本周容量</span>
-          <strong>{Math.round(weeklyVolume)}<small>kg</small></strong>
+          <strong>{formatVolumeKg(weeklyVolume)}<small>kg</small></strong>
         </div>
       </section>
 
@@ -455,7 +471,7 @@ export default function TrainingPage() {
         </section>
       ) : null}
 
-      <form className="panel" onSubmit={saveTraining}>
+      <form className="panel" id="training-form" onSubmit={saveTraining}>
         <div className="section-head">
           <div>
             <h2>新增训练</h2>
@@ -508,11 +524,12 @@ export default function TrainingPage() {
               <input value={form.exercise_name} onChange={(event) => update("exercise_name", event.target.value)} placeholder="例如：壶铃摆动" />
             </label>
           ) : null}
-          {logMode === "load" ? <NumberField label="重量kg" value={form.weight_kg} onChange={(value) => update("weight_kg", value)} /> : null}
-          {logMode !== "timed" ? <NumberField label="组数" value={form.sets} onChange={(value) => update("sets", Math.round(value))} /> : null}
-          {logMode === "hold" ? <NumberField label="每组保持（秒）" value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
-            : logMode !== "timed" ? <NumberField label={logMode === "reps" ? "次数（徒手，无需重量）" : "次数"} value={form.reps} onChange={(value) => update("reps", Math.round(value))} /> : null}
+          {logMode === "load" ? <NumberField label="重量kg" max={TRAINING_LIMITS.weight_kg.max} value={form.weight_kg} onChange={(value) => update("weight_kg", value)} /> : null}
+          {logMode !== "timed" ? <NumberField label="组数" max={TRAINING_LIMITS.sets.max} value={form.sets} onChange={(value) => update("sets", Math.round(value))} /> : null}
+          {logMode === "hold" ? <NumberField label="每组保持（秒）" max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
+            : logMode !== "timed" ? <NumberField label={logMode === "reps" ? "次数（徒手，无需重量）" : "次数"} max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} /> : null}
           <NumberField
+            max={TRAINING_LIMITS.duration_minutes.max}
             label={logMode === "timed" ? "时长（分钟）" : "时长（分钟，选填）"}
             value={form.duration_minutes}
             placeholder={logMode === "timed" ? "例如 30" : "不填则不计入本周时长"}
@@ -659,12 +676,14 @@ function NumberField({
   label,
   value,
   onChange,
-  placeholder
+  placeholder,
+  max
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   placeholder?: string;
+  max?: number;
 }) {
   return (
     <label>
@@ -673,6 +692,7 @@ function NumberField({
         type="number"
         inputMode="decimal"
         min="0"
+        max={max}
         step="0.5"
         value={placeholder && !value ? "" : value}
         placeholder={placeholder}
