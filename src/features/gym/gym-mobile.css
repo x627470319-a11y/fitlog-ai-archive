@@ -31,7 +31,9 @@ html .gym-page .gym-grid-map.is-compact .gym-grid-coach { width: 32px; height: 3
 
 @media (max-width: 760px) {
   /* #11 reorder: toolbar (title + toggles) → map → manage buttons → picker → panel */
-  html .gym-page .gym-workspace { display: flex; flex-direction: column; gap: 10px; }
+  html .gym-page .gym-workspace { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
+  html .gym-page .gym-workspace > * { min-width: 0; max-width: 100%; }
+  html .gym-page .gym-program-bar { order: 0; padding: 12px; }
   html .gym-page .gym-columns,
   html .gym-page .gym-stage { display: contents; }
   html .gym-page .gym-toolbar { order: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 2px; }
@@ -104,4 +106,395 @@ html .gym-page .gym-grid-map.is-compact .gym-grid-coach { width: 32px; height: 3
   html .gym-page .gym-picker-number,
   html .gym-page .gym-feedback { font-size: 12px; }
   html .gym-page .gym-scene .gym-scene-label.is-selected { font-size: 12px !important; }
+}
+
+/* ---- 2026-10-24: 名师计划场馆跟练条 + 一键清空 + 计划跟练卡片 ---- */
+.gym-program-bar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #1b2026 0%, #13171b 100%);
+  color: #f5f7fa;
+  border: 1px solid #ffffff1c;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+}
+.gym-prog-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gym-prog-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.gym-prog-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+  font-size: 12px;
+  font-weight: 800;
+}
+.gym-prog-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+.gym-prog-select {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff30;
+  background: #ffffff14;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gym-prog-progress {
+  font-size: 12px;
+  color: #cfd6de;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff12;
+}
+.gym-prog-progress b {
+  color: #ff9c59;
+  font-weight: 800;
+}
+.gym-prog-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gym-prog-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #ffffff2b;
+  background: #ffffff12;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gym-prog-action-btn.is-accent {
+  background: var(--accent, #ff6a1a);
+  border-color: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+}
+.gym-prog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gym-prog-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gym-prog-day-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1px solid #ffffff24;
+  background: #ffffff0d;
+  color: #d6dde6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gym-prog-day-tab small {
+  font-size: 11px;
+  opacity: 0.82;
+}
+.gym-prog-day-tab.is-active {
+  background: #fff;
+  color: #13171b;
+  border-color: #fff;
+}
+.gym-prog-today-tag {
+  font-style: normal;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent, #ff6a1a);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.gym-prog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gym-prog-filters button {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #ffffff24;
+  background: #ffffff0d;
+  color: #cfd6de;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gym-prog-filters button[aria-pressed="true"] {
+  background: var(--accent, #ff6a1a);
+  border-color: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+}
+.gym-prog-steps {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.gym-step-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid #ffffff26;
+  background: #ffffff10;
+  color: #f0f4f8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+.gym-step-pill.is-current {
+  background: var(--accent, #ff6a1a);
+  border-color: #ff9c59;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(255, 106, 26, 0.35);
+}
+.gym-step-pill.is-done:not(.is-current) {
+  background: rgba(31, 179, 122, 0.22);
+  border-color: rgba(125, 240, 189, 0.5);
+  color: #b8f7d9;
+}
+.gym-step-num {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+}
+.gym-step-meta {
+  font-size: 11px;
+  opacity: 0.85;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+}
+.gym-rest-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 106, 26, 0.18);
+  border: 1px solid rgba(255, 156, 89, 0.45);
+  color: #fff;
+  font-size: 13px;
+}
+.gym-rest-banner span {
+  flex: 1 1 auto;
+}
+.gym-rest-banner button {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid #ffffff38;
+  background: #ffffff18;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Clear button & empty actions */
+.gym-clear-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #d7dde4);
+  background: var(--surface, #fff);
+  color: #b42318;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gym-clear-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.gym-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.gym-empty-overlay .gym-empty-actions button.is-accent {
+  background: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+}
+.gym-empty-overlay .gym-empty-actions button.is-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Dimming non-program machines when filterMode !== "all" */
+html .gym-page .gym-grid-machine.is-dimmed {
+  opacity: 0.3;
+  filter: grayscale(0.75);
+}
+html .gym-page .gym-grid-machine.is-program:not(.is-selected) {
+  outline: 2px solid var(--accent, #ff6a1a);
+  outline-offset: -2px;
+}
+html .gym-page .gym-scene .gym-scene-label.is-dimmed:not(.is-selected) {
+  opacity: 0.32;
+}
+html .gym-page .gym-scene .gym-scene-label.is-program:not(.is-selected) {
+  border-color: var(--accent, #ff6a1a);
+}
+
+/* Badges in picker & actions */
+.gym-picker-prog-badge,
+.gym-action-prog-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.gym-picker-reset {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d7dde4);
+  background: var(--surface, #fff);
+  color: var(--ink, #1b2026);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* MachinePanel program follow card */
+.gym-prog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(255, 106, 26, 0.12), rgba(255, 106, 26, 0.04));
+  border: 1.5px solid rgba(255, 106, 26, 0.45);
+}
+.gym-prog-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gym-prog-card-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent, #ff6a1a);
+}
+.gym-prog-card-sets {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 106, 26, 0.16);
+  color: var(--ink, #1b2026);
+}
+.gym-prog-card-body h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.gym-prog-card-dose {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #1b2026);
+}
+.gym-prog-card-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted, #5c6672);
+  line-height: 1.45;
+}
+.gym-prog-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.gym-prog-log-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gym-prog-log-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.gym-prog-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #d7dde4);
+  background: var(--surface, #fff);
+  color: var(--ink, #1b2026);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gym-prog-next-btn.is-ready {
+  border-color: #1fb37a;
+  background: rgba(31, 179, 122, 0.14);
+  color: #0d6845;
 }

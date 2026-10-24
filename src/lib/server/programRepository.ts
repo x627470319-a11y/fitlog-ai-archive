@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { AuthError, hashSessionToken, requireCurrentUser } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
+import { getAvailableCoachDemoUrl } from "@/lib/server/exerciseMedia";
 import { upsertProgram } from "@/lib/server/programsDb";
 import { buildGymCatalog } from "@/features/gym/catalog";
 import {
@@ -84,7 +85,7 @@ function loadAll() {
   return { coaches, programs };
 }
 
-function resolveDays(programId: number, library: ReturnType<typeof exerciseLibrary>) {
+function resolveDays(programId: number, library: ReturnType<typeof exerciseLibrary>, useCoachDemo = true) {
   const db = getDb();
   const days = db.prepare("SELECT * FROM program_days WHERE program_id = ? ORDER BY day_index").all(programId) as DayRow[];
   const exStmt = db.prepare("SELECT * FROM program_exercises WHERE day_id = ? ORDER BY position");
@@ -92,12 +93,15 @@ function resolveDays(programId: number, library: ReturnType<typeof exerciseLibra
     day_index: d.day_index, title: d.title, focus: d.focus, warmup: d.warmup, notes: d.notes,
     exercises: (exStmt.all(d.id) as ExerciseRow[]).map((e): ProgramExerciseResolved => {
       const lib = e.exercise_name ? library.byName.get(e.exercise_name) : undefined;
+      const coachDemo = useCoachDemo ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name) : "";
+      const cardUrl = lib?.demo_media_url ?? "";
       return {
         position: e.position, display_name: e.display_name, exercise_name: lib ? e.exercise_name : "",
         match: (lib ? e.match_level : "none") as ExerciseMatch, sets: e.sets, reps: e.reps, reps_label: e.reps_label, rest_seconds: e.rest_seconds, rest_label: e.rest_label ?? "",
         rpe: e.rpe, weight_kg: e.weight_kg, note: e.note, key_points: parse(e.key_points_json, []), regression: e.regression, sources: parse(e.sources_json, []),
         exercise_id: lib?.id ?? null, muscle_group: lib?.muscle_group ?? "", training_type: lib?.training_type ?? "", equipment: lib?.equipment ?? "",
-        demo_media_url: lib?.demo_media_url ?? ""
+        demo_media_url: coachDemo || cardUrl,
+        card_media_url: cardUrl
       };
     })
   }));
@@ -126,7 +130,7 @@ function toSummary(p: ProgramRow, coach: CoachRow | undefined, days: ReturnType<
 }
 
 function toDetail(p: ProgramRow, coach: CoachRow | undefined, library: ReturnType<typeof exerciseLibrary>): ProgramDetail {
-  const days = resolveDays(p.id, library);
+  const days = resolveDays(p.id, library, coach?.slug === "coach-a" || p.slug.startsWith("coach-a-"));
   return {
     ...toSummary(p, coach, days, library), schedule: normalizeSchedule(parse(p.schedule_json, []), days.map((d) => d.day_index)),
     schedule_note: p.schedule_note, phases: parse(p.phases_json, []), rules: parse(p.rules_json, []), sources: parse(p.sources_json, []), days
@@ -161,11 +165,35 @@ export function getProgramDetail(slug: string, user: PublicUser): ProgramDetail 
 // ---------------------------------------------------------------------------
 type UserProgramRow = { id: number; user_id: number; program_id: number | null; program_slug: string; program_version: number; title: string; source_title: string;
   coach_display_name: string; data_json: string; customized: number; gym_imported_at: string | null; created_at: string; updated_at: string };
-const toUserProgram = (r: UserProgramRow): UserProgram => ({
-  id: r.id, program_id: r.program_id, program_slug: r.program_slug, program_version: r.program_version, title: r.title, source_title: r.source_title,
-  coach_display_name: r.coach_display_name, data: parse(r.data_json, { schedule: [], days: [] }), customized: Boolean(r.customized),
-  gym_imported_at: r.gym_imported_at, created_at: r.created_at, updated_at: r.updated_at
-});
+function toUserProgram(r: UserProgramRow): UserProgram {
+  const raw = parse<UserProgramData>(r.data_json, { schedule: [], days: [] });
+  const library = exerciseLibrary();
+  const byId = new Map(library.rows.map((e) => [e.id, e]));
+  const isCoachA = r.program_slug.startsWith("coach-a-") || r.coach_display_name.includes("名师 A");
+  const data: UserProgramData = {
+    schedule: Array.isArray(raw.schedule) ? raw.schedule : [],
+    days: (Array.isArray(raw.days) ? raw.days : []).map((d) => ({
+      ...d,
+      exercises: (Array.isArray(d.exercises) ? d.exercises : []).map((e) => {
+        const lib = (typeof e.exercise_id === "number" ? byId.get(e.exercise_id) : undefined) ?? (e.exercise_name ? library.byName.get(e.exercise_name) : undefined);
+        const coachDemo = isCoachA ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "") : "";
+        const cardUrl = lib?.demo_media_url ?? e.card_media_url ?? "";
+        const keyPoints = Array.isArray(e.key_points) && e.key_points.length ? e.key_points : (lib?.steps ? [lib.steps] : []);
+        return {
+          ...e,
+          demo_media_url: coachDemo || cardUrl || e.demo_media_url || "",
+          card_media_url: cardUrl,
+          key_points: keyPoints
+        };
+      })
+    }))
+  };
+  return {
+    id: r.id, program_id: r.program_id, program_slug: r.program_slug, program_version: r.program_version, title: r.title, source_title: r.source_title,
+    coach_display_name: r.coach_display_name, data, customized: Boolean(r.customized),
+    gym_imported_at: r.gym_imported_at, created_at: r.created_at, updated_at: r.updated_at
+  };
+}
 
 export function listUserPrograms(userId: number) {
   return (getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC").all(userId) as UserProgramRow[]).map(toUserProgram);
@@ -226,7 +254,7 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
   }
   const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 40) : current.title;
   const now = new Date().toISOString();
-  const strip = (d: UserProgramData) => JSON.stringify({ ...d, days: d.days.map((x) => ({ ...x, exercises: x.exercises.map(({ gym_equipment_id: _g, ...e }) => e) })) });
+  const strip = (d: UserProgramData) => JSON.stringify({ ...d, days: d.days.map((x) => ({ ...x, exercises: x.exercises.map(({ gym_equipment_id: _g, demo_media_url: _d, card_media_url: _c, key_points: _k, regression: _r, ...e }) => e) })) });
   const changed = strip(data) !== strip(current.data) || title !== current.title;
   getDb().prepare(`UPDATE user_programs SET title = ?, data_json = ?, customized = CASE WHEN ? THEN 1 ELSE customized END,
     gym_imported_at = CASE WHEN ? THEN ? ELSE gym_imported_at END, updated_at = ? WHERE id = ? AND user_id = ?`)

@@ -15,7 +15,7 @@ import { buildLookRoom, buildProps } from "./style/lookRoom";
 import { createLowPolyMaterials } from "./style/lowPoly";
 import type { Materials } from "./models/kit";
 
-export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; walk: CoachWalk; editing: boolean };
+export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; walk: CoachWalk; editing: boolean; highlightIds?: ReadonlySet<string> | null };
 type Instance = { machine: GymMachine; holder: THREE.Group; model?: BuiltModel; kind: string; loading: boolean };
 
 export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, initialMachines: readonly GymMachine[], initialRoom: GymRoom) {
@@ -268,7 +268,9 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const inst = activeTarget ? instances.get(activeTarget) : undefined;
     if (inst?.model?.animate) inst.model.animate(anchorsFor(inst));
     host.dataset.coach = sample.walking ? "walking" : sample.arrived ? "demo" : "idle";
+    host.dataset.target = activeTarget ?? "";
     host.dataset.demo = sample.arrived ? demoSpec(walk.demo).label : "";
+    host.dataset.demoSpecific = sample.arrived ? String(demoSpec(walk.demo).specific) : "";
     renderer.render(scene, camera);
     host.dataset.calls = String(renderer.info.render.calls);
     host.dataset.tris = String(renderer.info.render.triangles); host.dataset.frames = String(Number(host.dataset.frames || 0) + 1);

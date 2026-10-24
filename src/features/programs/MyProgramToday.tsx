@@ -143,6 +143,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
 
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {variant === "plan" && day ? <Link className="button primary" href="/training" data-testid="today-go-log">去记录今天的训练</Link> : null}
+      <Link className="button secondary" href="/training/gym?mode=program" data-testid="today-go-gym">去 3D 场馆跟练 →</Link>
       <Link className="button secondary" href={`/programs/mine/${program.id}`}>查看 / 调整计划 <ChevronRight size={16} /></Link>
     </div>
   </section>;

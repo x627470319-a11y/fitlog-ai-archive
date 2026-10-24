@@ -65,21 +65,25 @@ function clayHand(side: 1 | -1, compact: boolean) {
 export type TrailTarget = "hands" | "bar" | "feet" | "chest" | "back" | "hips" | "none";
 export const TRAIL_TARGETS: Record<DemoName, TrailTarget> = {
   generic: "hands",
-  // Arms / presses / pulls / flys: both hands (or handles).
-  "dumbbell-curl": "hands", "bench-press": "hands", "lat-pulldown": "hands", "seated-row": "hands", "cable-fly": "hands", "pec-deck": "hands",
-  // Bar on the back: one ribbon on the bar path (shows depth + bar-over-midfoot).
-  "barbell-squat": "bar", "smith-squat": "bar",
-  // Legs drive, hands hold the grips: follow the feet on the platform.
-  "leg-press": "feet",
-  // Hands are planted / on the bar: the torso is what moves — upper back for push-ups (the side the camera
-  // sees from above), chest for pull-ups (chin-over-bar path).
-  "push-up": "back", "pull-up": "chest",
-  // Static hold: hips (stays still → breathing pulse instead of a trail).
-  plank: "hips",
-  // QA2 #3: crunch traces the chest curling up; the neutral stance is a still hold (breathing pulse).
-  crunch: "chest", neutral: "hips",
-  // Gait cycle: a trail would just scribble; the treadmill belt already shows motion.
-  "treadmill-run": "none",
+  neutral: "hips",
+  // Free weights & benches
+  "dumbbell-curl": "hands", "dumbbell-press": "hands", "lateral-raise": "hands", "goblet-squat": "hips", "dumbbell-rdl": "hands",
+  "bench-press": "hands", "split-squat": "hips",
+  // Racks
+  "barbell-squat": "bar", "barbell-deadlift": "hands", "barbell-press": "hands", "smith-squat": "bar",
+  // Cables
+  "lat-pulldown": "hands", "seated-row": "hands", "cable-fly": "hands", "triceps-pushdown": "hands", "cable-pull": "hands", "cable-curl": "hands",
+  // Cardio
+  "treadmill-run": "none", "elliptical-run": "none", "erg-row": "hands", "bike-ride": "feet", "stair-climb": "none", "ski-erg": "hands",
+  // Lower-body machines
+  "leg-press": "feet", "leg-extension": "feet", "leg-curl": "feet", "hack-squat": "hips", "hip-abduction": "feet", "hip-thrust": "hips", "calf-raise": "feet",
+  // Upper-body machines & stations
+  "pec-deck": "hands", "rear-delt": "hands", "chest-press": "hands", "shoulder-press": "hands", "machine-lateral": "hands",
+  "chest-row": "hands", "tbar-row": "hands", "assisted-pullup": "chest",
+  "preacher-curl": "hands", "machine-triceps": "hands", "machine-ab": "chest", "roman-chair": "chest", "dip-station": "chest",
+  "pull-up": "chest", "hanging-raise": "feet",
+  // Floor mat
+  "push-up": "back", plank: "hips", crunch: "chest", burpee: "back", stretch: "hips", "bodyweight-squat": "hips",
 };
 
 export function buildClayCoach(rig: CoachRig, opts: { accent: string; compact: boolean; dark: boolean }) {

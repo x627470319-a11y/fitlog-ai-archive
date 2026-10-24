@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse }
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
-import { ExercisePicker, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel } from "@/features/programs/ui";
+import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 type PickerTarget = { day: number; uid?: string } | null;
 
@@ -22,6 +22,7 @@ export default function MyProgramPage() {
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [gymOpen, setGymOpen] = useState(false);
+  const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   // Mobile #17: delete is immediate but undoable for 5 s.
   const [undo, setUndo] = useState<{ day: number; index: number; exercise: UserProgramExercise } | null>(null);
@@ -79,11 +80,17 @@ export default function MyProgramPage() {
   function picked(e: Exercise) {
     if (!picker) return;
     const target = picker;
-    const fresh: Partial<UserProgramExercise> = { display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact", gym_equipment_id: undefined };
+    const keyPoints = e.steps ? [e.steps] : [];
+    const fresh: Partial<UserProgramExercise> = {
+      display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact",
+      demo_media_url: e.demo_media_url, card_media_url: e.demo_media_url, key_points: keyPoints,
+      gym_equipment_id: undefined
+    };
     if (target.uid) patchExercise(target.day, target.uid, fresh);
     else setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== target.day ? x : { ...x, exercises: [...x.exercises, {
       uid: `n${Date.now().toString(36)}`, display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact",
-      sets: 3, reps: 10, reps_label: "", weight_kg: null, rest_seconds: 60, note: "" }] }) }));
+      sets: 3, reps: 10, reps_label: "", weight_kg: null, rest_seconds: 60, note: "",
+      demo_media_url: e.demo_media_url, card_media_url: e.demo_media_url, key_points: keyPoints }] }) }));
     setPicker(null);
   }
   async function save(extra: Record<string, unknown> = {}, nextData = data) {
@@ -114,6 +121,9 @@ export default function MyProgramPage() {
         {program.gym_imported_at ? <span className="pg-tag ghost">已加入场馆</span> : null}
       </div>
       <WeekStrip schedule={data.schedule} label={labelOf} />
+      <div className="pg-row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
+        <Link className="pg-btn accent small" href="/training/gym?mode=program" data-testid="btn-gym-follow">去 3D 场馆跟练今日动作 →</Link>
+      </div>
     </section>
 
     <section className="pg-section">
@@ -137,6 +147,19 @@ export default function MyProgramPage() {
       {data.days.filter((d) => d.day_index === openDay).map((day) => <div key={day.day_index} className="pg-section">
         {day.exercises.map((e, idx) => <div key={e.uid} className="pg-edit-ex" data-testid="edit-exercise">
           <header>
+            <ExerciseDemoThumb
+              target={{
+                display_name: e.display_name,
+                exercise_name: e.exercise_name,
+                demo_media_url: e.demo_media_url,
+                card_media_url: e.card_media_url,
+                dose: doseLabel(e),
+                note: e.note,
+                key_points: e.key_points,
+                regression: e.regression
+              }}
+              onOpen={setDemoTarget}
+            />
             <strong>{e.display_name}<MatchBadge match={e.match} />{e.exercise_id && e.exercise_name !== e.display_name ? <span className="pg-ex-meta">动作库：{e.exercise_name}</span> : null}</strong>
             <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, -1)} disabled={idx === 0} aria-label="上移"><ArrowUp size={14} /></button>
             <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, 1)} disabled={idx === day.exercises.length - 1} aria-label="下移"><ArrowDown size={14} /></button>
@@ -170,6 +193,7 @@ export default function MyProgramPage() {
     </div> : null}
 
     {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
+    {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
     {gymOpen ? <GymImportSheet exercises={allExercises} title={title} onClose={() => setGymOpen(false)} onApplied={async (plan) => {
       const next: UserProgramData = { ...data, days: data.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.exercise_id && plan.links[e.exercise_id] ? { ...e, gym_equipment_id: plan.links[e.exercise_id] } : e)) })) };
       setData(next);

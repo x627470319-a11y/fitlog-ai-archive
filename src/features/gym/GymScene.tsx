@@ -41,7 +41,7 @@ export function GymScene({ state, onSelect, onUnavailable, machines, room, reset
     {hint ? <div className="gym-gesture-hint" role="status" onClick={() => setHint(false)}>单指左右滑动转视角 · 双指缩放</div> : null}
     {machines.map((machine, index) => <button key={machine.id} type="button"
       ref={element => { if (element) labels.current.set(machine.id, element); else labels.current.delete(machine.id); }}
-      className={`gym-scene-label ${state.selectedId === machine.id ? "is-selected" : ""}`}
+      className={`gym-scene-label ${state.selectedId === machine.id ? "is-selected" : ""}${state.highlightIds ? (state.highlightIds.has(machine.id) ? " is-program" : " is-dimmed") : ""}`}
       style={{ visibility: ready ? "visible" : "hidden" }}
       aria-label={`三维选择${machine.name}`} aria-pressed={state.selectedId === machine.id}
       onClick={() => onSelect(machine.id)}><span />{state.selectedId === machine.id ? machine.name : String(index + 1).padStart(2, "0")}</button>)}

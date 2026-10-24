@@ -44,10 +44,46 @@ export const generatedExerciseMediaTargets: ExerciseMediaTarget[] = [
   { name: "保加利亚深蹲", url: "/exercise-media/machines/bulgarian-split-squat.png" },
   { name: "徒手深蹲", url: "/exercise-media/machines/bodyweight-squat.png" },
   { name: "罗马尼亚硬拉", url: "/exercise-media/machines/romanian-deadlift.png" },
-  { name: "颈前深蹲", url: "/exercise-media/machines/front-squat.png" }
+  { name: "颈前深蹲", url: "/exercise-media/machines/front-squat.png" },
+  { name: "哑铃上斜卧推", url: "/exercise-media/machines/incline-dumbbell-press.png" },
+  { name: "单臂绳索下拉", url: "/exercise-media/machines/single-arm-cable-pulldown.png" },
+  { name: "对握高位下拉", url: "/exercise-media/machines/neutral-grip-lat-pulldown.png" },
+  { name: "单臂器械划船", url: "/exercise-media/machines/single-arm-machine-row.png" },
+  { name: "开肘坐姿划船", url: "/exercise-media/machines/wide-elbow-seated-row.png" },
+  { name: "绳索弯举", url: "/exercise-media/machines/cable-biceps-curl.png" },
+  { name: "Y字侧平举", url: "/exercise-media/machines/y-lateral-raise.png" },
+  { name: "高脚杯深蹲", url: "/exercise-media/machines/goblet-squat.png" }
+];
+
+export const coachADemoTargets: ExerciseMediaTarget[] = [
+  { name: "杠铃卧推", url: "/exercise-media/coach-a/barbell-bench-press.gif" },
+  { name: "哑铃上斜卧推", url: "/exercise-media/coach-a/incline-dumbbell-press.gif" },
+  { name: "双杠臂屈伸", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
+  { name: "臂屈伸", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
+  { name: "双杠臂屈伸自重", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
+  { name: "仰卧臂屈伸", url: "/exercise-media/coach-a/lying-triceps-extension.gif" },
+  { name: "Y字侧平举", url: "/exercise-media/coach-a/y-lateral-raise.gif" },
+  { name: "单手钢线下拉", url: "/exercise-media/coach-a/single-arm-cable-pulldown.gif" },
+  { name: "单臂绳索下拉", url: "/exercise-media/coach-a/single-arm-cable-pulldown.gif" },
+  { name: "对握下拉", url: "/exercise-media/coach-a/neutral-grip-lat-pulldown.gif" },
+  { name: "对握高位下拉", url: "/exercise-media/coach-a/neutral-grip-lat-pulldown.gif" },
+  { name: "单手器械划船", url: "/exercise-media/coach-a/single-arm-machine-row.gif" },
+  { name: "单臂器械划船", url: "/exercise-media/coach-a/single-arm-machine-row.gif" },
+  { name: "坐姿划船开肘", url: "/exercise-media/coach-a/wide-elbow-seated-row.gif" },
+  { name: "开肘坐姿划船", url: "/exercise-media/coach-a/wide-elbow-seated-row.gif" },
+  { name: "钢线弯举", url: "/exercise-media/coach-a/cable-biceps-curl.gif" },
+  { name: "绳索弯举", url: "/exercise-media/coach-a/cable-biceps-curl.gif" },
+  { name: "单腿硬拉", url: "/exercise-media/coach-a/single-leg-deadlift.gif" },
+  { name: "保加利亚深蹲", url: "/exercise-media/coach-a/bulgarian-split-squat.gif" },
+  { name: "颈前深蹲", url: "/exercise-media/coach-a/front-squat.gif" },
+  { name: "高脚杯深蹲", url: "/exercise-media/coach-a/goblet-squat.gif" },
+  { name: "罗马尼亚硬拉", url: "/exercise-media/coach-a/romanian-deadlift.gif" },
+  { name: "山羊挺身", url: "/exercise-media/coach-a/roman-chair-back-extension.gif" },
+  { name: "罗马椅背伸", url: "/exercise-media/coach-a/roman-chair-back-extension.gif" }
 ];
 
 const mediaByName = new Map(generatedExerciseMediaTargets.map((target) => [target.name, target.url]));
+const coachADemoByName = new Map(coachADemoTargets.map((target) => [target.name, target.url]));
 
 export function getGeneratedExerciseMediaUrl(name: string) {
   return mediaByName.get(name) ?? "";
@@ -55,6 +91,14 @@ export function getGeneratedExerciseMediaUrl(name: string) {
 
 export function getAvailableGeneratedExerciseMediaUrl(name: string) {
   const url = getGeneratedExerciseMediaUrl(name);
+  if (!url) return "";
+
+  const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
+  return fs.existsSync(filePath) ? url : "";
+}
+
+export function getAvailableCoachDemoUrl(displayName: string, exerciseName = "") {
+  const url = coachADemoByName.get(displayName.trim()) ?? coachADemoByName.get(exerciseName.trim()) ?? "";
   if (!url) return "";
 
   const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));

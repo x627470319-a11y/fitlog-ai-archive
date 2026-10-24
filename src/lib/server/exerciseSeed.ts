@@ -1234,6 +1234,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "哑铃上斜卧推",
+    demo_media_url: "/exercise-media/machines/incline-dumbbell-press.png",
     muscle_group: "胸",
     secondary_muscles: "肩前束,三头",
     equipment: "哑铃",
@@ -1249,6 +1250,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "单臂绳索下拉",
+    demo_media_url: "/exercise-media/machines/single-arm-cable-pulldown.png",
     muscle_group: "背",
     secondary_muscles: "二头,后束",
     equipment: "绳索",
@@ -1264,6 +1266,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "对握高位下拉",
+    demo_media_url: "/exercise-media/machines/neutral-grip-lat-pulldown.png",
     muscle_group: "背",
     secondary_muscles: "二头,后束",
     equipment: "固定器械",
@@ -1279,6 +1282,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "单臂器械划船",
+    demo_media_url: "/exercise-media/machines/single-arm-machine-row.png",
     muscle_group: "背",
     secondary_muscles: "二头,后束",
     equipment: "固定器械",
@@ -1294,6 +1298,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "开肘坐姿划船",
+    demo_media_url: "/exercise-media/machines/wide-elbow-seated-row.png",
     muscle_group: "背",
     secondary_muscles: "后束,斜方",
     equipment: "固定器械",
@@ -1309,6 +1314,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "绳索弯举",
+    demo_media_url: "/exercise-media/machines/cable-biceps-curl.png",
     muscle_group: "二头",
     secondary_muscles: "前臂",
     equipment: "绳索",
@@ -1324,6 +1330,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "Y字侧平举",
+    demo_media_url: "/exercise-media/machines/y-lateral-raise.png",
     muscle_group: "肩",
     secondary_muscles: "斜方",
     equipment: "哑铃",
@@ -1339,6 +1346,7 @@ export const exerciseSeed: SeedExercise[] = [
   },
   {
     name: "高脚杯深蹲",
+    demo_media_url: "/exercise-media/machines/goblet-squat.png",
     muscle_group: "腿",
     secondary_muscles: "臀,核心",
     equipment: "哑铃",

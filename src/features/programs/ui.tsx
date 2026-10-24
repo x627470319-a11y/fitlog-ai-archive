@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Check, Search, X } from "lucide-react";
+import { Check, Play, Search, X } from "lucide-react";
+import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
 import { useBackToClose } from "@/lib/client/sheetHistory";
-import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportPlan } from "./gymImport";
+import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportMode, type GymImportPlan } from "./gymImport";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(apiPath(path), { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
@@ -101,10 +102,10 @@ export function freqLabel(days: number) {
 // ---------------------------------------------------------------------------
 // Gym import sheet (preview diff → confirm)
 // ---------------------------------------------------------------------------
-function DiffMap({ ctx, plan }: { ctx: GymContext; plan: GymImportPlan }) {
+function DiffMap({ ctx, plan, mode = "merge" }: { ctx: GymContext; plan: GymImportPlan; mode?: GymImportMode }) {
   const map = useMemo(() => catalogMap(ctx.catalog), [ctx.catalog]);
   const layout: GymLayout = plan.after;
-  const before = new Set(plan.before.items.map((i) => i.id));
+  const before = new Set(mode === "replace" ? [] : plan.before.items.map((i) => i.id));
   const W = layout.length, D = ROOM_DEPTH_CELLS;
   return <svg className="pg-map" viewBox={`-1 -1 ${W + 2} ${D + 2}`} role="img" aria-label="场馆平面预览：橙色是新加入的器材">
     <rect x={0} y={0} width={W} height={D} rx={0.6} fill="var(--surface)" stroke="var(--line)" strokeWidth={0.15} />
@@ -128,10 +129,11 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
 }) {
   const [ctx, setCtx] = useState<GymContext | null>(null);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<GymImportMode>("replace");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => { loadGymContext().then(setCtx).catch((e) => setError(e instanceof Error ? e.message : "加载失败")); }, []);
-  const plan = useMemo(() => (ctx ? planGymImport(ctx, exercises) : null), [ctx, exercises]);
+  const plan = useMemo(() => (ctx ? planGymImport(ctx, exercises, mode) : null), [ctx, exercises, mode]);
   const added = plan?.needs.filter((n) => n.status === "new") ?? [];
   const present = plan?.needs.filter((n) => n.status === "present") ?? [];
   const nospace = plan?.needs.filter((n) => n.status === "nospace") ?? [];
@@ -151,18 +153,40 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
       <div className="pg-sheet-top" {...swipe.handle}><span className="pg-sheet-grab" aria-hidden="true" />
       <div className="pg-row"><h2 id="pg-gym-title">一键加入场馆</h2><span className="pg-spacer" />
         <button className="pg-icon-btn" onClick={onClose} aria-label="关闭" disabled={busy}><X size={16} /></button></div></div>
-      <p className="pg-muted" style={{ margin: 0 }}>「{title}」需要的器材，没有的会自动摆进你的场馆。确认前不会改动任何东西。</p>
+      <p className="pg-muted" style={{ margin: 0 }}>「{title}」需要的器材会自动摆进你的 3D 场馆。你可以选择只保留本计划器材，或在现有场馆上追加。</p>
+      <div className="pg-chips" role="radiogroup" aria-label="场馆摆放方式" data-testid="gym-import-mode" style={{ marginTop: 6 }}>
+        <button
+          type="button"
+          className="pg-chip small"
+          aria-pressed={mode === "replace"}
+          disabled={busy || done}
+          onClick={() => setMode("replace")}
+          data-testid="gym-mode-replace"
+        >
+          清空原有器材，只摆放本计划器材（推荐）
+        </button>
+        <button
+          type="button"
+          className="pg-chip small"
+          aria-pressed={mode === "merge"}
+          disabled={busy || done}
+          onClick={() => setMode("merge")}
+          data-testid="gym-mode-merge"
+        >
+          保留原有器材，仅补齐缺失器材
+        </button>
+      </div>
       {error ? <div className="pg-msg">{error}</div> : null}
       {!plan && !error ? <div className="pg-empty">正在读取你的场馆…</div> : null}
       {plan && ctx ? <>
         <div className="pg-diff-sum">
-          <div><b>{added.length}</b><span>将新增</span></div>
-          <div><b>{present.length}</b><span>场馆已有</span></div>
+          <div><b>{added.length}</b><span>{mode === "replace" ? "本计划器材" : "将新增"}</span></div>
+          <div><b>{mode === "replace" ? plan.before.items.length : present.length}</b><span>{mode === "replace" ? "将清空原有" : "场馆已有"}</span></div>
           <div><b>{plan.unmatched.length}</b><span>无需器材/暂无</span></div>
         </div>
         <details className="pg-map-fold" open={wideMap}>
           <summary>场馆平面预览</summary>
-          <DiffMap ctx={ctx} plan={plan} />
+          <DiffMap ctx={ctx} plan={plan} mode={mode} />
         <div className="pg-legend"><span><i style={{ background: "var(--accent)" }} />新加入</span><span><i style={{ background: "var(--f3)", opacity: .55 }} />已有器材</span><span><i style={{ background: "var(--line)" }} />中间通道</span></div>
         </details>
         {!ctx.hadSaved ? <div className="pg-msg">你还没保存过场馆，会在默认的 {plan.before.items.length} 件器材基础上加入。</div> : null}
@@ -179,11 +203,12 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
         {plan.limitProblem && !done ? <div className="pg-msg" role="alert" data-testid="gym-limit">{plan.limitProblem}</div> : null}
         <p className="pg-muted" style={{ margin: 0 }}>{gymLayoutStore.scopeNote}</p>
         {done ? <div className="pg-section">
-          <div className="pg-msg ok" role="status"><Check size={14} /> 已加入场馆{added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。</div>
-          <Link className="pg-btn full" href="/training/gym">去我的场馆看看</Link>
+          <div className="pg-msg ok" role="status"><Check size={14} /> {mode === "replace" ? `已清空旧场馆并摆放本计划全部 ${added.length} 件器材！` : `已加入场馆${added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。`}</div>
+          <Link className="pg-btn accent full" href="/training/gym?mode=program" data-testid="gym-go-follow">去 3D 场馆跟练今日动作 →</Link>
+          <Link className="pg-btn ghost full" href="/training/gym">去我的场馆看看</Link>
         </div> : <div className="pg-actions pg-sheet-actions">
           <button className="pg-btn ghost" onClick={onClose} disabled={busy}>取消</button>
-          <button className="pg-btn accent" onClick={confirm} disabled={busy || Boolean(plan.limitProblem)} data-testid="gym-import-confirm">{busy ? "正在加入…" : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
+          <button className="pg-btn accent" onClick={confirm} disabled={busy || Boolean(plan.limitProblem)} data-testid="gym-import-confirm">{busy ? "正在保存…" : mode === "replace" ? `清空并摆放 ${added.length} 件本计划器材` : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
         </div>}
       </> : null}
     </section>
@@ -223,4 +248,121 @@ export function ExercisePicker({ title, hintMuscle, onPick, onClose }: { title: 
       </div>
     </section>
   </div></Portal>;
+}
+
+// ---------------------------------------------------------------------------
+// Exercise demonstration thumbnail + modal sheet (Coach A GIF + library card)
+// ---------------------------------------------------------------------------
+export type ExerciseDemoTarget = {
+  display_name: string;
+  exercise_name?: string;
+  demo_media_url?: string;
+  card_media_url?: string;
+  dose?: string;
+  note?: string;
+  key_points?: string[];
+  regression?: string;
+};
+
+export function isCoachDemoUrl(url?: string) {
+  return Boolean(url && url.includes("/exercise-media/coach-a/"));
+}
+
+export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
+  const url = target.demo_media_url || target.card_media_url || "";
+  if (!url) return null;
+  const coachDemo = isCoachDemoUrl(url);
+  return (
+    <button
+      type="button"
+      className={coachDemo ? "pg-ex-thumb is-coach" : "pg-ex-thumb"}
+      onClick={() => onOpen(target)}
+      aria-label={`查看${target.display_name}动作演示`}
+      data-testid="ex-demo-thumb"
+    >
+      <ExerciseMedia url={url} alt={`${target.display_name}动作演示`} sizesAttr="112px" />
+      <span className="pg-ex-badge">
+        {coachDemo ? <><Play size={10} fill="currentColor" /> 名师示范</> : "动作图解"}
+      </span>
+    </button>
+  );
+}
+
+export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTarget; onClose: () => void }) {
+  const primaryUrl = target.demo_media_url || target.card_media_url || "";
+  const coachDemo = isCoachDemoUrl(primaryUrl);
+  const cardUrl = target.card_media_url && target.card_media_url !== primaryUrl ? target.card_media_url : "";
+  const hasGobletRegression = Boolean(target.regression && target.regression.includes("高脚杯深蹲"));
+  const [tab, setTab] = useState<"coach" | "card" | "regression">("coach");
+  const swipe = useSwipeDown(onClose);
+
+  const activeUrl =
+    tab === "card" && cardUrl
+      ? cardUrl
+      : tab === "regression" && hasGobletRegression
+        ? "/exercise-media/coach-a/goblet-squat.gif"
+        : primaryUrl;
+
+  return (
+    <Portal onEscape={onClose} onBack={onClose}>
+      <div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+        <section className="pg-sheet pg-demo-sheet" ref={swipe.sheet} role="dialog" aria-modal="true" aria-labelledby="pg-demo-title" data-testid="exercise-demo-sheet">
+          <div className="pg-sheet-top" {...swipe.handle}>
+            <span className="pg-sheet-grab" aria-hidden="true" />
+            <div className="pg-row">
+              <div>
+                <span className="pg-eyebrow">{coachDemo ? "名师动作示范 · 循环动图" : "标准动作图解"}</span>
+                <h2 id="pg-demo-title">{target.display_name}</h2>
+              </div>
+              <span className="pg-spacer" />
+              <button className="pg-icon-btn" onClick={onClose} aria-label="关闭"><X size={16} /></button>
+            </div>
+          </div>
+
+          {(coachDemo && cardUrl) || hasGobletRegression ? (
+            <div className="pg-chips" role="tablist" aria-label="演示切换">
+              <button type="button" className="pg-chip small" aria-pressed={tab === "coach"} onClick={() => setTab("coach")}>
+                {coachDemo ? "名师示范动图" : "动作演示"}
+              </button>
+              {cardUrl ? (
+                <button type="button" className="pg-chip small" aria-pressed={tab === "card"} onClick={() => setTab("card")}>
+                  步骤分解图解
+                </button>
+              ) : null}
+              {hasGobletRegression ? (
+                <button type="button" className="pg-chip small" aria-pressed={tab === "regression"} onClick={() => setTab("regression")}>
+                  退阶：高脚杯深蹲示范
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {activeUrl ? (
+            <div className={isCoachDemoUrl(activeUrl) ? "pg-demo-stage is-coach" : "pg-demo-stage"} data-testid="exercise-demo-stage">
+              <ExerciseMedia url={activeUrl} alt={`${target.display_name}动作演示`} eager sizesAttr="(min-width: 760px) 520px, 92vw" />
+            </div>
+          ) : null}
+
+          <div className="pg-tags">
+            {target.dose ? <span className="pg-tag">{target.dose}</span> : null}
+            {target.exercise_name && target.exercise_name !== target.display_name ? (
+              <span className="pg-tag ghost">动作库：{target.exercise_name}</span>
+            ) : null}
+            {target.regression ? <span className="pg-tag ghost">退阶：{target.regression}</span> : null}
+          </div>
+
+          {target.note ? <div className="pg-note"><b>计划安排</b>{target.note}</div> : null}
+
+          {target.key_points && target.key_points.length ? (
+            <div className="pg-note">
+              <b>动作要点</b>
+              <ul className="pg-list" style={{ marginTop: 4 }}>
+                {target.key_points.map((k) => <li key={k}>{k}</li>)}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </Portal>
+  );
 }

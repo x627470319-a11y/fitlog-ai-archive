@@ -10,7 +10,8 @@ import { buildGymCatalog } from "@/features/gym/catalog";
 import { DEFAULT_EQUIPMENT } from "@/features/gym/demo";
 import { readStoredLayout, placementProblem, catalogMap } from "@/features/gym/layout";
 import { layoutLimitProblem, planGymImport } from "@/features/programs/gymImport";
-import { getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
+import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
+import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
 
 let passed = 0;
@@ -116,14 +117,32 @@ test("coach programs: every exercise maps to the library and to equipment (no mi
   }
   for (const p of all) for (const d of p.days) for (const e of d.exercises) assert.notEqual(e.match, "none", `${p.slug}/${e.display_name}`);
 });
-test("new library exercises have media cards (PNG + WebP twin)", async () => {
+test("new library exercises have media cards (PNG + WebP twin) and coach programs have GIF + WebP demos", async () => {
   const fs = await import("node:fs");
-  for (const n of ["仰卧臂屈伸", "单腿硬拉", "保加利亚深蹲", "徒手深蹲", "罗马尼亚硬拉", "颈前深蹲"]) {
+  const sizeMap = sizes as unknown as Record<string, [number, number]>;
+  for (const n of [
+    "仰卧臂屈伸", "单腿硬拉", "保加利亚深蹲", "徒手深蹲", "罗马尼亚硬拉", "颈前深蹲",
+    "哑铃上斜卧推", "单臂绳索下拉", "对握高位下拉", "单臂器械划船", "开肘坐姿划船", "绳索弯举", "Y字侧平举", "高脚杯深蹲"
+  ]) {
     assert.ok(byName.has(n), n);
     const url = getGeneratedExerciseMediaUrl(n);
     assert.ok(url, n);
+    assert.ok(sizeMap[url], `missing size entry for ${url}`);
     for (const f of [url, url.replace(/\.png$/, ".webp")]) assert.ok(fs.existsSync(`public${f}`), f);
   }
+  for (const p of coachProgramSeed) {
+    for (const d of p.days) {
+      for (const e of d.exercises) {
+        const gif = getAvailableCoachDemoUrl(e.display_name, e.exercise_name);
+        assert.ok(gif.startsWith("/exercise-media/coach-a/") && gif.endsWith(".gif"), `${p.slug}/${e.display_name} -> ${gif}`);
+        assert.ok(sizeMap[gif], `missing size entry for ${gif}`);
+        for (const f of [gif, gif.replace(/\.gif$/, ".webp")]) assert.ok(fs.existsSync(`public${f}`), f);
+      }
+    }
+  }
+  const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
+  assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
+  assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
 });
 const userFacing = (p: (typeof coachProgramSeed)[number]) => JSON.stringify({ ...p, license_note: "", sources: [], days: p.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sources: [] })) })) });
 test("名师A content review: no internal notes / bare refs in user-facing text; rest + RPE 10 filled", () => {

@@ -17,10 +17,11 @@ function TopIcon({ machine }: { machine: GymMachine }) {
   return <span className="gym-grid-icon is-tile"><StyleTile kind={machine.kind} /></span>;
 }
 
-export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion, walk, editing, checkMove, onMove }: {
+export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion, walk, editing, checkMove, onMove, highlightIds }: {
   machines: readonly GymMachine[]; room: GymRoom; selectedId: string | null; onSelect: (id: string) => void;
   showCoach: boolean; motion: boolean; walk: CoachWalk; editing: boolean;
   checkMove: MapMoveCheck; onMove: (id: string, col: number, row: number, rot?: Rot) => void;
+  highlightIds?: ReadonlySet<string> | null;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const coachRef = useRef<HTMLSpanElement>(null);
@@ -109,7 +110,7 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
         const isDrag = drag?.id === m.id && drag.moved;
         const offX = isDrag ? drag.dc * CELL * scale : 0, offY = isDrag ? drag.dr * CELL * scale : 0;
         return <button type="button" key={m.id} data-machine-id={m.id}
-          className={`gym-grid-machine${selectedId === m.id ? " is-selected" : ""}${isDrag ? (dragProblem ? " is-invalid" : " is-dragging") : ""}`}
+          className={`gym-grid-machine${selectedId === m.id ? " is-selected" : ""}${highlightIds ? (highlightIds.has(m.id) ? " is-program" : " is-dimmed") : ""}${isDrag ? (dragProblem ? " is-invalid" : " is-dragging") : ""}`}
           style={{ left: px(m.x - m.footprint.w / 2) + offX, top: pz(m.z - m.footprint.d / 2) + offY, width: m.footprint.w * scale, height: m.footprint.d * scale }}
           aria-label={`地图选择${m.name}`} aria-pressed={selectedId === m.id}
           onPointerDown={e => pointerDown(e, m)} onPointerMove={pointerMove} onPointerUp={() => pointerUp(m)} onPointerCancel={() => setDrag(null)}

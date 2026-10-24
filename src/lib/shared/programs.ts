@@ -48,7 +48,7 @@ export type ProgramExercise = {
   sources: SourceRef[];
 };
 export type ProgramExerciseResolved = ProgramExercise & {
-  exercise_id: number | null; muscle_group: string; training_type: string; equipment: string; demo_media_url: string;
+  exercise_id: number | null; muscle_group: string; training_type: string; equipment: string; demo_media_url: string; card_media_url?: string;
 };
 export type ProgramDay = { day_index: number; title: string; focus: string; warmup: string; notes: string; exercises: ProgramExercise[] };
 export type ProgramPhase = { weeks: string; name: string; rule: string };
@@ -107,6 +107,10 @@ export type UserProgramExercise = {
   weight_kg: number | null;
   rest_seconds: number;
   note: string;
+  demo_media_url?: string;
+  card_media_url?: string;
+  key_points?: string[];
+  regression?: string;
   /** Gym equipment placement id linked by 一键加入场馆 (e.g. "lat", "mat"). */
   gym_equipment_id?: string;
 };
@@ -217,7 +221,8 @@ export function userProgramFromDetail(detail: ProgramDetail): UserProgramData {
       day_index: day.day_index, title: day.title, focus: day.focus,
       exercises: day.exercises.map((e) => ({
         uid: `e${++n}`, display_name: e.display_name, exercise_name: e.exercise_name, exercise_id: e.exercise_id, match: e.exercise_id ? e.match : "none",
-        sets: e.sets, reps: e.reps, reps_label: e.reps_label, weight_kg: e.weight_kg, rest_seconds: e.rest_seconds, note: e.note
+        sets: e.sets, reps: e.reps, reps_label: e.reps_label, weight_kg: e.weight_kg, rest_seconds: e.rest_seconds, note: e.note,
+        demo_media_url: e.demo_media_url, card_media_url: e.card_media_url, key_points: e.key_points, regression: e.regression
       }))
     }))
   };

@@ -86,6 +86,10 @@ function ProgramsList() {
             {m.gym_imported_at ? <span className="pg-tag ghost">已加入场馆</span> : null}
           </div>
         </Link>
+        <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
+          <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
+          <Link className="pg-btn accent small" href="/training/gym?mode=program" data-testid="mine-go-gym">去 3D 场馆跟练 →</Link>
+        </div>
       </article>)}
     </section> : <>
       <div className="pg-filter-row"><span>目标</span><div className="pg-chips">{["全部", ...programGoals].map((g) => <button key={g} className="pg-chip small" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></div>

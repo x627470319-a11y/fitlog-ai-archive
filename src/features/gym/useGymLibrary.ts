@@ -103,6 +103,21 @@ export function useGymLibrary() {
       return false;
     } finally { setSaving(false); }
   }, [layout, loading, error, saving]);
+  const saveLayout = useCallback(async (next: GymLayout, customMessage?: string) => {
+    if (loading || error || saving) return false;
+    const json = serializeLayout(next);
+    setLayout(next);
+    setSaving(true);
+    try {
+      await putLayout(json);
+      setSaved(json);
+      setSaveMessage(customMessage ?? `场馆已保存。${SYNC_NOTE}`);
+      return true;
+    } catch (e) {
+      setSaveMessage(`保存失败（${e instanceof Error ? e.message : "网络问题"}），请重试。当前修改仍在本页。`);
+      return false;
+    } finally { setSaving(false); }
+  }, [loading, error, saving]);
   const ids = layout.items.map(item => item.id);
-  return { catalog, layout, ids, update, save, saving, dirty, loading, error, saveMessage, retry: () => setAttempt(v => v + 1) };
+  return { catalog, layout, ids, update, save, saveLayout, saving, dirty, loading, error, saveMessage, retry: () => setAttempt(v => v + 1) };
 }

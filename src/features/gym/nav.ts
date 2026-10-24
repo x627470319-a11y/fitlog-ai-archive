@@ -17,11 +17,11 @@ export type CoachWalk = {
   facing: number;
   demo: DemoName;
 };
-const NAV = 0.25, RADIUS = 0.22, WALK_SPEED = 1.7, MAX_WALK_SECONDS = 2.2;
+const NAV = 0.25, RADIUS = 0.22, WALK_SPEED = 1.7, MAX_WALK_SECONDS = 2.0;
 
 type Box = { x0: number; x1: number; z0: number; z1: number };
-function obstacles(machines: readonly GymMachine[], skip?: string): Box[] {
-  return machines.filter(m => m.id !== skip).map(m => ({
+function obstacles(machines: readonly GymMachine[], skipIds: ReadonlySet<string>): Box[] {
+  return machines.filter(m => !skipIds.has(m.id)).map(m => ({
     x0: m.x - m.footprint.w / 2 - RADIUS, x1: m.x + m.footprint.w / 2 + RADIUS,
     z0: m.z - m.footprint.d / 2 - RADIUS, z1: m.z + m.footprint.d / 2 + RADIUS,
   }));
@@ -69,7 +69,7 @@ function astar(grid: Grid, start: { c: number; r: number }, goal: { c: number; r
       if (!dr && !dc) continue;
       const nc = cc + dc, nr = cr + dr; if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
       const ni = nr * cols + nc; if (blocked[ni] || closed[ni]) continue;
-      if (dr && dc && (blocked[cr * cols + nc] || blocked[nr * cols + cc])) continue; // no corner cutting
+      if (dr && dc && (blocked[cr * cols + nc] || blocked[nr * cols + cc])) continue;
       const cost = g[cur] + (dr && dc ? 1.4142 : 1);
       if (cost < g[ni]) { g[ni] = cost; f[ni] = cost + h(ni); from[ni] = cur; if (!open.includes(ni)) open.push(ni); }
     }
@@ -97,17 +97,14 @@ function smooth(points: Vec2[], boxes: Box[]) {
   return out;
 }
 
-/** Where the coach stands for a machine, and the final in-machine position for specific demos. */
+/** Where the coach stands/sits for a machine, and the final in-machine position for demos. */
 export function coachTarget(machine: GymMachine, demo: DemoName = gymAsset(machine.kind).demo) {
   const spec = demoSpec(demo);
+  const useSpec = spec.use ?? { x: 0, z: 0.16, yaw: 0 };
   const halfD = machine.rot % 2 ? machine.footprint.w / 2 : machine.footprint.d / 2;
-  const halfW = machine.rot % 2 ? machine.footprint.d / 2 : machine.footprint.w / 2;
-  const approach = spec.use
-    ? localToWorld(machine, spec.use.x, halfD + 0.45)
-    : localToWorld(machine, -halfW * 0.55, halfD + 0.5);
-  const use = spec.use ? localToWorld(machine, spec.use.x, spec.use.z) : null;
-  // Specific demos face their local yaw; the generic pose faces out of the machine (towards the aisle).
-  const facing = machine.rotation + (spec.use ? spec.use.yaw : 0);
+  const approach = localToWorld(machine, useSpec.x, halfD + 0.42);
+  const use = localToWorld(machine, useSpec.x, useSpec.z);
+  const facing = machine.rotation + useSpec.yaw;
   return { approach, use, facing };
 }
 
@@ -115,7 +112,38 @@ export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: 
   if (!machine) return { targetId: null, points: [from], distances: [0], startedAt, speed: WALK_SPEED, facing: 0, demo: "generic" };
   const demo = demoOverride ?? gymAsset(machine.kind).demo;
   const target = coachTarget(machine, demo);
-  const boxes = obstacles(machines);
+  const finalPt = target.use ?? target.approach;
+
+  // If the coach is already stationed at this machine (e.g. switching actions on the same machine),
+  // move directly to the exact use point without walking out to the aisle and back.
+  const inSameMachine =
+    Math.hypot(from.x - finalPt.x, from.z - finalPt.z) < 0.55 ||
+    (Math.abs(from.x - machine.x) <= machine.footprint.w / 2 + 0.28 &&
+      Math.abs(from.z - machine.z) <= machine.footprint.d / 2 + 0.28);
+  if (inSameMachine) {
+    return {
+      targetId: machine.id,
+      points: [finalPt],
+      distances: [0],
+      startedAt,
+      speed: WALK_SPEED,
+      facing: target.facing,
+      demo,
+    };
+  }
+
+  // Exclude the target machine and any machine currently containing 'from' from obstacle boxes
+  // so entry/exit points inside machine footprints are never blocked.
+  const skipIds = new Set<string>([machine.id]);
+  for (const m of machines) {
+    if (
+      Math.abs(from.x - m.x) <= m.footprint.w / 2 + RADIUS + 0.05 &&
+      Math.abs(from.z - m.z) <= m.footprint.d / 2 + RADIUS + 0.05
+    ) {
+      skipIds.add(m.id);
+    }
+  }
+  const boxes = obstacles(machines, skipIds);
   const grid = makeGrid(room, boxes);
   const s0 = grid.toCell(from), g0 = grid.toCell(target.approach);
   const s = nearestFree(grid, s0.c, s0.r), g = nearestFree(grid, g0.c, g0.r);
@@ -125,7 +153,6 @@ export function planWalk(from: Vec2, machine: GymMachine | undefined, machines: 
   if (target.use) points.push(target.use);
   points = points.filter((p, i) => i === 0 || Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) > 0.02);
   const distances = [0]; for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z));
-  // QA2 #15: brisker pace and a 2.2 s cap so switching machines starts the demo quickly (was up to ~4 s).
   const total = distances[distances.length - 1];
   return { targetId: machine.id, points, distances, startedAt, speed: Math.max(WALK_SPEED, total / MAX_WALK_SECONDS), facing: target.facing, demo };
 }

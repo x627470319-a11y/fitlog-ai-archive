@@ -23,6 +23,12 @@ export function gymLogMode(exercise: Pick<Exercise, "equipment" | "training_type
   return "load";
 }
 
+const PREFERRED_FIRST: Record<string, string[]> = {
+  dumbbells: ["二头弯举", "哑铃推举", "侧平举", "高脚杯深蹲", "单腿硬拉", "Y字侧平举"],
+  squat: ["杠铃深蹲", "颈前深蹲", "罗马尼亚硬拉", "硬拉", "杠铃划船", "杠铃推举"],
+  bench: ["杠铃卧推", "上斜卧推", "哑铃卧推", "哑铃上斜卧推", "仰卧臂屈伸", "保加利亚深蹲"],
+};
+
 export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] {
   const groups = new Map<string, GymEquipment>();
   function add(exercise: Exercise, id: string, name: string, kind: MachineKind) {
@@ -63,6 +69,18 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
     } else add(exercise, `equipment:${eq || "未分类"}`, eq || "未分类训练位", detailedKind(eq) ?? "generic");
     // A bench is an additional entry for library actions that actually use one.
     if (["哑铃卧推", "杠铃卧推", "上斜卧推", "单臂哑铃划船", "仰卧臂屈伸", "保加利亚深蹲", "哑铃上斜卧推"].includes(exercise.name)) add(exercise, "bench", "训练凳", "bench");
+  }
+  for (const [id, preferred] of Object.entries(PREFERRED_FIRST)) {
+    const group = groups.get(id);
+    if (!group) continue;
+    group.actions.sort((a, b) => {
+      const ia = preferred.indexOf(a.name);
+      const ib = preferred.indexOf(b.name);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
   }
   return [...groups.values()];
 }

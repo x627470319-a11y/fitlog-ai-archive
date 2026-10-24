@@ -7,7 +7,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { LICENSE_LABELS, STATUS_LABELS, doseLabel, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
-import { CoachAvatar, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel } from "@/features/programs/ui";
+import { CoachAvatar, ExerciseDemoSheet, ExerciseDemoThumb, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 export default function ProgramDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -17,6 +17,7 @@ export default function ProgramDetailPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [gymOpen, setGymOpen] = useState(false);
+  const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
   useEffect(() => {
     Promise.all([api<{ program: ProgramDetail }>(`/programs/${encodeURIComponent(slug)}`), api<{ programs: UserProgram[] }>("/programs/mine")])
       .then(([d, m]) => { setProgram(d.program); setMine(m.programs.find((p) => p.program_slug === slug) ?? null); })
@@ -81,10 +82,27 @@ export default function ProgramDetailPage() {
               {day.warmup ? <div className="pg-note"><b>热身</b>{day.warmup}</div> : null}
               {day.exercises.map((e) => <div key={e.position} className="pg-ex">
                 <span className="pg-ex-idx">{e.position}</span>
-                <div>
-                  <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
-                  <span className="pg-ex-meta">{[e.exercise_id && e.exercise_name !== e.display_name ? `动作库：${e.exercise_name}` : "", e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `组间歇 ${e.rest_label}` : e.rest_seconds ? `组间歇 ${e.rest_seconds} 秒` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
-                  {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
+                <div className="pg-ex-main">
+                  <div className="pg-ex-head">
+                    <div className="pg-ex-info">
+                      <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
+                      <span className="pg-ex-meta">{[e.exercise_id && e.exercise_name !== e.display_name ? `动作库：${e.exercise_name}` : "", e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `组间歇 ${e.rest_label}` : e.rest_seconds ? `组间歇 ${e.rest_seconds} 秒` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
+                      {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
+                    </div>
+                    <ExerciseDemoThumb
+                      target={{
+                        display_name: e.display_name,
+                        exercise_name: e.exercise_name,
+                        demo_media_url: e.demo_media_url,
+                        card_media_url: e.card_media_url,
+                        dose: doseLabel(e),
+                        note: e.note,
+                        key_points: e.key_points,
+                        regression: e.regression
+                      }}
+                      onOpen={setDemoTarget}
+                    />
+                  </div>
                   {e.key_points.length ? <ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul> : null}
                 </div>
               </div>)}
@@ -117,5 +135,6 @@ export default function ProgramDetailPage() {
       </div>
     </div>
     {gymOpen ? <GymImportSheet exercises={exercises} title={program.title} onClose={() => setGymOpen(false)} /> : null}
+    {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
   </div>;
 }

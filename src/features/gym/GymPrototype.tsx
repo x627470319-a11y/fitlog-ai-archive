@@ -2,12 +2,19 @@
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding } from "lucide-react";
+import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
-import { type DemoSet, type GymMachine } from "./demo";
-import { autoPlace, catalogMap, footprintCells, instanceNumber, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type LayoutItem, type Rot } from "./layout";
-import { planWalk, sampleWalk, type CoachWalk } from "./nav";
+import { apiPath } from "@/lib/shared/basePath";
+import { todayLocalDate } from "@/lib/shared/date";
+import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import type { TrainingLog } from "@/lib/shared/types";
+import { checkProgramsAccess } from "@/features/programs/access";
+import { weekdayIndex } from "@/features/programs/MyProgramToday";
+import { dayShortLabel } from "@/features/programs/ui";
+import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymMachine } from "./demo";
+import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
+import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
 import { gymAsset, ZONE_LABELS } from "./assets";
 import { demoSpec, type DemoName } from "./demos";
 import { demoForAction } from "./actionDemo";
@@ -21,10 +28,52 @@ import "./gym-redo.css";
 import "./gym-qa.css";
 import "./gym-mobile.css";
 
+const STEP_CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
+
+function findEquipmentForProgramExercise(ex: UserProgramExercise, catalog: GymEquipment[]): GymEquipment | undefined {
+  if (ex.gym_equipment_id) {
+    const direct = catalog.find(g => g.id === ex.gym_equipment_id);
+    if (direct) return direct;
+  }
+  const groups = catalog.filter(g =>
+    g.actions.some(a =>
+      (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
+      a.name === ex.exercise_name ||
+      a.name === ex.display_name
+    )
+  );
+  return groups.find(g => g.id !== "bench") ?? groups[0];
+}
+
+function findPlacedMachineForExercise(ex: UserProgramExercise, machines: GymMachine[], catalog: GymEquipment[]): GymMachine | undefined {
+  const eq = findEquipmentForProgramExercise(ex, catalog);
+  if (eq) {
+    const direct = machines.find(m => baseId(m.id) === eq.id || m.id === eq.id);
+    if (direct) return direct;
+  }
+  return machines.find(m =>
+    m.actions.some(a =>
+      (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
+      a.name === ex.exercise_name ||
+      a.name === ex.display_name
+    )
+  );
+}
+
+function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): string | undefined {
+  const match = machine.actions.find(a =>
+    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
+    a.name === ex.exercise_name ||
+    a.name === ex.display_name
+  );
+  return match?.id ?? machine.actions[0]?.id;
+}
+
 export function GymPrototype() {
   const library = useGymLibrary();
   const [showLibrary, setShowLibrary] = useState(false);
   const [removed, setRemoved] = useState<{item: LayoutItem; name: string} | null>(null);
+  const [clearedBackup, setClearedBackup] = useState<GymLayout | null>(null);
   const [editMessage, setEditMessage] = useState("");
   const [editing, setEditing] = useState(false);
   const catalogById = useMemo(() => catalogMap(library.catalog), [library.catalog]);
@@ -41,6 +90,116 @@ export function GymPrototype() {
   const [showCoach, setShowCoach] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [records, setRecords] = useState<DemoSet[]>([]);
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  // 名师计划跟练 state
+  const [userPrograms, setUserPrograms] = useState<UserProgram[]>([]);
+  const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
+  const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
+  const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
+  const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>([]);
+  const [restTimer, setRestTimer] = useState<{ until: number; total: number; label: string } | null>(null);
+  const [restRemaining, setRestRemaining] = useState<number>(0);
+  const initialProgramModeRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("mode") === "program") {
+        setFilterMode("steps");
+        initialProgramModeRef.current = true;
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    checkProgramsAccess().then(async (ok) => {
+      if (!ok) return;
+      const [mRes, lRes] = await Promise.all([
+        fetch(apiPath("/programs/mine")).then(r => r.ok ? r.json() : { programs: [] }).catch(() => ({ programs: [] })),
+        fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
+      ]);
+      if (!alive) return;
+      const progs = (mRes.programs ?? []) as UserProgram[];
+      setUserPrograms(progs);
+      setTrainingLogs((lRes.logs ?? []) as TrainingLog[]);
+      if (progs.length) {
+        const firstProg = progs[0];
+        setActiveProgramId(firstProg.id);
+        const wd = weekdayIndex(new Date());
+        const schedDay = firstProg.data.schedule[wd];
+        const fallbackDay = firstProg.data.days[0]?.day_index ?? 1;
+        setActiveDayIndex(schedDay ?? fallbackDay);
+      }
+    }).catch(() => null);
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!restTimer) { setRestRemaining(0); return; }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((restTimer.until - Date.now()) / 1000));
+      setRestRemaining(left);
+      if (left <= 0) setRestTimer(null);
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [restTimer]);
+
+  const activeProgram = useMemo(
+    () => userPrograms.find(p => p.id === activeProgramId) ?? userPrograms[0] ?? null,
+    [userPrograms, activeProgramId]
+  );
+  const todayScheduledDayIndex = useMemo(() => {
+    if (!activeProgram) return null;
+    return activeProgram.data.schedule[weekdayIndex(new Date())] ?? null;
+  }, [activeProgram]);
+  const activeDay: UserProgramDay | null = useMemo(() => {
+    if (!activeProgram) return null;
+    return activeProgram.data.days.find(d => d.day_index === activeDayIndex) ?? activeProgram.data.days[0] ?? null;
+  }, [activeProgram, activeDayIndex]);
+
+  // Equipment required across the entire active program and for the active day
+  const programEquipmentInfo = useMemo(() => {
+    if (!activeProgram || !library.catalog.length) {
+      return { allEqIds: [] as string[], dayEqIds: [] as string[], placedIds: new Set<string>(), missingIds: [] as string[] };
+    }
+    const allSet = new Set<string>();
+    for (const d of activeProgram.data.days) {
+      for (const ex of d.exercises) {
+        const eq = findEquipmentForProgramExercise(ex, library.catalog);
+        if (eq) allSet.add(eq.id);
+      }
+    }
+    const daySet = new Set<string>();
+    for (const ex of activeDay?.exercises ?? []) {
+      const eq = findEquipmentForProgramExercise(ex, library.catalog);
+      if (eq) daySet.add(eq.id);
+    }
+    const placedIds = new Set<string>();
+    for (const m of machines) {
+      if (allSet.has(baseId(m.id)) || allSet.has(m.id)) placedIds.add(m.id);
+    }
+    const missingIds = [...allSet].filter(eqId => !machines.some(m => baseId(m.id) === eqId || m.id === eqId));
+    return { allEqIds: [...allSet], dayEqIds: [...daySet], placedIds, missingIds };
+  }, [activeProgram, activeDay, library.catalog, machines]);
+
+  const todayStr = useMemo(() => todayLocalDate(), []);
+  const getTodaySetsForExercise = useCallback((ex: UserProgramExercise) => {
+    return trainingLogs
+      .filter(l => l.date === todayStr && (l.exercise_name === ex.exercise_name || l.exercise_name === ex.display_name))
+      .reduce((sum, l) => sum + Math.max(1, l.sets || 1), 0);
+  }, [trainingLogs, todayStr]);
+
+  const getLastWeightForAction = useCallback((actionName: string, fallbackWeight?: number | null) => {
+    const prev = trainingLogs.find(l => l.exercise_name === actionName && l.weight_kg > 0);
+    if (prev) return prev.weight_kg;
+    if (fallbackWeight && fallbackWeight > 0) return fallbackWeight;
+    return 20;
+  }, [trainingLogs]);
+
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReducedMotion(query.matches);
@@ -72,19 +231,42 @@ export function GymPrototype() {
   const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
 
+  // Auto-focus first program exercise when entering with ?mode=program
+  useEffect(() => {
+    if (!initialProgramModeRef.current || library.loading || !activeDay || !machines.length || !library.catalog.length) return;
+    initialProgramModeRef.current = false;
+    const firstUnfinished = activeDay.exercises.find(ex => getTodaySetsForExercise(ex) < ex.sets) ?? activeDay.exercises[0];
+    if (!firstUnfinished) return;
+    const m = findPlacedMachineForExercise(firstUnfinished, machines, library.catalog);
+    if (m) {
+      setSelectedId(m.id);
+      setFocusId(m.id);
+      const actId = findActionIdForExercise(firstUnfinished, m);
+      if (actId) pickAction(m.id, actId);
+    }
+  }, [activeDay, library.loading, machines, library.catalog, getTodaySetsForExercise, pickAction]);
+
   // Coach walk: one timeline shared by the 2D map and the 3D scene.
   const [walk, setWalk] = useState<CoachWalk>(() => planWalk({ x: 0, z: 0 }, undefined, [], { width: 1, depth: 1, lengthCells: 2, depthCells: 2, aisle: { z0: 0, z1: 0 }, entrance: { x: 0, z: 0 } }, 0));
   const walkRef = useRef(walk); walkRef.current = walk;
   const plannedFor = useRef<string>("");
+  const lastTargetId = useRef<string | null>(null);
   useEffect(() => {
     if (library.loading || library.error) return;
     const target = machines.find(m => m.id === activeId);
     const key = target ? `${target.id}:${target.col}:${target.row}:${target.rot}:${selectedDemo}` : `none:${room.width}`;
     if (plannedFor.current === key) return;
     const first = plannedFor.current === "";
+    const sameMachine = Boolean(target && lastTargetId.current === target.id);
     plannedFor.current = key;
+    lastTargetId.current = target?.id ?? null;
     const now = performance.now();
-    const from = first ? { x: room.entrance.x - 0.5, z: room.entrance.z } : sampleWalk(walkRef.current, now, animate);
+    const targetSpot = target ? coachTarget(target, selectedDemo) : null;
+    const from = (first || sameMachine) && targetSpot?.use
+      ? { x: targetSpot.use.x, z: targetSpot.use.z }
+      : first
+        ? { x: room.entrance.x - 0.5, z: room.entrance.z }
+        : sampleWalk(walkRef.current, now, animate);
     setWalk(planWalk({ x: from.x, z: from.z }, target, machines, room, now, selectedDemo));
   }, [activeId, machines, room, animate, library.loading, library.error, selectedDemo]);
 
@@ -111,7 +293,6 @@ export function GymPrototype() {
   function nudge(dc: number, dr: number) {
     if (!selected) return;
     const item = library.layout.items.find(x => x.id === selected.id); if (!item) return;
-    // Jump over blocked cells so a machine can hop past the aisle or a neighbour.
     for (let step = 1; step <= 12; step++) {
       const candidate = { ...item, col: item.col + dc * step, row: item.row + dr * step };
       if (!placementProblem(candidate, library.layout, catalogById)) { commit(library.layout.items.map(x => x.id === item.id ? candidate : x)); setEditMessage(`已移动${selected.name} ${step * 0.5} 米。`); return; }
@@ -134,7 +315,6 @@ export function GymPrototype() {
   function tidy() { library.update(tidyLayout(library.layout, catalogById)); setEditMessage("已按固定间距重新整理，并收紧场地长度。"); }
   function addMachine(equipmentId: string) {
     const equipment = catalogById.get(equipmentId); if (!equipment) return;
-    // Multi-instance assets (floor mats) get a fresh placement id each time: mat, mat#2, …
     const id = nextInstanceId(equipment, ids); if (!id) return;
     const next = autoPlace([id], library.layout, catalogById);
     if (!next.items.some(item => item.id === id)) { setEditMessage(`场地已满，放不下${equipment.name}。`); return; }
@@ -161,10 +341,341 @@ export function GymPrototype() {
     library.update(ok ? { ...library.layout, items: [...library.layout.items, removed.item] } : autoPlace([removed.item.id], library.layout, catalogById));
     setSelectedId(removed.item.id); setFocusId(null); setRemoved(null); setEditMessage(ok ? "已恢复器械到原位置。" : "已恢复器械，原位置被占用，已放到最近的空位。");
   }
-  const sceneState = useMemo(() => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing }), [activeId, activeFocus, animate, showCoach, walk, editing]);
+
+  // Improvement 1: 一键清空场馆器材并立即自动保存 + 撤销清空 + 恢复默认场馆
+  async function clearAllMachines() {
+    if (library.loading || library.error || library.saving || !library.layout.items.length) return;
+    const backup = library.layout;
+    setClearedBackup(backup);
+    setRemoved(null);
+    setEditing(false);
+    setSelectedId(null);
+    setFocusId(null);
+    const ok = await library.saveLayout({ length: MIN_LENGTH_CELLS, items: [] }, "已清空场馆全部器材并自动保存到账号。");
+    setEditMessage(ok ? `已清空全部 ${backup.items.length} 件器材并自动保存。可随时点击「撤销清空」恢复。` : "已清空当前画布，请点击保存场馆重试同步。");
+  }
+  async function undoClearAll() {
+    if (!clearedBackup || library.saving) return;
+    const backup = clearedBackup;
+    setClearedBackup(null);
+    const ok = await library.saveLayout(backup, "已撤销清空，恢复全部原有器材并自动保存。");
+    setSelectedId(backup.items[0]?.id ?? null);
+    setFocusId(null);
+    setEditMessage(ok ? `已恢复清空前的 ${backup.items.length} 件器材并自动保存。` : "已恢复器材到画布，请点击保存场馆。");
+  }
+  async function restoreDefaultGym() {
+    if (library.saving) return;
+    const def = autoPlace(DEFAULT_EQUIPMENT, { length: MIN_LENGTH_CELLS, items: [] }, catalogById);
+    setClearedBackup(null);
+    const ok = await library.saveLayout(def, "已恢复默认场馆布局并自动保存。");
+    setSelectedId(def.items[0]?.id ?? null);
+    setFocusId(null);
+    setEditMessage(ok ? `已恢复默认场馆（${def.items.length} 件器材）并自动保存。` : "已恢复默认场馆，请点击保存场馆。");
+  }
+  async function placeProgramEquipment(mode: "replace" | "merge") {
+    if (!activeProgram || !programEquipmentInfo.allEqIds.length || library.saving) return;
+    const base: GymLayout = mode === "replace" ? { length: MIN_LENGTH_CELLS, items: [] } : library.layout;
+    const toPlace = mode === "replace" ? programEquipmentInfo.allEqIds : programEquipmentInfo.missingIds;
+    const next = autoPlace(toPlace, base, catalogById);
+    if (mode === "replace" && library.layout.items.length) setClearedBackup(library.layout);
+    const ok = await library.saveLayout(
+      next,
+      mode === "replace"
+        ? `已为您摆放「${activeProgram.title}」专属的 ${next.items.length} 件器材并自动保存。`
+        : `已补齐「${activeProgram.title}」缺失的 ${toPlace.length} 件器材并自动保存。`
+    );
+    const firstId = next.items[0]?.id ?? null;
+    if (firstId) { setSelectedId(firstId); setFocusId(firstId); }
+    setEditMessage(ok ? (mode === "replace" ? `场馆已切换为「${activeProgram.title}」专属器材（共 ${next.items.length} 件）。` : `已补齐 ${toPlace.length} 件计划器材并自动保存。`) : "已更新场馆器材，请点击保存场馆。");
+  }
+
+  // Clicking a step pill in 名师计划跟练条
+  const handleSelectProgramStep = useCallback(async (ex: UserProgramExercise) => {
+    let targetMachine = findPlacedMachineForExercise(ex, machines, library.catalog);
+    if (!targetMachine) {
+      const eq = findEquipmentForProgramExercise(ex, library.catalog);
+      if (eq) {
+        const next = autoPlace([eq.id], library.layout, catalogById);
+        await library.saveLayout(next, `已自动将「${eq.name}」摆入场馆并保存。`);
+        const placed = placeLayout(next, library.catalog).machines;
+        targetMachine = placed.find(m => baseId(m.id) === eq.id || m.id === eq.id);
+      }
+    }
+    if (targetMachine) {
+      setSelectedId(targetMachine.id);
+      setFocusId(targetMachine.id);
+      const actId = findActionIdForExercise(ex, targetMachine);
+      if (actId) pickAction(targetMachine.id, actId);
+      setEditMessage(`正在跟练：${ex.display_name}（${doseLabel(ex)}）`);
+    }
+  }, [machines, library, catalogById, pickAction]);
+
+  const highlightIds = useMemo(() => {
+    if (filterMode === "all" || !activeProgram) return null;
+    return programEquipmentInfo.placedIds;
+  }, [filterMode, activeProgram, programEquipmentInfo.placedIds]);
+
+  const displayedMachines = useMemo(() => {
+    if (filterMode === "all" || !highlightIds) return machines;
+    const filtered = machines.filter(m => highlightIds.has(m.id));
+    return filtered.length ? filtered : machines;
+  }, [machines, filterMode, highlightIds]);
+
+  // Match the currently selected machine & action to the active day's exercises
+  const activeStepContext = useMemo(() => {
+    if (!activeProgram || !activeDay || !selected) return null;
+    const currentAction = selected.actions.find(a => a.id === (actionByMachine[selected.id] ?? selected.actions[0]?.id)) ?? selected.actions[0];
+    if (!currentAction) return null;
+    const stepIndex = activeDay.exercises.findIndex(ex =>
+      (ex.exercise_id !== null && String(ex.exercise_id) === currentAction.id) ||
+      ex.exercise_name === currentAction.name ||
+      ex.display_name === currentAction.name
+    );
+    if (stepIndex >= 0) {
+      const ex = activeDay.exercises[stepIndex];
+      const nextEx = activeDay.exercises[stepIndex + 1] ?? null;
+      return { ex, stepIndex, nextEx, day: activeDay, program: activeProgram };
+    }
+    // Check if another exercise on activeDay uses this machine
+    const machineStepIndex = activeDay.exercises.findIndex(ex => {
+      const eq = findEquipmentForProgramExercise(ex, library.catalog);
+      return eq && (eq.id === baseId(selected.id) || eq.id === selected.id);
+    });
+    if (machineStepIndex >= 0) {
+      const ex = activeDay.exercises[machineStepIndex];
+      const nextEx = activeDay.exercises[machineStepIndex + 1] ?? null;
+      return { ex, stepIndex: machineStepIndex, nextEx, day: activeDay, program: activeProgram };
+    }
+    return null;
+  }, [activeProgram, activeDay, selected, actionByMachine, library.catalog]);
+
+  // Set of action IDs and names on the selected machine that belong to activeProgram
+  const programActionIdsOnSelected = useMemo(() => {
+    const set = new Set<string>();
+    if (!activeProgram || !selected) return set;
+    const exList = activeDay ? activeDay.exercises : activeProgram.data.days.flatMap(d => d.exercises);
+    for (const ex of exList) {
+      for (const a of selected.actions) {
+        if ((ex.exercise_id !== null && String(ex.exercise_id) === a.id) || ex.exercise_name === a.name || ex.display_name === a.name) {
+          set.add(a.id);
+        }
+      }
+    }
+    return set;
+  }, [activeProgram, activeDay, selected]);
+
+  const logRealTrainingSet = useCallback(async (payload: {
+    machine: GymMachine;
+    actionId: string;
+    actionName: string;
+    mode: "load" | "reps" | "timed" | "hold";
+    weight: number;
+    reps: number;
+    minutes: number;
+    seconds: number;
+    progEx?: UserProgramExercise | null;
+  }) => {
+    const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
+    addRecord({
+      machineId: machine.id,
+      machineName: machine.name,
+      timed: mode === "timed",
+      mode,
+      actionId,
+      actionName,
+      weight: mode === "load" ? weight : 0,
+      reps: mode === "load" || mode === "reps" ? reps : 0,
+      minutes: mode === "timed" ? minutes : 0,
+      seconds: mode === "hold" ? seconds : 0
+    });
+    const res = await fetch(apiPath("/training/logs"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date: todayLocalDate(),
+        training_type: mode === "timed" ? "有氧运动" : "力量训练",
+        muscle_group: ZONE_LABELS[gymAsset(machine.kind).zone] || "全身",
+        exercise_name: progEx?.exercise_name || actionName,
+        sets: 1,
+        reps: mode === "load" || mode === "reps" ? reps : mode === "hold" ? seconds : 0,
+        weight_kg: mode === "load" ? weight : 0,
+        duration_minutes: mode === "timed" ? minutes : 0,
+        note: progEx && activeProgram && activeDay
+          ? `来自 3D 场馆跟练「${activeProgram.title} · ${activeDay.title}」`
+          : `来自 3D 场馆「${machine.name}」`
+      })
+    });
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data?.log) {
+        setTrainingLogs(prev => [data.log as TrainingLog, ...prev]);
+      }
+      const restSec = progEx?.rest_seconds ?? 60;
+      if (restSec > 0) {
+        setRestTimer({ until: Date.now() + restSec * 1000, total: restSec, label: progEx?.display_name ?? actionName });
+      }
+      return true;
+    }
+    return false;
+  }, [addRecord, activeProgram, activeDay]);
+
+  const sceneState = useMemo(
+    () => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing, highlightIds }),
+    [activeId, activeFocus, animate, showCoach, walk, editing, highlightIds]
+  );
+
+  const dayCompletedCount = useMemo(() => {
+    if (!activeDay) return 0;
+    return activeDay.exercises.filter(ex => getTodaySetsForExercise(ex) > 0).length;
+  }, [activeDay, getTodaySetsForExercise]);
+
   return <div className="page-stack gym-page" data-motion={animate}>
     <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
-    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局保存到账号 · 试记仅本页演示 · 预览版</p></div>
+    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局保存到账号 · 跟练可直接记入训练日志</p></div>
+
+    {/* Improvement 2: 名师计划场馆跟练条 */}
+    {activeProgram && activeDay ? (
+      <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="名师计划场馆跟练">
+        <div className="gym-prog-top">
+          <div className="gym-prog-title-wrap">
+            <span className="gym-prog-eyebrow"><Sparkles size={13} /> 名师计划跟练</span>
+            {userPrograms.length > 1 ? (
+              <select
+                className="gym-prog-select"
+                aria-label="切换名师计划"
+                value={activeProgram.id}
+                onChange={e => {
+                  const nextProg = userPrograms.find(p => p.id === Number(e.target.value));
+                  if (nextProg) {
+                    setActiveProgramId(nextProg.id);
+                    const wd = weekdayIndex(new Date());
+                    setActiveDayIndex(nextProg.data.schedule[wd] ?? nextProg.data.days[0]?.day_index ?? 1);
+                  }
+                }}
+              >
+                {userPrograms.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+              </select>
+            ) : (
+              <strong className="gym-prog-title">{activeProgram.title}</strong>
+            )}
+            <span className="gym-prog-progress" data-testid="gym-prog-progress">
+              今日已练 <b>{dayCompletedCount}/{activeDay.exercises.length}</b> 动作
+            </span>
+          </div>
+          <div className="gym-prog-quick-actions">
+            {programEquipmentInfo.missingIds.length > 0 ? (
+              <button
+                type="button"
+                className="gym-prog-action-btn is-accent"
+                data-testid="gym-prog-place-missing"
+                disabled={library.saving}
+                onClick={() => placeProgramEquipment("merge")}
+              >
+                <Plus size={14} /> 补齐本计划缺失器材 ({programEquipmentInfo.missingIds.length}件)
+              </button>
+            ) : null}
+            {machines.length !== programEquipmentInfo.placedIds.size || programEquipmentInfo.missingIds.length > 0 ? (
+              <button
+                type="button"
+                className="gym-prog-action-btn"
+                data-testid="gym-prog-replace-only"
+                disabled={library.saving}
+                onClick={() => placeProgramEquipment("replace")}
+              >
+                <LayoutGrid size={14} /> 仅摆放本计划器材 ({programEquipmentInfo.allEqIds.length}件)
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="gym-prog-controls">
+          <div className="gym-prog-days" role="tablist" aria-label="切换训练日">
+            {activeProgram.data.days.map(d => {
+              const short = dayShortLabel(d.title, d.day_index);
+              const isToday = d.day_index === todayScheduledDayIndex;
+              return (
+                <button
+                  key={d.day_index}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDay.day_index === d.day_index}
+                  className={`gym-prog-day-tab${activeDay.day_index === d.day_index ? " is-active" : ""}`}
+                  onClick={() => setActiveDayIndex(d.day_index)}
+                >
+                  <span>{short}</span>
+                  <small>{d.title.replace(/^[^·]*·\s*/, "") || d.title}</small>
+                  {isToday ? <em className="gym-prog-today-tag">今日</em> : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="gym-prog-filters" role="group" aria-label="场馆器材与跟练筛选">
+            <button
+              type="button"
+              data-testid="gym-filter-all"
+              aria-pressed={filterMode === "all"}
+              onClick={() => setFilterMode("all")}
+            >
+              全部器材 ({machines.length})
+            </button>
+            <button
+              type="button"
+              data-testid="gym-filter-program"
+              aria-pressed={filterMode === "program"}
+              onClick={() => setFilterMode("program")}
+            >
+              仅看本计划器材 ({programEquipmentInfo.placedIds.size})
+            </button>
+            <button
+              type="button"
+              data-testid="gym-filter-steps"
+              aria-pressed={filterMode === "steps"}
+              onClick={() => setFilterMode("steps")}
+            >
+              今日动作跟练 ①~{STEP_CIRCLES[activeDay.exercises.length - 1] ?? activeDay.exercises.length}
+            </button>
+          </div>
+        </div>
+
+        <div className="gym-prog-steps" role="list" aria-label="今日训练动作顺序">
+          {activeDay.exercises.map((ex, idx) => {
+            const doneSets = getTodaySetsForExercise(ex);
+            const isDone = doneSets >= ex.sets;
+            const placedMachine = findPlacedMachineForExercise(ex, machines, library.catalog);
+            const isCurrent = Boolean(
+              placedMachine &&
+              activeId === placedMachine.id &&
+              (selectedActionName === ex.exercise_name || selectedActionName === ex.display_name || activeStepContext?.ex.uid === ex.uid)
+            );
+            return (
+              <button
+                key={ex.uid}
+                type="button"
+                role="listitem"
+                data-testid="gym-step-pill"
+                className={`gym-step-pill${isCurrent ? " is-current" : ""}${isDone ? " is-done" : ""}`}
+                onClick={() => handleSelectProgramStep(ex)}
+              >
+                <span className="gym-step-num">{isDone ? <Check size={12} /> : (STEP_CIRCLES[idx] ?? `${idx + 1}.`)}</span>
+                <span className="gym-step-name">{ex.display_name}</span>
+                <small className="gym-step-meta">{doneSets}/{ex.sets}组</small>
+              </button>
+            );
+          })}
+        </div>
+
+        {restTimer && restRemaining > 0 ? (
+          <div className="gym-rest-banner" role="status" data-testid="gym-rest-timer">
+            <Timer size={16} />
+            <span>组间休息倒计时：<b>{Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}</b>（{restTimer.label}）</span>
+            <button type="button" onClick={() => setRestTimer(prev => prev ? { ...prev, until: prev.until + 15000 } : null)}>+15秒</button>
+            <button type="button" onClick={() => setRestTimer(null)}>跳过休息</button>
+          </div>
+        ) : null}
+      </section>
+    ) : null}
+
     <section className="gym-workspace" aria-label="训练馆体验样机">
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
@@ -176,26 +687,38 @@ export function GymPrototype() {
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
         <label className="gym-toggle"><input type="checkbox" checked={showCoach} onChange={event => setShowCoach(event.target.checked)} />教练</label>
       </div>
-      <div className="gym-manage"><button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button><button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>{editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}<button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error) || library.saving} onClick={async () => { if (await library.save()) setShowLibrary(false); }}><Save size={17}/>{library.saving ? "保存中…" : "保存场馆"}</button><div className="gym-manage-status"><span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`}>{library.loading ? "读取中" : library.error ? "未加载" : library.saving ? "保存中" : library.dirty ? "未保存" : "已保存"}</span><p role="status">{library.saveMessage}</p></div></div>
+      <div className="gym-manage">
+        <button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button>
+        <button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>
+        {editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}
+        <button type="button" className="gym-clear-button" data-testid="gym-clear-all" disabled={library.loading || Boolean(library.error) || library.saving || !machines.length} onClick={clearAllMachines}><Trash2 size={17}/>一键清空</button>
+        <button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error) || library.saving} onClick={async () => { if (await library.save()) setShowLibrary(false); }}><Save size={17}/>{library.saving ? "保存中…" : "保存场馆"}</button>
+        <div className="gym-manage-status">
+          <span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`} data-testid="gym-save-badge">{library.loading ? "读取中" : library.error ? "未加载" : library.saving ? "保存中" : library.dirty ? "未保存" : "已保存"}</span>
+          <p role="status">{library.saveMessage}</p>
+        </div>
+      </div>
       {library.loading ? <p className="gym-notice" role="status">正在读取训练库和场馆布局…</p> : null}
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onLocate={locateMachine} onClose={() => setShowLibrary(false)}/> : null}
-      <div className="gym-edit-status" role="status">{editMessage}{removed ? <button type="button" onClick={undoRemove}><Undo2 size={15}/>撤销移除</button> : null}</div>
+      <div className="gym-edit-status" role="status">
+        {editMessage}
+        {removed ? <button type="button" onClick={undoRemove}><Undo2 size={15}/>撤销移除</button> : null}
+        {clearedBackup ? <button type="button" data-testid="gym-undo-clear" onClick={undoClearAll}><Undo2 size={15}/>撤销清空（恢复 {clearedBackup.items.length} 件器材）</button> : null}
+      </div>
       {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和试记。</p> : null}
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
-          {<div className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
+          {<div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
-              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} />}
+              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} />}
             </div> : null)}
-            {/* Mobile #11: view switch + overview float on the map corner (the toolbar row is hidden on phones). */}
             <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
               <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
               <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
               <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={18} /></button>
             </div>
-            {/* Mobile #14: placement controls sit on the map, in thumb reach, while a machine is being moved. */}
             {editing && selected ? <div className="gym-float-edit" role="toolbar" aria-label="摆放微调">
               <button type="button" aria-label="向左移动 0.5 米" onClick={() => nudge(-1, 0)}><ArrowLeft size={20}/></button>
               <button type="button" aria-label="向上移动 0.5 米" onClick={() => nudge(0, -1)}><ArrowUp size={20}/></button>
@@ -204,23 +727,74 @@ export function GymPrototype() {
               <button type="button" aria-label="旋转 90°" onClick={rotate}><RotateCw size={20}/></button>
               <button type="button" className="gym-float-done" onClick={() => setEditing(false)}><Check size={18}/>完成</button>
             </div> : null}
-            {!machines.length ? <div className="gym-empty-overlay"><Box size={30}/><h2>空场地 {room.width} × {room.depth} 米</h2><p>从器材库挑选常用器材，会自动吸附到网格空位并留出通道。</p><button type="button" onClick={() => setShowLibrary(true)}>打开器材库</button></div> : null}
+            {!machines.length ? <div className="gym-empty-overlay" data-testid="gym-empty-overlay">
+              <Box size={30}/>
+              <h2>空场地 {room.width} × {room.depth} 米</h2>
+              <p>场馆已清空并保存。你可以从器材库挑选常用器材、一键摆放名师计划器材，或恢复默认场馆。</p>
+              <div className="gym-empty-actions">
+                <button type="button" onClick={() => setShowLibrary(true)}>打开器材库</button>
+                {activeProgram && programEquipmentInfo.allEqIds.length ? (
+                  <button type="button" className="is-accent" data-testid="gym-empty-place-program" onClick={() => placeProgramEquipment("replace")}>
+                    摆放「{activeProgram.title}」器材 ({programEquipmentInfo.allEqIds.length}件)
+                  </button>
+                ) : null}
+                <button type="button" className="is-ghost" data-testid="gym-restore-default" onClick={restoreDefaultGym}>恢复默认场馆</button>
+                {clearedBackup ? <button type="button" className="is-ghost" onClick={undoClearAll}>撤销清空</button> : null}
+              </div>
+            </div> : null}
           </div>}
-          <div className="gym-picker-wrap"><div className="gym-picker-head"><div><strong><Dumbbell size={18}/>器械选择</strong><span>点击器械，快速定位</span></div><small><MapPin size={15}/>当前区域：{selected ? ZONE_LABELS[gymAsset(selected.kind).zone] : "全馆"}</small></div>
+          <div className="gym-picker-wrap">
+            <div className="gym-picker-head">
+              <div>
+                <strong><Dumbbell size={18}/>{filterMode !== "all" && activeProgram ? `本计划器械 (${displayedMachines.length})` : "器械选择"}</strong>
+                <span>{filterMode !== "all" && activeProgram ? "已为您高亮当前计划器械" : "点击器械，快速定位"}</span>
+              </div>
+              {filterMode !== "all" ? (
+                <button type="button" className="gym-picker-reset" onClick={() => setFilterMode("all")}>显示全部 ({machines.length})</button>
+              ) : (
+                <small><MapPin size={15}/>当前区域：{selected ? ZONE_LABELS[gymAsset(selected.kind).zone] : "全馆"}</small>
+              )}
+            </div>
             <div className="gym-picker" role="group" aria-label="选择器械">
-              {machines.map((machine, index) => <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
-                <span className="gym-picker-number">{String(index + 1).padStart(2, "0")}</span><EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/><strong title={machine.name}>{machine.name}</strong><ChevronRight className="gym-picker-arrow" size={17}/>
-              </button>)}
+              {displayedMachines.map((machine) => {
+                const fullIndex = machines.findIndex(m => m.id === machine.id);
+                const isProg = programEquipmentInfo.placedIds.has(machine.id);
+                return <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
+                  <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
+                  <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
+                  <strong title={machine.name}>{machine.name}{isProg ? <em className="gym-picker-prog-badge">计划</em> : null}</strong>
+                  <ChevronRight className="gym-picker-arrow" size={17}/>
+                </button>;
+              })}
             </div>
           </div>
           <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
         </section>
-        {selected ? <MachinePanel key={selected.id} actionId={actionByMachine[selected.id] ?? selected.actions[0]?.id} onPickAction={pickAction} demoName={selectedDemo ?? gymAsset(selected.kind).demo} onRemove={removeMachine} machine={selected} showCoach={showCoach} records={records} onAdd={addRecord} editing={editing} onNudge={nudge} onRotate={rotate} /> : null}
+        {selected ? <MachinePanel
+          key={selected.id}
+          actionId={actionByMachine[selected.id] ?? selected.actions[0]?.id}
+          onPickAction={pickAction}
+          demoName={selectedDemo ?? gymAsset(selected.kind).demo}
+          onRemove={removeMachine}
+          machine={selected}
+          showCoach={showCoach}
+          records={records}
+          onAdd={addRecord}
+          editing={editing}
+          onNudge={nudge}
+          onRotate={rotate}
+          programActionIds={programActionIdsOnSelected}
+          stepContext={activeStepContext}
+          getTodaySets={getTodaySetsForExercise}
+          getLastWeight={getLastWeightForAction}
+          onLogRealSet={logRealTrainingSet}
+          onSelectStep={handleSelectProgramStep}
+        /> : null}
       </div> : null}
     </section>
     <section className="gym-session" aria-label="本页演示记录">
-      <div><strong>本页演示记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>仅本页有效，刷新或离开页面后清空；不会计入训练历史。</p></div>
-      <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空演示</button>
+      <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>通过名师计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p></div>
+      <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button>
       {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
   </div>;
@@ -235,14 +809,71 @@ function formatDemoSet(record: DemoSet) {
   }
 }
 
-function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate }: { actionId: string; onPickAction: (machineId: string, actionId: string) => void; demoName: DemoName; editing: boolean; onNudge: (dc: number, dr: number) => void; onRotate: () => void; onRemove: () => void; machine: GymMachine; showCoach: boolean; records: DemoSet[]; onAdd: (record: Omit<DemoSet, "id">) => void }) {
+type StepContext = {
+  ex: UserProgramExercise;
+  stepIndex: number;
+  nextEx: UserProgramExercise | null;
+  day: UserProgramDay;
+  program: UserProgram;
+};
+
+function MachinePanel({
+  actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate,
+  programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep
+}: {
+  actionId: string;
+  onPickAction: (machineId: string, actionId: string) => void;
+  demoName: DemoName;
+  editing: boolean;
+  onNudge: (dc: number, dr: number) => void;
+  onRotate: () => void;
+  onRemove: () => void;
+  machine: GymMachine;
+  showCoach: boolean;
+  records: DemoSet[];
+  onAdd: (record: Omit<DemoSet, "id">) => void;
+  programActionIds: ReadonlySet<string>;
+  stepContext: StepContext | null;
+  getTodaySets: (ex: UserProgramExercise) => number;
+  getLastWeight: (actionName: string, fallbackWeight?: number | null) => number;
+  onLogRealSet: (payload: {
+    machine: GymMachine;
+    actionId: string;
+    actionName: string;
+    mode: "load" | "reps" | "timed" | "hold";
+    weight: number;
+    reps: number;
+    minutes: number;
+    seconds: number;
+    progEx?: UserProgramExercise | null;
+  }) => Promise<boolean>;
+  onSelectStep: (ex: UserProgramExercise) => void;
+}) {
   const setActionId = (id: string) => onPickAction(machine.id, id);
-  const [weight, setWeight] = useState("0"), [reps, setReps] = useState("10"), [minutes, setMinutes] = useState("5"), [seconds, setSeconds] = useState("30");
-  const [showTeaching, setShowTeaching] = useState(false), [message, setMessage] = useState("");
-  const action = machine.actions.find(item => item.id === actionId) ?? machine.actions[0];
-  const count = records.filter(record => record.machineId === machine.id && record.actionId === actionId).length;
+  const sortedActions = useMemo(() => {
+    return [...machine.actions].sort((a, b) => Number(programActionIds.has(b.id)) - Number(programActionIds.has(a.id)));
+  }, [machine.actions, programActionIds]);
+  const action = machine.actions.find(item => item.id === actionId) ?? sortedActions[0] ?? machine.actions[0];
+  const progEx = stepContext?.ex ?? null;
+  const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg)));
+  const [reps, setReps] = useState(() => String(progEx?.reps || 10));
+  const [minutes, setMinutes] = useState("5");
+  const [seconds, setSeconds] = useState("30");
+  const [showTeaching, setShowTeaching] = useState(false);
+  const [message, setMessage] = useState("");
+  const [loggingSet, setLoggingSet] = useState(false);
+
+  useEffect(() => {
+    if (!action) return;
+    setWeight(String(getLastWeight(action.name, progEx?.weight_kg)));
+    if (progEx?.reps) setReps(String(progEx.reps));
+  }, [action?.id, progEx?.uid, getLastWeight, action, progEx?.weight_kg, progEx?.reps]);
+
+  const count = records.filter(record => record.machineId === machine.id && record.actionId === action.id).length;
   const mode = action.mode ?? (action.timed ? "timed" : "load");
   const demo = demoSpec(demoName);
+  const doneSetsToday = progEx ? getTodaySets(progEx) : 0;
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (records.length >= 200) { setMessage("本页演示已达 200 组，请清空后继续体验。"); return; }
@@ -253,32 +884,108 @@ function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, re
       : mode === "reps" ? !validReps
       : !Number.isFinite(w) || w < 0 || w > 1000 || !validReps;
     if (invalid) { setMessage("请填写有效的演示数值。"); return; }
-    onAdd({ machineId: machine.id, machineName: machine.name, timed: mode === "timed", mode, actionId, actionName: action.name, weight: w, reps: mode === "load" || mode === "reps" ? r : 0, minutes: mode === "timed" ? m : 0, seconds: mode === "hold" ? sec : 0 });
+    onAdd({ machineId: machine.id, machineName: machine.name, timed: mode === "timed", mode, actionId: action.id, actionName: action.name, weight: w, reps: mode === "load" || mode === "reps" ? r : 0, minutes: mode === "timed" ? m : 0, seconds: mode === "hold" ? sec : 0 });
     setMessage(`已试记「${action.name}」一组，仅保留在本页。`);
   }
+
+  async function handleQuickLogProgramSet() {
+    if (loggingSet) return;
+    const w = mode === "load" ? Math.max(0, Number(weight) || 0) : 0;
+    const r = Math.max(1, Math.round(Number(reps) || (progEx?.reps ?? 10)));
+    const m = Math.max(1, Math.round(Number(minutes) || 5));
+    const sec = Math.max(1, Math.round(Number(seconds) || 30));
+    setLoggingSet(true);
+    try {
+      const ok = await onLogRealSet({
+        machine,
+        actionId: action.id,
+        actionName: action.name,
+        mode,
+        weight: w,
+        reps: r,
+        minutes: m,
+        seconds: sec,
+        progEx
+      });
+      if (ok) {
+        const nextSetNo = doneSetsToday + 1;
+        const targetSets = progEx?.sets ?? 3;
+        setMessage(
+          nextSetNo >= targetSets && stepContext?.nextEx
+            ? `已完成「${progEx?.display_name ?? action.name}」全部 ${targetSets} 组并同步至训练记录！可点下方进入下一动作。`
+            : `已记入训练日志：第 ${nextSetNo}/${targetSets} 组（${mode === "load" ? `${w}kg × ${r}次` : `${r}次`}）。`
+        );
+      } else {
+        setMessage("记入训练日志失败，请稍后重试。");
+      }
+    } finally {
+      setLoggingSet(false);
+    }
+  }
+
   return <aside className="gym-detail" aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    {/* QA #9: one coach. The panel describes what the 3D/2D coach is actually doing on this machine. */}
     <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || undefined}>
       <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={30} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
         <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
         <small>{demo.specific
-          ? `教练走到器械旁就位后循环演示。${demo.label === action.name ? "" : `「${action.name}」与它共用这套演示。`}`
+          ? `教练已在器械标准工位就位并循环示范。${demo.label === action.name ? "" : `「${action.name}」采用该工位标准示范。`}`
           : demoName === "neutral"
             ? `「${action.name}」暂无专属动画，教练在旁示意，动作要领请看「查看教学」。`
             : "该器械暂用通用示范，专属演示制作中。"}</small>
       </div>
       <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>
     </div>
+
+    {/* 名师计划跟练卡片 */}
+    {stepContext && progEx ? (
+      <div className="gym-prog-card" data-testid="gym-prog-card">
+        <div className="gym-prog-card-head">
+          <span className="gym-prog-card-badge">{STEP_CIRCLES[stepContext.stepIndex] ?? `#${stepContext.stepIndex + 1}`} 今日跟练 · {stepContext.day.title}</span>
+          <strong className="gym-prog-card-sets" data-testid="gym-prog-card-sets">已练 {doneSetsToday} / {progEx.sets} 组</strong>
+        </div>
+        <div className="gym-prog-card-body">
+          <h4>{progEx.display_name}</h4>
+          <p className="gym-prog-card-dose">目标：{doseLabel(progEx)} · 组间休息 {progEx.rest_seconds} 秒</p>
+          {progEx.note ? <p className="gym-prog-card-note">{progEx.note}</p> : null}
+        </div>
+        <div className="gym-prog-card-actions">
+          <button
+            type="button"
+            className="gym-prog-log-btn"
+            data-testid="gym-prog-log-set"
+            disabled={loggingSet}
+            onClick={handleQuickLogProgramSet}
+          >
+            <Check size={16} />
+            {loggingSet
+              ? "正在记入训练日志…"
+              : `完成第 ${Math.min(doneSetsToday + 1, progEx.sets)} 组 · 记入训练日志 (${mode === "load" ? `${weight}kg×${reps}` : `${reps}次`})`}
+          </button>
+          {stepContext.nextEx ? (
+            <button
+              type="button"
+              className={`gym-prog-next-btn${doneSetsToday >= progEx.sets ? " is-ready" : ""}`}
+              data-testid="gym-prog-next-step"
+              onClick={() => onSelectStep(stepContext.nextEx!)}
+            >
+              下一动作：{STEP_CIRCLES[stepContext.stepIndex + 1] ?? ""} {stepContext.nextEx.display_name} <ChevronRight size={15} />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    ) : null}
+
     {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
-    <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{machine.actions.map(item => <label key={item.id} className={actionId === item.id ? "is-selected" : ""}>
-      <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={actionId === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} /><span>{item.name}</span>
+    <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{sortedActions.map(item => <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
+      <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
+      <span>{item.name}{programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划动作</em> : null}</span>
     </label>)}</fieldset>
     <form className="gym-record-form" onSubmit={submit}>
-      <div className="gym-record-heading"><h3>演示记录</h3><span>当前动作 {count} 组</span></div>
+      <div className="gym-record-heading"><h3>参数与记录</h3><span>本页已记 {count} 组</span></div>
       <div className="gym-fields">
         {mode === "timed" ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" inputMode="decimal" enterKeyHint="done" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
           : mode === "hold" ? <label><span>保持（秒）</span><input aria-label="演示保持时间（秒）" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
@@ -290,13 +997,12 @@ function MachinePanel({ actionId, onPickAction, demoName, machine, showCoach, re
       </div>
       <button type="submit" className="gym-primary">试记一组</button>
       <button type="button" className="gym-teaching-button" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}><PlayCircle size={18} />查看教学</button>
-      <p className="gym-feedback" role="status">{message || "数值仅用于操作演示，不是训练建议。"}</p>
+      <p className="gym-feedback" role="status">{message || "修改上方重量/次数后，可点「记入训练日志」真实打卡，或点「试记一组」仅在本页演示。"}</p>
     </form>
     {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
       <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>
       {action.steps ? <p>{action.steps}</p> : null}
       {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}现有教学图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>现有动作库图卡，非视频；图卡需结合动作说明理解。</p></> : <p>此动作暂无教学图卡。</p>}
-      <p>样机阶段尚未接入视频。视频链接、文件上传和默认教学将在下一阶段加入。</p>
     </section> : null}
   </aside>;
 }

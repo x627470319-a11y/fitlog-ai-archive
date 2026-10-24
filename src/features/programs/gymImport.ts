@@ -7,7 +7,7 @@ import type { Exercise } from "@/lib/shared/types";
 import { DEFAULT_EQUIPMENT, type GymEquipment } from "@/features/gym/demo";
 import { buildGymCatalog } from "@/features/gym/catalog";
 import { gymAsset } from "@/features/gym/assets";
-import { AISLE_CELLS, CELL, autoPlace, baseId, catalogMap, footprintCells, readStoredLayout, serializeLayout, type GymLayout, type LayoutItem } from "@/features/gym/layout";
+import { AISLE_CELLS, CELL, MIN_LENGTH_CELLS, autoPlace, baseId, catalogMap, footprintCells, readStoredLayout, serializeLayout, type GymLayout, type LayoutItem } from "@/features/gym/layout";
 import { gymStorageKey } from "@/features/gym/useGymLibrary";
 import { GYM_LAYOUT_MAX_ITEMS, GYM_LAYOUT_MAX_JSON_BYTES } from "@/lib/shared/gymLayoutLimits";
 
@@ -81,9 +81,11 @@ function describe(item: LayoutItem, equipment: GymEquipment, layout: GymLayout) 
 }
 
 /** exercises: library exercise ids with display names. */
-export function planGymImport(ctx: GymContext, exercises: { id: number | null; name: string }[]): GymImportPlan {
+export type GymImportMode = "merge" | "replace";
+export function planGymImport(ctx: GymContext, exercises: { id: number | null; name: string }[], mode: GymImportMode = "merge"): GymImportPlan {
   const map = catalogMap(ctx.catalog);
-  const placed = new Set(ctx.layout.items.map((item) => baseId(item.id)));
+  const baseLayout: GymLayout = mode === "replace" ? { length: MIN_LENGTH_CELLS, items: [] } : ctx.layout;
+  const placed = new Set(baseLayout.items.map((item) => baseId(item.id)));
   const needs = new Map<string, GymNeed>();
   const links: Record<number, string> = {};
   const unmatched: string[] = [];
@@ -101,7 +103,7 @@ export function planGymImport(ctx: GymContext, exercises: { id: number | null; n
     }
   }
   const newIds = [...needs.values()].filter((n) => n.status === "new").map((n) => n.equipmentId);
-  const after = autoPlace(newIds, ctx.layout, map);
+  const after = autoPlace(newIds, baseLayout, map);
   for (const need of needs.values()) {
     if (need.status !== "new") continue;
     const item = after.items.find((i) => i.id === need.equipmentId);

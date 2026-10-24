@@ -1,5 +1,26 @@
 # Fitlog 接手记录
 
+## 2026-10-20 部署 47bd133（3D 场馆 V4b 烟熏玻璃设为默认）
+
+- 来自 `/workspace/fitlog-gym-lookdev/lookdev-v5-snapshot.patch`（基于 92b625c），干净打上；`readLook()` 默认返回 V4b，`?look=current` 回旧场景，`?look=v1…v5` 可对比。手机（短边 < 600px）沿用不透射的半透明玻璃。
+- 21:02 CST 部署，备份 `/opt/fitlog-backups/predeploy-20261020-205858/`（含 7f2c334 构建 next-build.tgz）。
+
+## 2026-10-20 部署 7f2c334（主题系统 + 训练馆重做 + V3a logo）
+
+- main 由 c6e7e5d 快进到 7f2c334：52f22c9 主题系统（配色 5 套 + 自定义主色 × 皮肤 柔和(默认)/扁平，`user_theme_preferences` 新表，`/api/settings/theme`，`/settings/theme`），gym-redo 分支（6313b90、450df82、92b625c：网格布局、垫上训练区、单杠站、低多边形样式、徒手动作只记次数/保持秒数）经 47816cb 合并，8104c3e 训练馆外框跟随主题，7f2c334 修复欢迎页/router.push 双重 /fitlog 前缀。V3a logo 用于顶栏、登录页、favicon、apple-icon、manifest。
+- 两次部署（20:42、20:49 CST），流程同 10-19：git archive 干净导出 → rsync（排除 .env*、data、uploads、backups、tmp）→ 服务器 npm ci / build → 复制 static、public、better-sqlite3 → restart。
+- 备份：`/opt/fitlog-backups/predeploy-20261020-203606/`（fitlog.sqlite.backup、preserved-state.tgz、source.tgz、next-build.tgz 为旧版 c6e7e5d 构建）；`predeploy-20261020-204655/` 仅第二次部署前 DB 快照。
+- 数据库仅新增表（CREATE TABLE IF NOT EXISTS），integrity_check ok，用户 15 → 线上验证新增游客 81、82（未删除）。
+- 未推送：本机没有 GitHub 凭据，`git push origin main` 失败，需在有权限的环境推送。
+
+## 2026-10-19 部署 c6e7e5d（8 个新动作 + Next.js 16.3.8）
+
+- 部署 `main` 的 `c6e7e5d`（含 `ce28e00` 8 个新动作与 9 张器械图、`c6e7e5d` Next.js 16.3.5→16.3.8 / sharp 0.35.5 / source-map-js 1.2.2 依赖升级）到 `/opt/fitlog-ai`，继续使用 systemd 服务 `fitlog-ai`（实际监听 127.0.0.1:3001，由 drop-in `blueharbor-nginx-proxy.conf` 覆盖）、`.env.production` 与 `/fitlog` 子路径。服务器 Node v24.16.0、npm 11.13.0。
+- 源码来自 `git archive c6e7e5d` 的干净导出，未同步本地未跟踪文件（AGENTS.md、CLAUDE.md、next-env.d.ts 本地改动、__pycache__）。手动执行与 `deploy/deploy.sh` systemd 模式等价的步骤：rsync --delete 额外排除 `.env*`（服务器上的 `.env.example`、`.env.production.example` 不在仓库中，脚本原排除项会删掉它们并导致 `cp -n` 失败后重写 `.env`）和 `/backups`；仅删除了两个 `.DS_Store`。随后 `npm ci`、`npm run build`、复制 static/public/better-sqlite3 到 standalone、`systemctl restart fitlog-ai`。
+- 部署前备份 `/opt/fitlog-backups/predeploy-20261019-194403/`：`preserved-state.tgz`（data、uploads、.env*）SHA256 `598d1f095566105dedd457e6b88ccd127adbf516845d639c7a83241b193160f7`；`source.tgz`（排除 node_modules、.next、data、uploads）SHA256 `10c03673b6f899a13fed416520bfe9153d3831a4fb30e77f2f154c9687495476`；`next-build.tgz`（旧 .next/standalone + static，可快速回滚）SHA256 `4c3b64d67903f6a745133442f4be01b0b37dcd645d30b240811bc1ee348f5e2e`；`fitlog.sqlite.backup`（sqlite3 .backup，integrity_check ok）SHA256 `201587572f5a8f41e98eeb0311884bff33ef8d4804a8d7bffefaba4f6caca857`。
+- 验证：服务 active；内部与公开 `/fitlog/api/health` 200（database ok）；9 张新图公开 200；未登录 `/fitlog/training/gym` 307 到 `/fitlog/login?next=%2Ftraining%2Fgym`；重启后日志无 error；数据库 integrity_check ok、15 个用户、主库 442,368 字节，uploads 13 个文件与备份一致。
+- 注意：服务器根分区使用率 95%（约 2.1 GB 可用），后续部署前需关注空间。预览截图在本机 `/workspace/fitlog-preview/` 与 `/workspace/fitlog-preview.zip`。本记录未提交 Git。
+
 ## 2026-09-16 云端合并与部署
 
 - 将训练馆完整功能并入 `main`，提交 `a16b345`：35 类器械专用程序化模型/缩略图、明确的“保存场馆”流程、肌肉马动作帧与 2D 地图移动均已进入现有 Fitlog，未拆成独立站点。
