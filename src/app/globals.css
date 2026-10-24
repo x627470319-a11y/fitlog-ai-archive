@@ -4298,3 +4298,250 @@ textarea:focus {
   font-size: 12px;
   font-weight: 800;
 }
+
+/* ---------------------------------------------------------------------------
+   CoachVideoPlayer (20–22s 名师真人示范加长视频 + 9s 循环动图 + 步骤图解切换)
+   --------------------------------------------------------------------------- */
+.cvp-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.cvp-card.is-compact {
+  padding: 9px 10px;
+  gap: 7px;
+}
+
+.cvp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cvp-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cvp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ea580c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+.cvp-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.cvp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cvp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.cvp-tab.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.cvp-switch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.cvp-switch-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1e40af;
+}
+
+.cvp-switch-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #1e3a8a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cvp-switch-pill.is-current {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.cvp-stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+}
+
+.cvp-video {
+  width: 100%;
+  max-height: 280px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  background: #0f172a;
+}
+
+.cvp-card:not(.is-compact) .cvp-video {
+  max-height: 360px;
+}
+
+.cvp-media-box {
+  display: grid;
+  place-items: center;
+  background: #0f172a;
+}
+
+.cvp-media-box.is-card {
+  background: #ffffff;
+}
+
+.cvp-media-box img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  display: block;
+}
+
+.cvp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cvp-summary {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #475569;
+  font-weight: 700;
+  flex: 1 1 180px;
+}
+
+.cvp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cvp-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cvp-ctrl-btn.is-unmuted {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+}
+
+.gym-prog-video-wrap,
+.gym-standalone-video-wrap {
+  margin: 4px 0;
+}
+
+.gym-action-video-tag,
+.gym-lib-coach-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 10px;
+  font-weight: 800;
+  font-style: normal;
+}
+
+.gym-prog-switch-day-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gym-library-grid button.is-placed {
+  border-color: #93c5fd;
+  background: #f8fafc;
+}
+
+.gym-library-grid em.is-coach-video {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #c2410c;
+  font-weight: 800;
+}
+
+.gym-lib-locate-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0284c7;
+}

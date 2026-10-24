@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Check, Play, Search, X } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
+import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
+import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
@@ -269,9 +271,10 @@ export function isCoachDemoUrl(url?: string) {
 }
 
 export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
-  const url = target.demo_media_url || target.card_media_url || "";
+  const coachVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const url = coachVideo?.gifUrl || target.demo_media_url || target.card_media_url || "";
   if (!url) return null;
-  const coachDemo = isCoachDemoUrl(url);
+  const coachDemo = Boolean(coachVideo || isCoachDemoUrl(url));
   return (
     <button
       type="button"
@@ -282,26 +285,19 @@ export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarg
     >
       <ExerciseMedia url={url} alt={`${target.display_name}动作演示`} sizesAttr="112px" />
       <span className="pg-ex-badge">
-        {coachDemo ? <><Play size={10} fill="currentColor" /> 名师示范</> : "动作图解"}
+        {coachVideo ? <><Play size={10} fill="currentColor" /> 名师视频 {coachVideo.durationSec}s</> : coachDemo ? <><Play size={10} fill="currentColor" /> 名师示范</> : "动作图解"}
       </span>
     </button>
   );
 }
 
 export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTarget; onClose: () => void }) {
-  const primaryUrl = target.demo_media_url || target.card_media_url || "";
-  const coachDemo = isCoachDemoUrl(primaryUrl);
+  const coachVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const primaryUrl = coachVideo?.gifUrl || target.demo_media_url || target.card_media_url || "";
+  const coachDemo = Boolean(coachVideo || isCoachDemoUrl(primaryUrl));
   const cardUrl = target.card_media_url && target.card_media_url !== primaryUrl ? target.card_media_url : "";
-  const hasGobletRegression = Boolean(target.regression && target.regression.includes("高脚杯深蹲"));
-  const [tab, setTab] = useState<"coach" | "card" | "regression">("coach");
+  const regressionVideo = target.regression ? resolveCoachVideo(target.regression.replace("（燃记建议）", "")) : null;
   const swipe = useSwipeDown(onClose);
-
-  const activeUrl =
-    tab === "card" && cardUrl
-      ? cardUrl
-      : tab === "regression" && hasGobletRegression
-        ? "/exercise-media/coach-a/goblet-squat.gif"
-        : primaryUrl;
 
   return (
     <Portal onEscape={onClose} onBack={onClose}>
@@ -311,7 +307,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
             <span className="pg-sheet-grab" aria-hidden="true" />
             <div className="pg-row">
               <div>
-                <span className="pg-eyebrow">{coachDemo ? "名师动作示范 · 循环动图" : "标准动作图解"}</span>
+                <span className="pg-eyebrow">{coachVideo ? `名师真人示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图` : coachDemo ? "名师动作示范 · 循环动图" : "标准动作图解"}</span>
                 <h2 id="pg-demo-title">{target.display_name}</h2>
               </div>
               <span className="pg-spacer" />
@@ -319,27 +315,17 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
             </div>
           </div>
 
-          {(coachDemo && cardUrl) || hasGobletRegression ? (
-            <div className="pg-chips" role="tablist" aria-label="演示切换">
-              <button type="button" className="pg-chip small" aria-pressed={tab === "coach"} onClick={() => setTab("coach")}>
-                {coachDemo ? "名师示范动图" : "动作演示"}
-              </button>
-              {cardUrl ? (
-                <button type="button" className="pg-chip small" aria-pressed={tab === "card"} onClick={() => setTab("card")}>
-                  步骤分解图解
-                </button>
-              ) : null}
-              {hasGobletRegression ? (
-                <button type="button" className="pg-chip small" aria-pressed={tab === "regression"} onClick={() => setTab("regression")}>
-                  退阶：高脚杯深蹲示范
-                </button>
-              ) : null}
+          {coachVideo ? (
+            <div data-testid="exercise-demo-stage">
+              <CoachVideoPlayer
+                video={coachVideo}
+                cardUrl={cardUrl || undefined}
+                regressionVideo={regressionVideo}
+              />
             </div>
-          ) : null}
-
-          {activeUrl ? (
-            <div className={isCoachDemoUrl(activeUrl) ? "pg-demo-stage is-coach" : "pg-demo-stage"} data-testid="exercise-demo-stage">
-              <ExerciseMedia url={activeUrl} alt={`${target.display_name}动作演示`} eager sizesAttr="(min-width: 760px) 520px, 92vw" />
+          ) : primaryUrl ? (
+            <div className={isCoachDemoUrl(primaryUrl) ? "pg-demo-stage is-coach" : "pg-demo-stage"} data-testid="exercise-demo-stage">
+              <ExerciseMedia url={primaryUrl} alt={`${target.display_name}动作演示`} eager sizesAttr="(min-width: 760px) 520px, 92vw" />
             </div>
           ) : null}
 

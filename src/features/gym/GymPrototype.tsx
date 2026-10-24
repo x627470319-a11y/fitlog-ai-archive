@@ -1,6 +1,8 @@
 "use client";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
+import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
+import { resolveCoachVideo, resolveCoachVideosForActions, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
 
@@ -13,7 +15,7 @@ import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExerc
 import type { TrainingLog } from "@/lib/shared/types";
 import { checkProgramsAccess } from "@/features/programs/access";
 import { weekdayIndex } from "@/features/programs/MyProgramToday";
-import { dayShortLabel } from "@/features/programs/ui";
+import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
 import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymMachine } from "./demo";
 import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
 import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
@@ -69,6 +71,33 @@ function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): 
     a.name === ex.display_name
   );
   return match?.id ?? machine.actions[0]?.id;
+}
+
+function getDefaultActionForMachine(
+  machine: GymMachine,
+  activeDay: UserProgramDay | null,
+  activeProgram: UserProgram | null
+) {
+  if (activeDay) {
+    for (const ex of activeDay.exercises) {
+      const m = machine.actions.find(
+        a => (ex.exercise_id !== null && String(ex.exercise_id) === a.id) || a.name === ex.exercise_name || a.name === ex.display_name
+      );
+      if (m) return m;
+    }
+  }
+  if (activeProgram) {
+    for (const d of activeProgram.data.days) {
+      for (const ex of d.exercises) {
+        const m = machine.actions.find(
+          a => (ex.exercise_id !== null && String(ex.exercise_id) === a.id) || a.name === ex.exercise_name || a.name === ex.display_name
+        );
+        if (m) return m;
+      }
+    }
+  }
+  const withCoach = machine.actions.find(a => resolveCoachVideo(a.name) !== null);
+  return withCoach ?? machine.actions[0];
 }
 
 function playRestDoneChime() {
@@ -265,9 +294,15 @@ export function GymPrototype() {
 
   // QA2 #3: remember the action picked per machine so the coach demonstrates that exercise.
   const [actionByMachine, setActionByMachine] = useState<Record<string, string>>({});
-  const selectedActionName = selected ? (selected.actions.find(a => a.id === actionByMachine[selected.id]) ?? selected.actions[0])?.name : undefined;
+  const defaultSelectedAction = useMemo(
+    () => (selected ? getDefaultActionForMachine(selected, activeDay, activeProgram) : undefined),
+    [selected, activeDay, activeProgram]
+  );
+  const effectiveActionId = selected ? (actionByMachine[selected.id] ?? defaultSelectedAction?.id ?? selected.actions[0]?.id ?? "") : "";
+  const selectedActionName = selected ? (selected.actions.find(a => a.id === effectiveActionId) ?? defaultSelectedAction ?? selected.actions[0])?.name : undefined;
   const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
+  const [demoSheetTarget, setDemoSheetTarget] = useState<ExerciseDemoTarget | null>(null);
 
   // Auto-focus first program exercise when entering with ?mode=program
   useEffect(() => {
@@ -361,9 +396,15 @@ export function GymPrototype() {
     const grew = next.length > library.layout.length, n = instanceNumber(id);
     setEditMessage(`已添加${equipment.name}${n > 1 ? ` ${n}` : ""}，吸附到最近的空位${grew ? "，场地已加长" : ""}。`);
   }
-  function locateMachine(equipmentId: string) {
-    const placed = machines.find(m => m.id === equipmentId); if (!placed) return;
-    setShowLibrary(false); selectMachine(placed.id); setEditMessage(`${placed.name}已在场馆里，已为你定位。`);
+  function locateMachine(equipmentId: string, actionName?: string) {
+    const placed = machines.find(m => m.id === equipmentId || baseId(m.id) === equipmentId); if (!placed) return;
+    setShowLibrary(false);
+    selectMachine(placed.id);
+    if (actionName) {
+      const act = placed.actions.find(a => a.name === actionName);
+      if (act) pickAction(placed.id, act.id);
+    }
+    setEditMessage(`${placed.name}已在场馆里，已为你定位并展示名师动作示范。`);
   }
   function removeMachine() {
     if (!selected) return;
@@ -523,10 +564,10 @@ export function GymPrototype() {
     return filtered.length ? filtered : machines;
   }, [machines, filterMode, highlightIds]);
 
-  // Match the currently selected machine & action to the active day's exercises
+  // Match the currently selected machine & action to the active day's exercises (or another day in activeProgram)
   const activeStepContext = useMemo(() => {
     if (!activeProgram || !activeDay || !selected) return null;
-    const currentAction = selected.actions.find(a => a.id === (actionByMachine[selected.id] ?? selected.actions[0]?.id)) ?? selected.actions[0];
+    const currentAction = selected.actions.find(a => a.id === effectiveActionId) ?? defaultSelectedAction ?? selected.actions[0];
     if (!currentAction) return null;
     const stepIndex = activeDay.exercises.findIndex(ex =>
       (ex.exercise_id !== null && String(ex.exercise_id) === currentAction.id) ||
@@ -536,7 +577,7 @@ export function GymPrototype() {
     if (stepIndex >= 0) {
       const ex = activeDay.exercises[stepIndex];
       const nextEx = activeDay.exercises[stepIndex + 1] ?? null;
-      return { ex, stepIndex, nextEx, day: activeDay, program: activeProgram };
+      return { ex, stepIndex, nextEx, day: activeDay, program: activeProgram, isOtherDay: false };
     }
     // Check if another exercise on activeDay uses this machine
     const machineStepIndex = activeDay.exercises.findIndex(ex => {
@@ -546,10 +587,33 @@ export function GymPrototype() {
     if (machineStepIndex >= 0) {
       const ex = activeDay.exercises[machineStepIndex];
       const nextEx = activeDay.exercises[machineStepIndex + 1] ?? null;
-      return { ex, stepIndex: machineStepIndex, nextEx, day: activeDay, program: activeProgram };
+      return { ex, stepIndex: machineStepIndex, nextEx, day: activeDay, program: activeProgram, isOtherDay: false };
+    }
+    // Also check other days in activeProgram so clicking ANY planned machine shows its program exercise & Coach A video!
+    for (const d of activeProgram.data.days) {
+      if (d.day_index === activeDay.day_index) continue;
+      const otherActionIdx = d.exercises.findIndex(ex =>
+        (ex.exercise_id !== null && String(ex.exercise_id) === currentAction.id) ||
+        ex.exercise_name === currentAction.name ||
+        ex.display_name === currentAction.name
+      );
+      if (otherActionIdx >= 0) {
+        const ex = d.exercises[otherActionIdx];
+        const nextEx = d.exercises[otherActionIdx + 1] ?? null;
+        return { ex, stepIndex: otherActionIdx, nextEx, day: d, program: activeProgram, isOtherDay: true };
+      }
+      const otherMachineIdx = d.exercises.findIndex(ex => {
+        const eq = findEquipmentForProgramExercise(ex, library.catalog);
+        return eq && (eq.id === baseId(selected.id) || eq.id === selected.id);
+      });
+      if (otherMachineIdx >= 0) {
+        const ex = d.exercises[otherMachineIdx];
+        const nextEx = d.exercises[otherMachineIdx + 1] ?? null;
+        return { ex, stepIndex: otherMachineIdx, nextEx, day: d, program: activeProgram, isOtherDay: true };
+      }
     }
     return null;
-  }, [activeProgram, activeDay, selected, actionByMachine, library.catalog]);
+  }, [activeProgram, activeDay, selected, effectiveActionId, defaultSelectedAction, library.catalog]);
 
   // Optimization 1: Compute 3D glowing floor route path from current machine to next step machine
   const routePath: GymRoutePath | null = useMemo(() => {
@@ -589,7 +653,7 @@ export function GymPrototype() {
   const programActionIdsOnSelected = useMemo(() => {
     const set = new Set<string>();
     if (!activeProgram || !selected) return set;
-    const exList = activeDay ? activeDay.exercises : activeProgram.data.days.flatMap(d => d.exercises);
+    const exList = activeProgram.data.days.flatMap(d => d.exercises);
     for (const ex of exList) {
       for (const a of selected.actions) {
         if ((ex.exercise_id !== null && String(ex.exercise_id) === a.id) || ex.exercise_name === a.name || ex.display_name === a.name) {
@@ -1065,10 +1129,11 @@ export function GymPrototype() {
                 const fullIndex = machines.findIndex(m => m.id === machine.id);
                 const isProg = programEquipmentInfo.placedIds.has(machine.id);
                 const isNextRouteTarget = routePath?.toId === machine.id;
+                const hasCoachVid = machine.actions.some(a => resolveCoachVideo(a.name) !== null);
                 return <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
                   <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
                   <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
-                  <strong title={machine.name}>{machine.name}{isNextRouteTarget ? <em className="gym-picker-next-badge">下一站 {routePath.stepBadge}</em> : isProg ? <em className="gym-picker-prog-badge">计划</em> : null}</strong>
+                  <strong title={machine.name}>{machine.name}{isNextRouteTarget ? <em className="gym-picker-next-badge">下一站 {routePath.stepBadge}</em> : isProg ? <em className="gym-picker-prog-badge">计划{hasCoachVid ? "·视频" : ""}</em> : hasCoachVid ? <em className="gym-picker-prog-badge">视频</em> : null}</strong>
                   <ChevronRight className="gym-picker-arrow" size={17}/>
                 </button>;
               })}
@@ -1078,7 +1143,7 @@ export function GymPrototype() {
         </section>
         {selected ? <MachinePanel
           key={selected.id}
-          actionId={actionByMachine[selected.id] ?? selected.actions[0]?.id}
+          actionId={effectiveActionId}
           onPickAction={pickAction}
           demoName={selectedDemo ?? gymAsset(selected.kind).demo}
           onRemove={removeMachine}
@@ -1095,6 +1160,8 @@ export function GymPrototype() {
           getLastWeight={getLastWeightForAction}
           onLogRealSet={logRealTrainingSet}
           onSelectStep={handleSelectProgramStep}
+          onSwitchDay={setActiveDayIndex}
+          onOpenDemoSheet={setDemoSheetTarget}
         /> : null}
       </div> : null}
     </section>
@@ -1103,6 +1170,7 @@ export function GymPrototype() {
       <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button>
       {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
+    {demoSheetTarget ? <ExerciseDemoSheet target={demoSheetTarget} onClose={() => setDemoSheetTarget(null)} /> : null}
   </div>;
 }
 
@@ -1121,11 +1189,12 @@ type StepContext = {
   nextEx: UserProgramExercise | null;
   day: UserProgramDay;
   program: UserProgram;
+  isOtherDay?: boolean;
 };
 
 function MachinePanel({
   actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate,
-  programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep
+  programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep, onSwitchDay, onOpenDemoSheet
 }: {
   actionId: string;
   onPickAction: (machineId: string, actionId: string) => void;
@@ -1154,10 +1223,19 @@ function MachinePanel({
     progEx?: UserProgramExercise | null;
   }) => Promise<boolean>;
   onSelectStep: (ex: UserProgramExercise) => void;
+  onSwitchDay: (dayIndex: number) => void;
+  onOpenDemoSheet: (target: ExerciseDemoTarget) => void;
 }) {
   const setActionId = (id: string) => onPickAction(machine.id, id);
   const sortedActions = useMemo(() => {
-    return [...machine.actions].sort((a, b) => Number(programActionIds.has(b.id)) - Number(programActionIds.has(a.id)));
+    return [...machine.actions].sort((a, b) => {
+      const pa = Number(programActionIds.has(a.id));
+      const pb = Number(programActionIds.has(b.id));
+      if (pa !== pb) return pb - pa;
+      const ca = Number(resolveCoachVideo(a.name) !== null);
+      const cb = Number(resolveCoachVideo(b.name) !== null);
+      return cb - ca;
+    });
   }, [machine.actions, programActionIds]);
   const action = machine.actions.find(item => item.id === actionId) ?? sortedActions[0] ?? machine.actions[0];
   const progEx = stepContext?.ex ?? null;
@@ -1168,12 +1246,64 @@ function MachinePanel({
   const [showTeaching, setShowTeaching] = useState(false);
   const [message, setMessage] = useState("");
   const [loggingSet, setLoggingSet] = useState(false);
+  const [manualVideo, setManualVideo] = useState<CoachVideoMeta | null>(null);
+
+  useEffect(() => {
+    setManualVideo(null);
+  }, [action?.id, progEx?.uid, machine.id]);
 
   useEffect(() => {
     if (!action) return;
     setWeight(String(getLastWeight(action.name, progEx?.weight_kg)));
     if (progEx?.reps) setReps(String(progEx.reps));
   }, [action?.id, progEx?.uid, getLastWeight, action, progEx?.weight_kg, progEx?.reps]);
+
+  const availableCoachVideos = useMemo(() => {
+    const names: string[] = [];
+    if (progEx) {
+      names.push(progEx.display_name, progEx.exercise_name);
+    }
+    for (const a of sortedActions) names.push(a.name);
+    return resolveCoachVideosForActions(names);
+  }, [progEx, sortedActions]);
+
+  const activeCoachVideo = useMemo(() => {
+    if (manualVideo) return manualVideo;
+    return (
+      resolveCoachVideo(action?.name, progEx?.demo_media_url, progEx?.display_name, progEx?.exercise_name) ??
+      availableCoachVideos[0] ??
+      null
+    );
+  }, [manualVideo, action?.name, progEx, availableCoachVideos]);
+
+  const regressionCoachVideo = useMemo(() => {
+    if (progEx?.display_name === "颈前深蹲" || action?.name === "颈前深蹲" || activeCoachVideo?.slug === "front-squat") {
+      return resolveCoachVideo("高脚杯深蹲");
+    }
+    return null;
+  }, [progEx?.display_name, action?.name, activeCoachVideo?.slug]);
+
+  function handleSelectCoachVideo(v: CoachVideoMeta) {
+    setManualVideo(v);
+    const matchingAction = machine.actions.find(a => resolveCoachVideo(a.name)?.slug === v.slug);
+    if (matchingAction && matchingAction.id !== action?.id) {
+      setActionId(matchingAction.id);
+    }
+  }
+
+  function openFullSheet() {
+    if (!activeCoachVideo && !action?.image) return;
+    onOpenDemoSheet({
+      display_name: progEx?.display_name ?? activeCoachVideo?.title ?? action?.name ?? machine.name,
+      exercise_name: progEx?.exercise_name ?? action?.name,
+      demo_media_url: activeCoachVideo?.gifUrl ?? progEx?.demo_media_url,
+      card_media_url: action?.image ?? progEx?.card_media_url,
+      dose: progEx ? doseLabel(progEx) : undefined,
+      note: progEx?.note || activeCoachVideo?.summary,
+      key_points: action?.steps ? action.steps.split(/[；。]/).map(s => s.trim()).filter(Boolean) : undefined,
+      regression: regressionCoachVideo ? "高脚杯深蹲" : undefined
+    });
+  }
 
   const count = records.filter(record => record.machineId === machine.id && record.actionId === action.id).length;
   const mode = action.mode ?? (action.timed ? "timed" : "load");
@@ -1238,17 +1368,29 @@ function MachinePanel({
         <small>{demo.specific
           ? `教练已在器械标准工位就位并循环示范。${demo.label === action.name ? "" : `「${action.name}」采用该工位标准示范。`}`
           : demoName === "neutral"
-            ? `「${action.name}」暂无专属动画，教练在旁示意，动作要领请看「查看教学」。`
-            : "该器械暂用通用示范，专属演示制作中。"}</small>
+            ? `「${action.name}」3D 教练在旁示意，下方可直接观看名师真人视频示范与图解。`
+            : "该器械已匹配下方名师真人示范长视频与标准动作图解。"}</small>
       </div>
       <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>
     </div>
 
-    {/* 名师计划跟练卡片 */}
+    {/* 名师计划跟练卡片（含内嵌 22 秒名师真人示范视频播放器） */}
     {stepContext && progEx ? (
       <div className="gym-prog-card" data-testid="gym-prog-card">
         <div className="gym-prog-card-head">
-          <span className="gym-prog-card-badge">{STEP_CIRCLES[stepContext.stepIndex] ?? `#${stepContext.stepIndex + 1}`} 今日跟练 · {stepContext.day.title}</span>
+          <span className="gym-prog-card-badge">
+            {STEP_CIRCLES[stepContext.stepIndex] ?? `#${stepContext.stepIndex + 1}`} {stepContext.isOtherDay ? `计划分化 · ${stepContext.day.title}` : `今日跟练 · ${stepContext.day.title}`}
+          </span>
+          {stepContext.isOtherDay ? (
+            <button
+              type="button"
+              className="gym-prog-switch-day-btn"
+              data-testid="gym-prog-switch-day"
+              onClick={() => onSwitchDay(stepContext.day.day_index)}
+            >
+              切换到「{dayShortLabel(stepContext.day.title, stepContext.day.day_index)}」日跟练
+            </button>
+          ) : null}
           <strong className="gym-prog-card-sets" data-testid="gym-prog-card-sets">已练 {doneSetsToday} / {progEx.sets} 组</strong>
         </div>
         <div className="gym-prog-card-body">
@@ -1256,6 +1398,21 @@ function MachinePanel({
           <p className="gym-prog-card-dose">目标：{doseLabel(progEx)} · 组间休息 {progEx.rest_seconds} 秒</p>
           {progEx.note ? <p className="gym-prog-card-note">{progEx.note}</p> : null}
         </div>
+
+        {activeCoachVideo ? (
+          <div className="gym-prog-video-wrap" data-testid="gym-prog-video-wrap">
+            <CoachVideoPlayer
+              video={activeCoachVideo}
+              availableVideos={availableCoachVideos}
+              onSelectVideo={handleSelectCoachVideo}
+              cardUrl={action?.image || progEx.card_media_url || undefined}
+              regressionVideo={regressionCoachVideo}
+              compact
+              onExpandModal={openFullSheet}
+            />
+          </div>
+        ) : null}
+
         <div className="gym-prog-card-actions">
           <button
             type="button"
@@ -1281,15 +1438,34 @@ function MachinePanel({
           ) : null}
         </div>
       </div>
+    ) : activeCoachVideo ? (
+      <div className="gym-standalone-video-wrap" data-testid="gym-standalone-video-wrap">
+        <CoachVideoPlayer
+          video={activeCoachVideo}
+          availableVideos={availableCoachVideos}
+          onSelectVideo={handleSelectCoachVideo}
+          cardUrl={action?.image || undefined}
+          regressionVideo={regressionCoachVideo}
+          compact
+          onExpandModal={openFullSheet}
+        />
+      </div>
     ) : null}
 
     {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
     <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
-    <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{sortedActions.map(item => <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
-      <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
-      <span>{item.name}{programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划动作</em> : null}</span>
-    </label>)}</fieldset>
+    <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{sortedActions.map(item => {
+      const itemVideo = resolveCoachVideo(item.name);
+      return <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
+        <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
+        <span>
+          {item.name}
+          {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划动作</em> : null}
+          {itemVideo ? <em className="gym-action-video-tag">🎬 名师视频 {itemVideo.durationSec}s</em> : null}
+        </span>
+      </label>;
+    })}</fieldset>
     <form className="gym-record-form" onSubmit={submit}>
       <div className="gym-record-heading"><h3>参数与记录</h3><span>本页已记 {count} 组</span></div>
       <div className="gym-fields">
@@ -1302,13 +1478,13 @@ function MachinePanel({
         </>}
       </div>
       <button type="submit" className="gym-primary">试记一组</button>
-      <button type="button" className="gym-teaching-button" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}><PlayCircle size={18} />查看教学</button>
+      <button type="button" className="gym-teaching-button" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}><PlayCircle size={18} />{activeCoachVideo ? "查看步骤文字与分解图卡" : "查看教学"}</button>
       <p className="gym-feedback" role="status">{message || "修改上方重量/次数后，可点「记入训练日志」真实打卡，或点「试记一组」仅在本页演示。"}</p>
     </form>
     {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
       <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>
       {action.steps ? <p>{action.steps}</p> : null}
-      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}现有教学图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>现有动作库图卡，非视频；图卡需结合动作说明理解。</p></> : <p>此动作暂无教学图卡。</p>}
+      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}步骤分解图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>标准器械步骤分解图卡（配合上方名师真人长视频一起对照练习）。</p></> : <p>此动作暂无附加步骤图卡。</p>}
     </section> : null}
   </aside>;
 }

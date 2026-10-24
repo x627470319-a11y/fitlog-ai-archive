@@ -11,6 +11,7 @@ import { DEFAULT_EQUIPMENT } from "@/features/gym/demo";
 import { readStoredLayout, placementProblem, catalogMap } from "@/features/gym/layout";
 import { layoutLimitProblem, planGymImport } from "@/features/programs/gymImport";
 import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
+import { COACH_VIDEOS, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
 
@@ -143,6 +144,22 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
   assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
+  assert.equal(COACH_VIDEOS.length, 16);
+  for (const cv of COACH_VIDEOS) {
+    assert.ok(cv.durationSec >= 20, `${cv.slug} duration >= 20s`);
+    for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
+      assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
+      assert.ok(fs.statSync(`public${u}`).size > 50_000, `too small public${u}`);
+    }
+  }
+  for (const p of coachProgramSeed) {
+    for (const d of p.days) {
+      for (const e of d.exercises) {
+        const resolved = resolveCoachVideo(e.display_name, e.exercise_name);
+        assert.ok(resolved, `resolveCoachVideo failed for ${e.display_name}`);
+      }
+    }
+  }
 });
 const userFacing = (p: (typeof coachProgramSeed)[number]) => JSON.stringify({ ...p, license_note: "", sources: [], days: p.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sources: [] })) })) });
 test("名师A content review: no internal notes / bare refs in user-facing text; rest + RPE 10 filled", () => {

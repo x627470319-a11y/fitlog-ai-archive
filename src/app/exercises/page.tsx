@@ -1,6 +1,8 @@
 "use client";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
+import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
+import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, ChevronLeft, Search } from "lucide-react";
@@ -178,6 +180,7 @@ export default function ExercisesPage() {
 }
 
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
+  const coachVideo = resolveCoachVideo(exercise.name, exercise.demo_media_url);
   return (
     <article className="exercise-card">
       <div className="exercise-head">
@@ -194,7 +197,15 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <span>{exercise.secondary_muscles}</span>
       </div>
 
-      {hasRealExerciseMedia(exercise.demo_media_url) ? (
+      {coachVideo ? (
+        <div className="exercise-media">
+          <CoachVideoPlayer
+            video={coachVideo}
+            cardUrl={hasRealExerciseMedia(exercise.demo_media_url) ? exercise.demo_media_url! : undefined}
+            compact
+          />
+        </div>
+      ) : hasRealExerciseMedia(exercise.demo_media_url) ? (
         <div className="exercise-media">
           <ExerciseMedia url={exercise.demo_media_url!} alt={`${exercise.name} 动作教学图`} />
         </div>
