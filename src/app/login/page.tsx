@@ -76,8 +76,8 @@ export default function LoginPage() {
         </div>
 
         <label>
-          <span>邮箱</span>
-          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+          <span>账号或邮箱</span>
+          <input type="text" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
         </label>
         <label>
           <span>密码</span>

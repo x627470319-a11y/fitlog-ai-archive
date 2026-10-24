@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const userRow = getUserByEmail(String(body.email || ""));
 
     if (!userRow || !(await verifyPassword(String(body.password || ""), userRow.password_hash))) {
-      return jsonError("邮箱或密码不正确。", 401);
+      return jsonError("账号或密码不正确。", 401);
     }
 
     if (userRow.status !== "active") {
