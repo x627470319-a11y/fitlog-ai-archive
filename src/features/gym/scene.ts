@@ -15,7 +15,115 @@ import { buildLookRoom, buildProps } from "./style/lookRoom";
 import { createLowPolyMaterials } from "./style/lowPoly";
 import type { Materials } from "./models/kit";
 
-export type SceneState = { selectedId: string | null; focusId: string | null; motion: boolean; showCoach: boolean; walk: CoachWalk; editing: boolean; highlightIds?: ReadonlySet<string> | null };
+export type GymRoutePath = {
+  fromId: string;
+  toId: string;
+  points: Array<{ x: number; z: number }>;
+  stepBadge: string;
+  stepLabel: string;
+};
+
+export type SceneState = {
+  selectedId: string | null;
+  focusId: string | null;
+  motion: boolean;
+  showCoach: boolean;
+  walk: CoachWalk;
+  editing: boolean;
+  highlightIds?: ReadonlySet<string> | null;
+  routePath?: GymRoutePath | null;
+};
+
+function makeRouteRibbonMaterial() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  g.clearRect(0, 0, 256, 64);
+  const bg = g.createLinearGradient(0, 0, 0, 64);
+  bg.addColorStop(0, "rgba(255, 118, 26, 0.0)");
+  bg.addColorStop(0.2, "rgba(255, 118, 26, 0.38)");
+  bg.addColorStop(0.5, "rgba(255, 174, 71, 0.92)");
+  bg.addColorStop(0.8, "rgba(255, 118, 26, 0.38)");
+  bg.addColorStop(1, "rgba(255, 118, 26, 0.0)");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 256, 64);
+  g.fillStyle = "#fff7eb";
+  for (const offset of [28, 156]) {
+    g.beginPath();
+    g.moveTo(offset, 12);
+    g.lineTo(offset + 44, 32);
+    g.lineTo(offset, 52);
+    g.lineTo(offset + 16, 32);
+    g.closePath();
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(2, 1);
+  return {
+    texture: tex,
+    material: new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending
+    })
+  };
+}
+
+function buildRouteRibbonGeometry(points: Array<{ x: number; z: number }>, width = 0.24): { geo: THREE.BufferGeometry; totalLen: number } | null {
+  if (points.length < 2) return null;
+  const clean: Array<{ x: number; z: number }> = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const prev = clean[clean.length - 1];
+    if (Math.hypot(points[i].x - prev.x, points[i].z - prev.z) > 0.04) {
+      clean.push(points[i]);
+    }
+  }
+  if (clean.length < 2) return null;
+  const half = width / 2;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  let dist = 0;
+  for (let i = 0; i < clean.length; i++) {
+    const curr = clean[i];
+    if (i > 0) {
+      dist += Math.hypot(curr.x - clean[i - 1].x, curr.z - clean[i - 1].z);
+    }
+    let dx = 0, dz = 0;
+    if (i < clean.length - 1) {
+      dx += clean[i + 1].x - curr.x;
+      dz += clean[i + 1].z - curr.z;
+    }
+    if (i > 0) {
+      dx += curr.x - clean[i - 1].x;
+      dz += curr.z - clean[i - 1].z;
+    }
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len;
+    const nz = dx / len;
+    const y = 0.029;
+    positions.push(curr.x + nx * half, y, curr.z + nz * half);
+    positions.push(curr.x - nx * half, y, curr.z - nz * half);
+    const u = dist * 1.45;
+    uvs.push(u, 0, u, 1);
+    if (i < clean.length - 1) {
+      const base = i * 2;
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return { geo, totalLen: dist };
+}
 type Instance = { machine: GymMachine; holder: THREE.Group; model?: BuiltModel; kind: string; loading: boolean };
 
 export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLButtonElement>, onSelect: (id: string) => void, onUnavailable: () => void, initialMachines: readonly GymMachine[], initialRoom: GymRoom) {
@@ -66,6 +174,21 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
   let room = initialRoom, shell = makeShell(room); world.add(shell.group);
   let props: ReturnType<typeof buildProps> | null = null;
   const halo = makeSelectionHalo(lookDev?.halo); world.add(halo);
+  const routeRibbon = makeRouteRibbonMaterial();
+  const routeMesh = new THREE.Mesh(new THREE.BufferGeometry(), routeRibbon.material);
+  routeMesh.name = "route-ribbon";
+  routeMesh.renderOrder = 2;
+  routeMesh.visible = false;
+  world.add(routeMesh);
+  const routeTargetRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.68, 0.86, 40),
+    new THREE.MeshBasicMaterial({ color: "#ff7a1a", transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  routeTargetRing.rotation.x = -Math.PI / 2;
+  routeTargetRing.position.y = 0.033;
+  routeTargetRing.visible = false;
+  world.add(routeTargetRing);
+  let lastRouteSig = "";
   const contactTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d")!;
     const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
@@ -258,6 +381,13 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     camera.lookAt(look);
     const animate = state.motion;
     halo.material.uniforms.time.value = time / 1000; halo.material.uniforms.animated.value = animate ? 1 : 0;
+    if (routeMesh.visible) {
+      routeRibbon.texture.offset.x = -((time / 1000) * (animate ? 1.35 : 0)) % 1;
+    }
+    if (routeTargetRing.visible) {
+      const pulse = animate ? 1 + Math.sin(time / 220) * 0.07 : 1;
+      routeTargetRing.scale.setScalar(pulse * (routeTargetRing.userData.baseRadius || 1));
+    }
     const sample = sampleWalk(state.walk, performance.now(), animate);
     coach.object.visible = state.showCoach;
     const walk = demoOverride ? { ...state.walk, demo: demoOverride } : state.walk;
@@ -309,7 +439,7 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
       labelsDirty = false;
     }
     host.dataset.focus = state.focusId || "all"; host.dataset.moving = String(cameraMoving);
-    const busy = cameraMoving || (animate && (sample.walking || (state.showCoach && sample.arrived) || Boolean(state.selectedId))) || [...instances.values()].some(i => i.loading);
+    const busy = cameraMoving || (animate && (sample.walking || (state.showCoach && sample.arrived) || Boolean(state.selectedId) || routeMesh.visible)) || [...instances.values()].some(i => i.loading);
     if (!busy) { renderer.setAnimationLoop(null); lastFrame = 0; }
   }
   function wake() { if (!disposed && !document.hidden) renderer.setAnimationLoop(render); }
@@ -319,6 +449,34 @@ export function createGymScene(host: HTMLDivElement, labels: Map<string, HTMLBut
     const selected = machines.find(m => m.id === next.selectedId);
     halo.visible = Boolean(selected);
     if (selected) { halo.position.set(selected.x, 0.035, selected.z); halo.scale.setScalar(Math.hypot(selected.footprint.w, selected.footprint.d) / 2 + 0.45); }
+    const rp = !next.editing ? next.routePath : null;
+    const nextMachine = rp ? machines.find(m => m.id === rp.toId) : undefined;
+    const sig = rp && nextMachine && rp.points.length >= 2
+      ? `${rp.fromId}->${rp.toId}:${rp.points.map(p => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).join(";")}`
+      : "";
+    if (sig !== lastRouteSig) {
+      lastRouteSig = sig;
+      if (sig && rp && nextMachine) {
+        const built = buildRouteRibbonGeometry(rp.points, 0.24);
+        if (built) {
+          routeMesh.geometry.dispose();
+          routeMesh.geometry = built.geo;
+          routeRibbon.texture.repeat.set(Math.max(1, built.totalLen * 1.45), 1);
+          routeMesh.visible = true;
+          const baseRadius = Math.hypot(nextMachine.footprint.w, nextMachine.footprint.d) / 2 + 0.35;
+          routeTargetRing.userData.baseRadius = baseRadius;
+          routeTargetRing.position.set(nextMachine.x, 0.033, nextMachine.z);
+          routeTargetRing.scale.setScalar(baseRadius);
+          routeTargetRing.visible = true;
+        } else {
+          routeMesh.visible = false;
+          routeTargetRing.visible = false;
+        }
+      } else {
+        routeMesh.visible = false;
+        routeTargetRing.visible = false;
+      }
+    }
     if (!prev || prev.editing !== next.editing) shell.setEditing(next.editing);
     for (const inst of instances.values()) {
       const fp = inst.holder.getObjectByName("footprint") as THREE.LineSegments | undefined;

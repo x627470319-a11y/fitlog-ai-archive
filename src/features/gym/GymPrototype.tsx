@@ -2,7 +2,9 @@
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Box, Check, ChevronRight, Dumbbell, Home, Info, Map, MapPin, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
+import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
+
+import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -21,7 +23,7 @@ import { demoForAction } from "./actionDemo";
 import { GymMap } from "./GymMap";
 import { GymScene } from "./GymScene";
 import { EquipmentArtwork } from "./EquipmentArtwork";
-import { useGymLibrary } from "./useGymLibrary";
+import { useGymLibrary, type GymSlotIndex } from "./useGymLibrary";
 import { GymLibraryPicker } from "./GymLibraryPicker";
 import "./gym.css";
 import "./gym-redo.css";
@@ -69,6 +71,31 @@ function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): 
   return match?.id ?? machine.actions[0]?.id;
 }
 
+function playRestDoneChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [587.33, 880];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.14 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.25);
+    });
+    window.setTimeout(() => { ctx.close().catch(() => null); }, 700);
+  } catch { /* ignore */ }
+}
+
 export function GymPrototype() {
   const library = useGymLibrary();
   const [showLibrary, setShowLibrary] = useState(false);
@@ -98,8 +125,22 @@ export function GymPrototype() {
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
   const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>([]);
-  const [restTimer, setRestTimer] = useState<{ until: number; total: number; label: string } | null>(null);
+  const [restTimer, setRestTimer] = useState<{
+    until: number;
+    total: number;
+    label: string;
+    finishedExerciseSets?: boolean;
+    nextEx?: UserProgramExercise | null;
+  } | null>(null);
   const [restRemaining, setRestRemaining] = useState<number>(0);
+  const [restAlertEnabled, setRestAlertEnabled] = useState<boolean>(true);
+  const [autoAdvanceNext, setAutoAdvanceNext] = useState<boolean>(true);
+  const [restDoneNotice, setRestDoneNotice] = useState<{
+    text: string;
+    nextEx?: UserProgramExercise | null;
+  } | null>(null);
+  const [renamingSlot, setRenamingSlot] = useState<GymSlotIndex | null>(null);
+  const [renameDraft, setRenameDraft] = useState<string>("");
   const initialProgramModeRef = useRef(false);
 
   useEffect(() => {
@@ -137,16 +178,13 @@ export function GymPrototype() {
   }, []);
 
   useEffect(() => {
-    if (!restTimer) { setRestRemaining(0); return; }
-    const tick = () => {
-      const left = Math.max(0, Math.ceil((restTimer.until - Date.now()) / 1000));
-      setRestRemaining(left);
-      if (left <= 0) setRestTimer(null);
-    };
-    tick();
-    const id = window.setInterval(tick, 250);
-    return () => window.clearInterval(id);
-  }, [restTimer]);
+    try {
+      const savedAlert = window.localStorage.getItem("fitlog:gym:restAlert");
+      if (savedAlert !== null) setRestAlertEnabled(savedAlert === "1");
+      const savedAuto = window.localStorage.getItem("fitlog:gym:autoAdvance");
+      if (savedAuto !== null) setAutoAdvanceNext(savedAuto === "1");
+    } catch { /* ignore */ }
+  }, []);
 
   const activeProgram = useMemo(
     () => userPrograms.find(p => p.id === activeProgramId) ?? userPrograms[0] ?? null,
@@ -410,6 +448,70 @@ export function GymPrototype() {
     }
   }, [machines, library, catalogById, pickAction]);
 
+  const triggerRestFinishedFeedback = useCallback((finishedTimer: NonNullable<typeof restTimer>) => {
+    if (restAlertEnabled) {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate([180, 80, 220]);
+        }
+      } catch { /* ignore */ }
+      playRestDoneChime();
+    }
+    if (finishedTimer.finishedExerciseSets && finishedTimer.nextEx) {
+      if (autoAdvanceNext) {
+        handleSelectProgramStep(finishedTimer.nextEx);
+        setRestDoneNotice({
+          text: `🔔 休息结束！「${finishedTimer.label}」已满组，已自动为您推进至下一动作「${finishedTimer.nextEx.display_name}」`,
+          nextEx: finishedTimer.nextEx
+        });
+      } else {
+        setRestDoneNotice({
+          text: `🔔 休息结束！「${finishedTimer.label}」全部组数已完成，可前往下一动作「${finishedTimer.nextEx.display_name}」`,
+          nextEx: finishedTimer.nextEx
+        });
+      }
+    } else {
+      setRestDoneNotice({
+        text: `🔔 休息结束！请开始「${finishedTimer.label}」下一组训练`,
+        nextEx: finishedTimer.nextEx ?? null
+      });
+    }
+  }, [restAlertEnabled, autoAdvanceNext, handleSelectProgramStep]);
+
+  useEffect(() => {
+    if (!restTimer) { setRestRemaining(0); return; }
+    let completed = false;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((restTimer.until - Date.now()) / 1000));
+      setRestRemaining(left);
+      if (left <= 0 && !completed) {
+        completed = true;
+        const snapshot = restTimer;
+        setRestTimer(null);
+        triggerRestFinishedFeedback(snapshot);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [restTimer, triggerRestFinishedFeedback]);
+
+  const toggleRestAlert = useCallback(() => {
+    setRestAlertEnabled(prev => {
+      const next = !prev;
+      try { window.localStorage.setItem("fitlog:gym:restAlert", next ? "1" : "0"); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  const toggleAutoAdvance = useCallback(() => {
+    setAutoAdvanceNext(prev => {
+      const next = !prev;
+      try { window.localStorage.setItem("fitlog:gym:autoAdvance", next ? "1" : "0"); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
   const highlightIds = useMemo(() => {
     if (filterMode === "all" || !activeProgram) return null;
     return programEquipmentInfo.placedIds;
@@ -448,6 +550,40 @@ export function GymPrototype() {
     }
     return null;
   }, [activeProgram, activeDay, selected, actionByMachine, library.catalog]);
+
+  // Optimization 1: Compute 3D glowing floor route path from current machine to next step machine
+  const routePath: GymRoutePath | null = useMemo(() => {
+    if (!activeProgram || !activeDay || !selected || editing) return null;
+    let nextEx = activeStepContext?.nextEx ?? null;
+    let nextStepIdx = activeStepContext ? activeStepContext.stepIndex + 1 : -1;
+    if (!nextEx) {
+      const undoneIdx = activeDay.exercises.findIndex(ex => getTodaySetsForExercise(ex) < ex.sets);
+      const fallbackIdx = undoneIdx >= 0 ? undoneIdx : 0;
+      const candidate = activeDay.exercises[fallbackIdx];
+      if (candidate) {
+        const candMachine = findPlacedMachineForExercise(candidate, machines, library.catalog);
+        if (candMachine && candMachine.id !== selected.id) {
+          nextEx = candidate;
+          nextStepIdx = fallbackIdx;
+        } else if (activeDay.exercises[fallbackIdx + 1]) {
+          nextEx = activeDay.exercises[fallbackIdx + 1];
+          nextStepIdx = fallbackIdx + 1;
+        }
+      }
+    }
+    if (!nextEx) return null;
+    const targetMachine = findPlacedMachineForExercise(nextEx, machines, library.catalog);
+    if (!targetMachine || targetMachine.id === selected.id) return null;
+    const fromSpot = coachTarget(selected, selectedDemo);
+    const planned = planWalk({ x: fromSpot.use.x, z: fromSpot.use.z }, targetMachine, machines, room, 0);
+    return {
+      fromId: selected.id,
+      toId: targetMachine.id,
+      points: planned.points,
+      stepBadge: STEP_CIRCLES[nextStepIdx] ?? `#${nextStepIdx + 1}`,
+      stepLabel: `${nextEx.display_name}（${targetMachine.name}）`
+    };
+  }, [activeProgram, activeDay, selected, selectedDemo, editing, activeStepContext, machines, library.catalog, room, getTodaySetsForExercise]);
 
   // Set of action IDs and names on the selected machine that belong to activeProgram
   const programActionIdsOnSelected = useMemo(() => {
@@ -510,18 +646,31 @@ export function GymPrototype() {
       if (data?.log) {
         setTrainingLogs(prev => [data.log as TrainingLog, ...prev]);
       }
+      const prevSets = progEx ? getTodaySetsForExercise(progEx) : 0;
+      const newSetsCount = prevSets + 1;
+      const targetSets = progEx?.sets ?? 3;
+      const finishedExerciseSets = Boolean(progEx && newSetsCount >= targetSets);
+      const stepIdx = progEx && activeDay ? activeDay.exercises.findIndex(e => e.uid === progEx.uid) : -1;
+      const nextEx = stepIdx >= 0 && activeDay ? (activeDay.exercises[stepIdx + 1] ?? null) : null;
+      setRestDoneNotice(null);
       const restSec = progEx?.rest_seconds ?? 60;
       if (restSec > 0) {
-        setRestTimer({ until: Date.now() + restSec * 1000, total: restSec, label: progEx?.display_name ?? actionName });
+        setRestTimer({
+          until: Date.now() + restSec * 1000,
+          total: restSec,
+          label: progEx?.display_name ?? actionName,
+          finishedExerciseSets,
+          nextEx
+        });
       }
       return true;
     }
     return false;
-  }, [addRecord, activeProgram, activeDay]);
+  }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise]);
 
   const sceneState = useMemo(
-    () => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing, highlightIds }),
-    [activeId, activeFocus, animate, showCoach, walk, editing, highlightIds]
+    () => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing, highlightIds, routePath }),
+    [activeId, activeFocus, animate, showCoach, walk, editing, highlightIds, routePath]
   );
 
   const dayCompletedCount = useMemo(() => {
@@ -585,6 +734,28 @@ export function GymPrototype() {
                 <LayoutGrid size={14} /> 仅摆放本计划器材 ({programEquipmentInfo.allEqIds.length}件)
               </button>
             ) : null}
+            <button
+              type="button"
+              className={`gym-prog-pref-pill${restAlertEnabled ? " is-on" : ""}`}
+              data-testid="gym-toggle-alert"
+              aria-pressed={restAlertEnabled}
+              onClick={toggleRestAlert}
+              title="组间休息倒计时归零时触发手机震动与轻提示音"
+            >
+              {restAlertEnabled ? <Bell size={13} /> : <BellOff size={13} />}
+              到点震动响铃
+            </button>
+            <button
+              type="button"
+              className={`gym-prog-pref-pill${autoAdvanceNext ? " is-on" : ""}`}
+              data-testid="gym-toggle-autonext"
+              aria-pressed={autoAdvanceNext}
+              onClick={toggleAutoAdvance}
+              title="当前动作练满目标组数且休息结束时，自动推进到下一动作并引导教练走位"
+            >
+              <FastForward size={13} />
+              满组自动下一项
+            </button>
           </div>
         </div>
 
@@ -665,18 +836,152 @@ export function GymPrototype() {
           })}
         </div>
 
+        {routePath ? (
+          <div className="gym-route-strip" data-testid="gym-route-strip">
+            <Navigation size={14} />
+            <span>
+              3D 地面发光路线已开启：从 <b>{selected?.name}</b> 前往下一站 <b>{routePath.stepBadge} {routePath.stepLabel}</b>
+            </span>
+            {activeStepContext?.nextEx ? (
+              <button
+                type="button"
+                data-testid="gym-route-go-next"
+                onClick={() => handleSelectProgramStep(activeStepContext.nextEx!)}
+              >
+                立即前往 {routePath.stepBadge} <ChevronRight size={14} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         {restTimer && restRemaining > 0 ? (
           <div className="gym-rest-banner" role="status" data-testid="gym-rest-timer">
             <Timer size={16} />
-            <span>组间休息倒计时：<b>{Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}</b>（{restTimer.label}）</span>
+            <span>
+              组间休息倒计时：<b>{Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}</b>（{restTimer.label}）
+              {restTimer.finishedExerciseSets && restTimer.nextEx ? (
+                <em className="gym-rest-tag">本动作已满组 · 结束后前往「{restTimer.nextEx.display_name}」</em>
+              ) : null}
+            </span>
             <button type="button" onClick={() => setRestTimer(prev => prev ? { ...prev, until: prev.until + 15000 } : null)}>+15秒</button>
-            <button type="button" onClick={() => setRestTimer(null)}>跳过休息</button>
+            <button
+              type="button"
+              data-testid="gym-rest-finish-now"
+              onClick={() => {
+                const snap = restTimer;
+                setRestTimer(null);
+                if (snap) triggerRestFinishedFeedback(snap);
+              }}
+            >
+              到点提醒/下一组
+            </button>
+            <button type="button" onClick={() => setRestTimer(null)}>跳过</button>
+          </div>
+        ) : null}
+
+        {restDoneNotice ? (
+          <div className="gym-rest-done-banner" role="status" data-testid="gym-rest-done-banner">
+            <Bell size={15} />
+            <span>{restDoneNotice.text}</span>
+            {restDoneNotice.nextEx ? (
+              <button
+                type="button"
+                data-testid="gym-rest-done-go-next"
+                onClick={() => {
+                  handleSelectProgramStep(restDoneNotice.nextEx!);
+                  setRestDoneNotice(null);
+                }}
+              >
+                前往 {restDoneNotice.nextEx.display_name} <ChevronRight size={14} />
+              </button>
+            ) : null}
+            <button type="button" aria-label="关闭提醒" onClick={() => setRestDoneNotice(null)}><X size={14} /></button>
           </div>
         ) : null}
       </section>
     ) : null}
 
     <section className="gym-workspace" aria-label="训练馆体验样机">
+      {/* Optimization 2: 多套常去场馆存档（预设槽位 1~3 一键切换与重命名） */}
+      <div className="gym-preset-bar" data-testid="gym-preset-bar" role="region" aria-label="常去场馆存档切换">
+        <div className="gym-preset-label">
+          <Bookmark size={15} />
+          <span>常去场馆存档</span>
+        </div>
+        <div className="gym-preset-slots" role="tablist" aria-label="场馆存档槽位">
+          {library.presets.map(preset => {
+            const isActive = library.activeSlot === preset.slot;
+            return (
+              <div key={preset.slot} className={`gym-preset-slot-wrap${isActive ? " is-active" : ""}`}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  data-testid={`gym-preset-slot-${preset.slot}`}
+                  className={`gym-preset-slot${isActive ? " is-active" : ""}`}
+                  disabled={library.loading || library.saving}
+                  onClick={async () => {
+                    if (isActive) return;
+                    let customFallback: GymLayout | undefined;
+                    if (preset.itemCount === 0 && preset.slot === 3 && activeProgram && programEquipmentInfo.allEqIds.length) {
+                      const placed = autoPlace(programEquipmentInfo.allEqIds, { length: MIN_LENGTH_CELLS, items: [] }, catalogById);
+                      customFallback = tidyLayout(placed, catalogById);
+                    }
+                    const switched = await library.switchSlot(preset.slot, customFallback);
+                    if (switched) {
+                      const nextMachines = placeLayout(switched, library.catalog).machines;
+                      setSelectedId(nextMachines[0]?.id ?? null);
+                      setFocusId(null);
+                      setResetKey(k => k + 1);
+                      setEditMessage(`已切换到「场馆 ${preset.slot} · ${preset.name}」（${switched.items.length} 件器材）`);
+                    }
+                  }}
+                >
+                  <span className="gym-preset-slot-num">场馆 {preset.slot}</span>
+                  <strong>{preset.name}</strong>
+                  <small>{isActive ? `${machines.length}件` : preset.itemCount > 0 ? `${preset.itemCount}件` : "预设"}</small>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {renamingSlot === library.activeSlot ? (
+          <form
+            className="gym-preset-rename-form"
+            onSubmit={async e => {
+              e.preventDefault();
+              await library.renameSlot(library.activeSlot, renameDraft);
+              setRenamingSlot(null);
+            }}
+          >
+            <input
+              type="text"
+              maxLength={20}
+              aria-label="场馆存档名称"
+              data-testid="gym-preset-rename-input"
+              value={renameDraft}
+              onChange={e => setRenameDraft(e.target.value)}
+              placeholder="输入场馆名称"
+            />
+            <button type="submit" data-testid="gym-preset-rename-save">保存名称</button>
+            <button type="button" onClick={() => setRenamingSlot(null)}>取消</button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="gym-preset-rename-btn"
+            data-testid="gym-preset-rename-btn"
+            onClick={() => {
+              const current = library.presets.find(p => p.slot === library.activeSlot);
+              setRenameDraft(current?.name ?? "");
+              setRenamingSlot(library.activeSlot);
+            }}
+          >
+            <Edit3 size={13} /> 重命名当前场馆
+          </button>
+        )}
+      </div>
+
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
@@ -712,7 +1017,7 @@ export function GymPrototype() {
         <section className="gym-stage" aria-label="场馆地图">
           {<div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
-              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} />}
+              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} routePath={routePath} />}
             </div> : null)}
             <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
               <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
@@ -759,10 +1064,11 @@ export function GymPrototype() {
               {displayedMachines.map((machine) => {
                 const fullIndex = machines.findIndex(m => m.id === machine.id);
                 const isProg = programEquipmentInfo.placedIds.has(machine.id);
+                const isNextRouteTarget = routePath?.toId === machine.id;
                 return <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
                   <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
                   <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
-                  <strong title={machine.name}>{machine.name}{isProg ? <em className="gym-picker-prog-badge">计划</em> : null}</strong>
+                  <strong title={machine.name}>{machine.name}{isNextRouteTarget ? <em className="gym-picker-next-badge">下一站 {routePath.stepBadge}</em> : isProg ? <em className="gym-picker-prog-badge">计划</em> : null}</strong>
                   <ChevronRight className="gym-picker-arrow" size={17}/>
                 </button>;
               })}

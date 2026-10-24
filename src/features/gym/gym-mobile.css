@@ -498,3 +498,271 @@ html .gym-page .gym-scene .gym-scene-label.is-program:not(.is-selected) {
   background: rgba(31, 179, 122, 0.14);
   color: #0d6845;
 }
+
+/* Optimization 1: 3D Floor Glowing Route HUD & 2D Route Polyline */
+.gym-scene-route-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(19, 23, 27, 0.86);
+  border: 1px solid rgba(255, 138, 31, 0.65);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.gym-scene-route-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ff7a1a;
+  box-shadow: 0 0 10px #ff7a1a;
+}
+.gym-scene-route-hud strong {
+  color: #ffb36b;
+  font-weight: 800;
+}
+.gym-scene-route-hud span {
+  color: #eef2f6;
+  font-weight: 600;
+}
+html .gym-page .gym-scene .gym-scene-label.is-next-target:not(.is-selected) {
+  border-color: #ff7a1a;
+  background: rgba(255, 106, 26, 0.94);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(255, 106, 26, 0.42);
+}
+html .gym-page .gym-scene .gym-scene-label.is-next-target:not(.is-selected) span {
+  background: #fff;
+  color: #d94e00;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+.gym-grid-next-route {
+  fill: none;
+  stroke: #ff6a1a;
+  stroke-width: 0.14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.28 0.18;
+  opacity: 0.92;
+}
+html .gym-page .gym-grid-machine.is-next-target:not(.is-selected) {
+  outline: 2.5px dashed #ff6a1a;
+  outline-offset: 2px;
+}
+.gym-grid-next-badge,
+.gym-picker-next-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7a1a, #ff4d00);
+  color: #fff;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.gym-route-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(255, 122, 26, 0.16);
+  border: 1px solid rgba(255, 156, 89, 0.42);
+  color: #ffe7d1;
+  font-size: 12px;
+}
+.gym-route-strip span {
+  flex: 1 1 auto;
+}
+.gym-route-strip b {
+  color: #fff;
+}
+.gym-route-strip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent, #ff6a1a);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Optimization 2: Multi-slot Gym Presets Switcher Bar */
+.gym-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--surface-muted, #f4f6f8);
+  border: 1px solid var(--line, #dde3ea);
+}
+.gym-preset-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink, #1b2026);
+}
+.gym-preset-slots {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  gap: 8px;
+}
+.gym-preset-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line, #d5dce3);
+  background: var(--surface, #fff);
+  color: var(--ink, #1b2026);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+.gym-preset-slot-num {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(27, 32, 38, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+}
+.gym-preset-slot strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+.gym-preset-slot small {
+  font-size: 11px;
+  color: var(--muted, #5c6672);
+  font-weight: 700;
+}
+.gym-preset-slot.is-active {
+  background: #13171b;
+  border-color: #13171b;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(19, 23, 27, 0.16);
+}
+.gym-preset-slot.is-active .gym-preset-slot-num {
+  background: var(--accent, #ff6a1a);
+  color: #fff;
+}
+.gym-preset-slot.is-active small {
+  color: #d0d7de;
+}
+.gym-preset-rename-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d5dce3);
+  background: var(--surface, #fff);
+  color: var(--muted, #4f5965);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gym-preset-rename-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gym-preset-rename-form input {
+  width: 136px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd3dc);
+  font-size: 12px;
+}
+.gym-preset-rename-form button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd3dc);
+  background: var(--surface, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Optimization 3: Rest Timer Vibration/Audio Toggles & Done Banner */
+.gym-prog-pref-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffffff29;
+  background: #ffffff10;
+  color: #cfd6de;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gym-prog-pref-pill.is-on {
+  border-color: rgba(125, 240, 189, 0.55);
+  background: rgba(31, 179, 122, 0.22);
+  color: #d2f9e7;
+}
+.gym-rest-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gym-rest-done-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(31, 179, 122, 0.28), rgba(255, 106, 26, 0.24));
+  border: 1px solid rgba(125, 240, 189, 0.65);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gym-rest-done-banner span {
+  flex: 1 1 auto;
+}
+.gym-rest-done-banner button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid #ffffff38;
+  background: #ffffff18;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -238,3 +238,300 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: 44px; }
 .pg-demo-stage { width: 100%; border-radius: var(--r-lg, 14px); border: var(--bw) solid var(--line); background: #14181d; overflow: hidden; display: grid; place-items: center; }
 .pg-demo-stage picture { width: 100%; display: block; }
 .pg-demo-stage img { width: 100%; max-height: 52vh; object-fit: contain; display: block; margin: 0 auto; }
+
+/* ---------- @设计美学 BOT 2026-10-24 Redesign: 75% Warm-White / 20% Deep-Charcoal / 5% Brand-Orange ---------- */
+.pg-library-stack {
+  display: grid;
+  gap: 24px;
+}
+.pg-filters-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #FFFDF9;
+  border: 1px solid #EDE3D5;
+  box-shadow: 0 2px 8px rgba(30, 24, 18, 0.03);
+}
+.pg-groups-stack {
+  display: grid;
+  gap: 40px;
+}
+.pg-coach-section {
+  display: grid;
+  gap: 16px;
+}
+.pg-coach {
+  padding: 2px 4px;
+}
+.pg-coach strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1E1812;
+  letter-spacing: -0.01em;
+}
+.pg-coach small {
+  font-size: 13px;
+  color: #6E6256;
+}
+
+/* Base & Standard Warm-White Program Card (80% of cards) */
+.pg-card {
+  border-radius: 20px;
+  border: 1px solid #EDE3D5;
+  background: #FFFFFF;
+  color: #1E1812;
+  box-shadow: 0 2px 10px rgba(30, 24, 18, 0.04);
+  padding: 20px 20px 16px;
+  gap: 12px;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+.pg-card.pg-card-white:hover {
+  border-color: #DFCDBA;
+  box-shadow: 0 8px 22px rgba(30, 24, 18, 0.07);
+}
+.pg-card h2, .pg-card h3 {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.pg-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6E6256;
+  opacity: 1;
+}
+.pg-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-right: 76px;
+}
+.pg-card-body {
+  padding-right: 88px;
+  gap: 8px;
+}
+
+/* Flagship Coach Card (#1E1812 Deep Charcoal - ONLY 1 per coach group) */
+.pg-card.tone-block,
+.pg-card.is-flagship {
+  background: #1E1812;
+  border-color: #2E251D;
+  color: #FAF6F0;
+  box-shadow: 0 10px 26px rgba(30, 24, 18, 0.16);
+}
+.pg-card.tone-block p,
+.pg-card.is-flagship p {
+  color: #C8BDB0;
+}
+.pg-flagship-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(240, 116, 39, 0.22);
+  border: 1px solid rgba(240, 116, 39, 0.55);
+  color: #FF9D5C;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.pg-flagship-cta .pg-btn.accent {
+  background: #F07427;
+  color: #FFFFFF;
+  border-radius: 14px;
+  min-height: 46px;
+  box-shadow: 0 4px 14px rgba(240, 116, 39, 0.28);
+}
+.pg-flagship-cta .pg-btn.accent:hover {
+  background: #E0661A;
+}
+.pg-icon-btn.is-dark {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #FAF6F0;
+}
+
+/* Diet Calculator Tool Card (#FFF1E3 Soft Warm Apricot) */
+.pg-card.is-diet-tool {
+  background: #FFF1E3;
+  border: 1px solid #F5CFAF;
+  border-left: 4px solid #F07427;
+  color: #1E1812;
+  box-shadow: 0 4px 14px rgba(240, 116, 39, 0.07);
+}
+.pg-card.is-diet-tool p {
+  color: #5C4B3B;
+}
+.pg-diet-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #FFE2C8;
+  color: #C84B0F;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pg-btn.pg-btn-charcoal {
+  background: #1E1812;
+  color: #FFFFFF;
+  border-radius: 14px;
+  min-height: 46px;
+}
+.pg-btn.pg-btn-charcoal:hover {
+  background: #312820;
+}
+
+/* Quiet Top-Right Duration Pill (replaces diagonal clipped corner patch) */
+.pg-card .pg-weeks {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border-bottom-left-radius: 999px;
+  background: #F4ECE1;
+  color: #6E6256;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pg-card.tone-block .pg-weeks,
+.pg-card.is-flagship .pg-weeks {
+  background: rgba(255, 255, 255, 0.12);
+  color: #E6DDD3;
+}
+.pg-card.is-diet-tool .pg-weeks {
+  background: #FFE2C8;
+  color: #9E4212;
+}
+
+/* 72x72 Rounded Equipment Illustration Tile */
+.pg-art-tile {
+  position: absolute;
+  right: 16px;
+  top: 48px;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: #F7F1E8;
+  border: 1px solid #EFE6D8;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  pointer-events: none;
+}
+.pg-card.tone-block .pg-art-tile,
+.pg-card.is-flagship .pg-art-tile {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.pg-art-tile.is-diet {
+  background: #FFE4CC;
+  border-color: #F5CFAF;
+  color: #D94E0F;
+}
+.pg-card .pg-art {
+  position: static;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  opacity: 0.96;
+}
+
+/* Lightened Metadata Tags */
+.pg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pg-tag {
+  min-height: 25px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #F4ECE1;
+  color: #4A3F35;
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pg-tag.is-goal {
+  background: #FFE8D6;
+  color: #D94E0F;
+}
+.pg-tag.ghost {
+  background: #F4ECE1;
+  color: #6E6256;
+  border: 0;
+}
+.pg-card.tone-block .pg-tag,
+.pg-card.is-flagship .pg-tag {
+  background: rgba(255, 255, 255, 0.12);
+  color: #E6DDD3;
+}
+.pg-card.tone-block .pg-tag.is-goal,
+.pg-card.is-flagship .pg-tag.is-goal {
+  background: rgba(240, 116, 39, 0.24);
+  color: #FFB27D;
+}
+.pg-card.is-diet-tool .pg-tag {
+  background: rgba(255, 255, 255, 0.75);
+  color: #5C4B3B;
+}
+.pg-card.is-diet-tool .pg-tag.is-goal {
+  background: #FFDCC0;
+  color: #C84B0F;
+}
+
+/* De-emphasized Footer Row on Standard White Cards */
+.pg-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  margin-top: 2px;
+  border-top: 1px solid #F3EAE0;
+}
+.pg-pill-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid #E5D9C8;
+  background: #F4ECE1;
+  color: #1E1812;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.pg-pill-cta:hover:not(:disabled) {
+  background: #F07427;
+  border-color: #F07427;
+  color: #FFFFFF;
+}
+.pg-pill-cta:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pg-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #6E6256;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+.pg-detail-link:hover {
+  color: #1E1812;
+}
