@@ -207,7 +207,7 @@ export function GymPrototype() {
     return () => { alive = false; };
   }, []);
 
-  const [showBeginnerGuide, setShowBeginnerGuide] = useState(true);
+  const [showBeginnerGuide, setShowBeginnerGuide] = useState(false);
   const [showManageDrawer, setShowManageDrawer] = useState(false);
   const [showProgDetails, setShowProgDetails] = useState(false);
 
@@ -1378,9 +1378,9 @@ export function GymPrototype() {
         /> : null}
       </div> : null}
     </section>
-    <section className="gym-session" aria-label="本页演示记录">
-      <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong><p>通过名师计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p></div>
-      <button type="button" disabled={!records.length} onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button>
+    <section className={`gym-session${records.length === 0 ? " is-empty" : ""}`} aria-label="本页演示记录">
+      <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong>{records.length > 0 ? <p>通过名师计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p> : null}</div>
+      {records.length > 0 ? <button type="button" onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button> : null}
       {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
     {demoSheetTarget ? <ExerciseDemoSheet target={demoSheetTarget} onClose={() => setDemoSheetTarget(null)} /> : null}
@@ -1569,168 +1569,198 @@ function MachinePanel({
     }
   }
 
+  const recordFieldsNode = (
+    <div className="gym-fields gym-fields-compact">
+      {mode === "timed" ? (
+        <label><span>时长(分)</span><input aria-label="演示时长（分钟）" type="number" inputMode="decimal" enterKeyHint="done" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
+      ) : mode === "hold" ? (
+        <label><span>保持(秒)</span><input aria-label="演示保持时间（秒）" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
+      ) : mode === "reps" ? (
+        <label><span>次数(徒手)</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
+      ) : (
+        <>
+          <label><span>重量(kg)</span><input aria-label="演示重量（kg）" type="number" inputMode="decimal" enterKeyHint="next" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
+          <label><span>次数(次)</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
+        </>
+      )}
+    </div>
+  );
+
   return <aside className={`gym-detail${viewMode === "list" ? " is-list-mode" : ""}`} aria-label="器械动作面板">
-    <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || viewMode === "list" || undefined}>
-      <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={30} strokeWidth={2} /></span>
+    <div className="gym-detail-heading">
+      <div className="gym-detail-title-group">
+        <h2>{machine.name}</h2>
+        <span>{machine.note}</span>
+      </div>
+      <button type="button" className="gym-remove-button is-compact" onClick={onRemove} title="从场馆移除该器材">
+        <Trash2 size={13}/>移除
+      </button>
+    </div>
+
+    {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 朝{["下", "左", "上", "右"][machine.rot]}</p>
+      <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
+
+    <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || viewMode === "list" || Boolean(activeCoachVideo) || undefined}>
+      <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={26} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
         <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
-        <small>{demo.specific
-          ? `教练已在器械标准工位就位并循环示范。${demo.label === action.name ? "" : `「${action.name}」采用该工位标准示范。`}`
-          : demoName === "neutral"
-            ? `「${action.name}」3D 教练在旁示意，下方可直接观看名师真人视频示范与图解。`
-            : "该器械已匹配下方名师真人示范长视频与标准动作图解。"}</small>
+        <small>{demo.specific ? `教练已在工位循环示范。` : "已匹配下方标准动作视频与步骤图解。"}</small>
       </div>
       <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>
     </div>
 
-    {/* 名师计划跟练卡片（含内嵌 22 秒名师真人示范视频播放器） */}
-    {stepContext && progEx ? (
-      <div className="gym-prog-card" data-testid="gym-prog-card">
-        <div className="gym-prog-card-head">
-          <span className="gym-prog-card-badge">
-            {STEP_CIRCLES[stepContext.stepIndex] ?? `#${stepContext.stepIndex + 1}`} {stepContext.isOtherDay ? `计划分化 · ${stepContext.day.title}` : `今日跟练 · ${stepContext.day.title}`}
-          </span>
-          {stepContext.isOtherDay ? (
-            <button
-              type="button"
-              className="gym-prog-switch-day-btn"
-              data-testid="gym-prog-switch-day"
-              onClick={() => onSwitchDay(stepContext.day.day_index)}
-            >
-              切换到「{dayShortLabel(stepContext.day.title, stepContext.day.day_index)}」日跟练
-            </button>
-          ) : null}
-          <strong className="gym-prog-card-sets" data-testid="gym-prog-card-sets">已练 {doneSetsToday} / {progEx.sets} 组</strong>
-        </div>
-        <div className="gym-prog-card-body">
-          <h4>{progEx.display_name}</h4>
-          <p className="gym-prog-card-dose">目标：{doseLabel(progEx)} · 组间休息 {progEx.rest_seconds} 秒</p>
-          {progEx.note ? <p className="gym-prog-card-note">{progEx.note}</p> : null}
-        </div>
-
-        {activeCoachVideo ? (
-          <div className="gym-prog-video-wrap" data-testid="gym-prog-video-wrap">
-            <CoachVideoPlayer
-              video={activeCoachVideo}
-              availableVideos={availableCoachVideos}
-              onSelectVideo={handleSelectCoachVideo}
-              cardUrl={action?.image || progEx.card_media_url || undefined}
-              regressionVideo={regressionCoachVideo}
-              compact
-              onExpandModal={openFullSheet}
-            />
-          </div>
-        ) : null}
-
-        <div className="gym-prog-card-actions">
-          <button
-            type="button"
-            className="gym-prog-log-btn"
-            data-testid="gym-prog-log-set"
-            disabled={loggingSet}
-            onClick={handleQuickLogProgramSet}
-          >
-            <Check size={16} />
-            {loggingSet
-              ? "正在记入训练日志…"
-              : `完成第 ${Math.min(doneSetsToday + 1, progEx.sets)} 组 · 记入训练日志 (${mode === "load" ? `${weight}kg×${reps}` : `${reps}次`})`}
-          </button>
-          {stepContext.nextEx ? (
-            <button
-              type="button"
-              className={`gym-prog-next-btn${doneSetsToday >= progEx.sets ? " is-ready" : ""}`}
-              data-testid="gym-prog-next-step"
-              onClick={() => onSelectStep(stepContext.nextEx!)}
-            >
-              下一动作：{STEP_CIRCLES[stepContext.stepIndex + 1] ?? ""} {stepContext.nextEx.display_name} <ChevronRight size={15} />
-            </button>
-          ) : null}
-        </div>
-      </div>
-    ) : activeCoachVideo ? (
-      <div className="gym-standalone-video-wrap" data-testid="gym-standalone-video-wrap">
-        <CoachVideoPlayer
-          video={activeCoachVideo}
-          availableVideos={availableCoachVideos}
-          onSelectVideo={handleSelectCoachVideo}
-          cardUrl={action?.image || undefined}
-          regressionVideo={regressionCoachVideo}
-          compact
-          onExpandModal={openFullSheet}
-        />
-      </div>
-    ) : availableCoachVideos.length > 0 ? (
-      <div
-        className="cvp-switch-row"
-        role="group"
-        aria-label={
-          availableCoachVideos.every(v => v.sourceType === "standard-demo")
-            ? "标准动作示范切换"
-            : availableCoachVideos.some(v => v.sourceType === "standard-demo")
-              ? "动作视频示范切换"
-              : "本器械名师动作视频切换"
-        }
-        data-testid="gym-coach-video-QuickSwitch"
-      >
-        <span className="cvp-switch-label">
-          {availableCoachVideos.every(v => v.sourceType === "standard-demo")
-            ? "标准动作示范切换："
-            : availableCoachVideos.some(v => v.sourceType === "standard-demo")
-              ? "动作视频示范切换："
-              : `当前「${action?.name}」为标准3D/图解示范 · 点击切换本器械名师真人视频：`}
-        </span>
-        {availableCoachVideos.map((v) => (
-          <button
-            key={v.slug}
-            type="button"
-            data-testid={`cvp-switch-${v.slug}`}
-            className="cvp-switch-pill"
-            onClick={() => handleSelectCoachVideo(v)}
-          >
-            🎬 {v.title} ({v.durationSec}s{v.sourceType === "standard-demo" ? " · 标准示范" : ""})
-          </button>
+    {/* 动作选择胶囊条置顶：一点即切 */}
+    <fieldset className="gym-actions is-top-pills">
+      <legend>训练动作 ({machine.actions.length})</legend>
+      <div className="gym-actions-pill-row">
+        {sortedActions.map(item => (
+          <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
+            <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
+            <span>
+              {item.name}
+              {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划</em> : null}
+            </span>
+          </label>
         ))}
       </div>
-    ) : null}
+    </fieldset>
 
-    {editing ? <div className="gym-place-tools" aria-label="摆放工具"><p>占地 {machine.footprint.w} × {machine.footprint.d} 米 · 使用面朝{["下", "左", "上", "右"][machine.rot]}（地图方向）</p>
-      <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
-    <button type="button" className="gym-remove-button" onClick={onRemove}><Trash2 size={15}/>从场馆移除</button>
-    <fieldset className="gym-actions"><legend>训练库动作 · {machine.actions.length}</legend>{sortedActions.map(item => {
-      const itemVideo = resolveCoachVideo(item.name);
-      return <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
-        <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
-        <span>
-          {item.name}
-          {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划动作</em> : null}
-          {itemVideo ? (
-            <em className={`gym-action-video-tag${itemVideo.sourceType === "standard-demo" ? " is-standard" : ""}`}>
-              🎬 {itemVideo.sourceType === "standard-demo" ? "标准示范" : "名师视频"} {itemVideo.durationSec}s
-            </em>
+    {/* 记组与计划跟练顶置区：重量/次数 + 完成第X组按钮置顶在视频上方 */}
+    <form className="gym-record-form is-top-priority" onSubmit={submit}>
+      {stepContext && progEx ? (
+        <div className="gym-prog-card" data-testid="gym-prog-card">
+          <div className="gym-prog-card-head">
+            <span className="gym-prog-card-badge">
+              {STEP_CIRCLES[stepContext.stepIndex] ?? `#${stepContext.stepIndex + 1}`} {stepContext.isOtherDay ? `分化 · ${dayShortLabel(stepContext.day.title, stepContext.day.day_index)}` : `今日 · ${dayShortLabel(stepContext.day.title, stepContext.day.day_index)}`}
+            </span>
+            {stepContext.isOtherDay ? (
+              <button
+                type="button"
+                className="gym-prog-switch-day-btn"
+                data-testid="gym-prog-switch-day"
+                onClick={() => onSwitchDay(stepContext.day.day_index)}
+              >
+                切到「{dayShortLabel(stepContext.day.title, stepContext.day.day_index)}」日
+              </button>
+            ) : null}
+            <strong className="gym-prog-card-sets" data-testid="gym-prog-card-sets">已练 {doneSetsToday} / {progEx.sets} 组</strong>
+          </div>
+
+          <div className="gym-prog-card-body">
+            <h4>{progEx.display_name}</h4>
+            <p className="gym-prog-card-dose">目标：{doseLabel(progEx)} · 休 {progEx.rest_seconds}s</p>
+          </div>
+
+          {/* 紧凑参数与一键记组栏（置顶在视频前） */}
+          <div className="gym-quick-log-strip">
+            {recordFieldsNode}
+            <div className="gym-prog-card-actions">
+              <div className="gym-prog-btn-row">
+                <button
+                  type="button"
+                  className="gym-prog-log-btn"
+                  data-testid="gym-prog-log-set"
+                  disabled={loggingSet}
+                  onClick={handleQuickLogProgramSet}
+                >
+                  <Check size={15} />
+                  {loggingSet
+                    ? "记入中…"
+                    : `完成第 ${Math.min(doneSetsToday + 1, progEx.sets)} 组 · 记入训练日志 (${mode === "load" ? `${weight}kg×${reps}` : `${reps}次`})`}
+                </button>
+                <button type="submit" className="gym-primary is-mini-demo" title="仅在本页试记，不写入训练日志">
+                  试记({count})
+                </button>
+              </div>
+              {stepContext.nextEx ? (
+                <button
+                  type="button"
+                  className={`gym-prog-next-btn${doneSetsToday >= progEx.sets ? " is-ready" : ""}`}
+                  data-testid="gym-prog-next-step"
+                  onClick={() => onSelectStep(stepContext.nextEx!)}
+                >
+                  下一动作：{STEP_CIRCLES[stepContext.stepIndex + 1] ?? ""} {stepContext.nextEx.display_name} <ChevronRight size={14} />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {message ? <p className="gym-feedback is-compact" role="status">{message}</p> : null}
+
+          {activeCoachVideo ? (
+            <div className="gym-prog-video-wrap" data-testid="gym-prog-video-wrap">
+              <CoachVideoPlayer
+                video={activeCoachVideo}
+                availableVideos={availableCoachVideos}
+                onSelectVideo={handleSelectCoachVideo}
+                cardUrl={action?.image || progEx.card_media_url || undefined}
+                regressionVideo={regressionCoachVideo}
+                compact
+                onExpandModal={openFullSheet}
+              />
+            </div>
           ) : null}
-        </span>
-      </label>;
-    })}</fieldset>
-    <form className="gym-record-form" onSubmit={submit}>
-      <div className="gym-record-heading"><h3>参数与记录</h3><span>本页已记 {count} 组</span></div>
-      <div className="gym-fields">
-        {mode === "timed" ? <label><span>时长（分钟）</span><input aria-label="演示时长（分钟）" type="number" inputMode="decimal" enterKeyHint="done" min="0.5" max="600" step="0.5" required value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
-          : mode === "hold" ? <label><span>保持（秒）</span><input aria-label="演示保持时间（秒）" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="3600" step="1" required value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
-          : mode === "reps" ? <label><span>次数（次） · 徒手，无需重量</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
-          : <>
-          <label><span>重量（kg）</span><input aria-label="演示重量（kg）" type="number" inputMode="decimal" enterKeyHint="next" min="0" max="1000" step="0.5" required value={weight} onChange={e => setWeight(e.target.value)} /></label>
-          <label><span>次数（次）</span><input aria-label="演示次数" type="number" inputMode="numeric" enterKeyHint="done" min="1" max="500" step="1" required value={reps} onChange={e => setReps(e.target.value)} /></label>
-        </>}
-      </div>
-      <button type="submit" className="gym-primary">试记一组</button>
-      <button type="button" className="gym-teaching-button" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}><PlayCircle size={18} />{activeCoachVideo ? "查看步骤文字与分解图卡" : "查看教学"}</button>
-      <p className="gym-feedback" role="status">{message || "修改上方重量/次数后，可点「记入训练日志」真实打卡，或点「试记一组」仅在本页演示。"}</p>
+
+          {progEx.note ? (
+            <details className="gym-prog-note-fold">
+              <summary>💡 计划动作备注与进阶提示 ▾</summary>
+              <p className="gym-prog-card-note">{progEx.note}</p>
+            </details>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <div className="gym-standalone-log-bar">
+            {recordFieldsNode}
+            <button type="submit" className="gym-primary">试记一组 ({count})</button>
+          </div>
+          {message ? <p className="gym-feedback is-compact" role="status">{message}</p> : null}
+          {activeCoachVideo ? (
+            <div className="gym-standalone-video-wrap" data-testid="gym-standalone-video-wrap">
+              <CoachVideoPlayer
+                video={activeCoachVideo}
+                availableVideos={availableCoachVideos}
+                onSelectVideo={handleSelectCoachVideo}
+                cardUrl={action?.image || undefined}
+                regressionVideo={regressionCoachVideo}
+                compact
+                onExpandModal={openFullSheet}
+              />
+            </div>
+          ) : availableCoachVideos.length > 0 ? (
+            <div
+              className="cvp-switch-row"
+              role="group"
+              aria-label="动作视频示范切换"
+              data-testid="gym-coach-video-QuickSwitch"
+            >
+              <span className="cvp-switch-label">视频切换：</span>
+              {availableCoachVideos.map((v) => (
+                <button
+                  key={v.slug}
+                  type="button"
+                  data-testid={`cvp-switch-${v.slug}`}
+                  className="cvp-switch-pill"
+                  onClick={() => handleSelectCoachVideo(v)}
+                >
+                  🎬 {v.title} ({v.durationSec}s)
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </>
+      )}
+
+      <button type="button" className="gym-teaching-button is-compact-fold" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}>
+        <PlayCircle size={15} />
+        {showTeaching ? "收起动作要领与分解图卡 ▴" : "💡 动作要领与防伤步骤分解（点击展开）▾"}
+      </button>
     </form>
+
     {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
       <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>
       {action.steps ? <p>{action.steps}</p> : null}
-      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}步骤分解图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>标准器械步骤分解图卡（配合上方名师真人长视频一起对照练习）。</p></> : <p>此动作暂无附加步骤图卡。</p>}
+      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}步骤分解图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>标准器械步骤分解图卡。</p></> : <p>此动作暂无附加步骤图卡。</p>}
     </section> : null}
   </aside>;
 }

@@ -65,7 +65,7 @@ export default function TrainingPage() {
   const [timerRemaining, setTimerRemaining] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerCompleted, setTimerCompleted] = useState(false);
-  const [showTrainingGuide, setShowTrainingGuide] = useState(true);
+  const [showTrainingGuide, setShowTrainingGuide] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -434,48 +434,38 @@ export default function TrainingPage() {
       <MyProgramToday variant="training" logs={logs} exercises={exercises} onRecord={applyProgramExercise} />
 
       {templates.length ? (
-        <section className="panel">
-          <div className="section-head">
-            <div>
-              <h2>训练模板</h2>
-              <p>一键套用常做训练，适合手机快速录入。</p>
-            </div>
-            <ClipboardList size={22} />
-          </div>
-          <div className="quick-grid">
-            {templates.slice(0, 8).map((template) => (
-              <article className="template-card" key={template.id}>
-                <button className="template-main" type="button" onClick={() => applyTemplate(template)}>
+        <section className="training-template-strip" data-testid="training-template-strip" aria-label="快捷训练模板">
+          <span className="template-strip-label"><ClipboardList size={14} /> 快捷模板</span>
+          <div className="template-strip-scroll">
+            {templates.slice(0, 10).map((template) => (
+              <div className="template-chip" key={template.id}>
+                <button className="template-chip-main" type="button" onClick={() => applyTemplate(template)}>
                   <strong>{template.name}</strong>
-                  <span>
-                    {template.exercise_name} · {formatTrainingAmount(modeFor(template), template)}
-                  </span>
+                  <span>{formatTrainingAmount(modeFor(template), template)}</span>
                 </button>
                 <button
-                  className="mini-action danger"
+                  className="template-chip-del"
                   type="button"
+                  aria-label={`删除模板 ${template.name}`}
                   onClick={() => deleteTemplate(template)}
                   disabled={deletingTemplateId === template.id}
                 >
-                  <Trash2 size={14} />
-                  {deletingTemplateId === template.id ? "删除中" : "删除"}
+                  <Trash2 size={12} />
                 </button>
-              </article>
+              </div>
             ))}
           </div>
         </section>
       ) : null}
 
-      {/* Mobile #4: record form first (templates feed it), weekly stats below. */}
-      <form className="panel" id="training-form" onSubmit={saveTraining} noValidate>
-        <div className="section-head">
-          <div>
-            <h2>新增训练</h2>
-            <p>动作可从内置动作库选择，也可以手动输入</p>
-          </div>
+      {/* Mobile #4: compact 2-col + 3-col record form first, optional fields & exercise media folded. */}
+      <form className="panel training-compact-form" id="training-form" onSubmit={saveTraining} noValidate>
+        <div className="section-head compact-form-head">
+          <h2>新增训练</h2>
+          <span className="muted-inline">选动作填组次即可打卡</span>
         </div>
 
-        <div className="form-grid two">
+        <div className="form-grid two compact-2col-mobile">
           <label>
             <span>日期</span>
             <input type="date" value={form.date} onChange={(event) => update("date", event.target.value)} />
@@ -515,105 +505,142 @@ export default function TrainingPage() {
             </select>
           </label>
           {!selectedExercise ? (
-            <label>
+            <label style={{ gridColumn: "1 / -1" }}>
               <span>自定义动作名</span>
               <input value={form.exercise_name} onChange={(event) => update("exercise_name", event.target.value)} placeholder="例如：壶铃摆动" />
             </label>
           ) : null}
-          {logMode === "load" ? <NumberField label="重量kg" max={TRAINING_LIMITS.weight_kg.max} value={form.weight_kg} onChange={(value) => update("weight_kg", value)} /> : null}
-          {logMode !== "timed" ? <NumberField label="组数" max={TRAINING_LIMITS.sets.max} value={form.sets} onChange={(value) => update("sets", Math.round(value))} /> : null}
-          {logMode === "hold" ? <NumberField label="每组保持（秒）" max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
-            : logMode !== "timed" ? <NumberField label={logMode === "reps" ? "次数（徒手，无需重量）" : "次数"} max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} /> : null}
-          <NumberField
-            max={TRAINING_LIMITS.duration_minutes.max}
-            label={logMode === "timed" ? "时长（分钟）" : "时长（分钟，选填）"}
-            value={form.duration_minutes}
-            placeholder={logMode === "timed" ? "例如 30" : "不填则不计入本周时长"}
-            onChange={(value) => update("duration_minutes", Math.round(value))}
-          />
-          <label className="checkbox-row">
-            <input type="checkbox" checked={form.save_template} onChange={(event) => update("save_template", event.target.checked)} />
-            <span>保存为训练模板</span>
-          </label>
-          {form.save_template ? (
-            <label>
-              <span>模板名称</span>
-              <input
-                value={form.template_name}
-                onChange={(event) => update("template_name", event.target.value)}
-                placeholder={form.exercise_name || "例如：胸部主训练"}
-              />
-            </label>
-          ) : null}
         </div>
 
-        {selectedExercise ? (
-          <div className="selected-exercise">
-            <div className="selected-exercise-head">
-              <strong>{selectedExercise.name}</strong>
-              <span>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · {selectedExercise.equipment}</span>
-              <p>{selectedExercise.tips}</p>
-            </div>
-            {hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
-              <div className="selected-exercise-media">
-                <ExerciseMedia url={selectedExercise.demo_media_url!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
-              </div>
+        {/* 重量 + 组数 + 次数 单行三列紧凑排列 */}
+        {logMode === "timed" ? (
+          <div className="training-metrics-row is-timed">
+            <NumberField
+              max={TRAINING_LIMITS.duration_minutes.max}
+              label="时长（分钟）"
+              value={form.duration_minutes}
+              placeholder="例如 30"
+              onChange={(value) => update("duration_minutes", Math.round(value))}
+            />
+          </div>
+        ) : (
+          <div className={`training-metrics-3col${logMode === "load" ? "" : " is-2col"}`} data-testid="training-metrics-3col">
+            {logMode === "load" ? (
+              <NumberField label="重量 (kg)" max={TRAINING_LIMITS.weight_kg.max} value={form.weight_kg} onChange={(value) => update("weight_kg", value)} />
+            ) : null}
+            <NumberField label="组数" max={TRAINING_LIMITS.sets.max} value={form.sets} onChange={(value) => update("sets", Math.round(value))} />
+            {logMode === "hold" ? (
+              <NumberField label="保持 (秒)" max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
             ) : (
-              <ExerciseGuide exercise={selectedExercise} compact />
+              <NumberField label={logMode === "reps" ? "次数 (徒手)" : "次数"} max={TRAINING_LIMITS.reps.max} value={form.reps} onChange={(value) => update("reps", Math.round(value))} />
             )}
           </div>
-        ) : null}
-
-        <div className="rest-timer">
-          <div className="rest-timer-head">
-            <div>
-              <span>组间休息</span>
-              <strong>{formatTimer(timerRemaining || timerSeconds)}</strong>
-            </div>
-            <div className={timerCompleted ? "timer-status done" : timerRunning ? "timer-status running" : "timer-status"}>
-              {timerCompleted ? <Bell size={15} /> : timerRunning ? <Pause size={15} /> : <TimerReset size={15} />}
-              {timerCompleted ? "休息结束" : timerRunning ? "计时中" : timerRemaining > 0 ? "已暂停" : "待开始"}
-            </div>
-          </div>
-          <div className="timer-progress" aria-hidden="true">
-            <span style={{ width: `${timerCompleted ? 100 : timerProgress}%` }} />
-          </div>
-          <div className="timer-actions">
-            {[60, 90, 120, 180].map((seconds) => (
-              <button className="button secondary" type="button" key={seconds} onClick={() => startTimer(seconds)}>
-                {seconds}s
-              </button>
-            ))}
-            {timerRunning ? (
-              <button className="icon-button ghost" type="button" onClick={pauseTimer} aria-label="暂停计时器">
-                <Pause size={18} />
-              </button>
-            ) : timerRemaining > 0 ? (
-              <button className="icon-button ghost" type="button" onClick={resumeTimer} aria-label="继续计时器">
-                <Play size={18} />
-              </button>
-            ) : null}
-            <button className="icon-button ghost" type="button" onClick={resetTimer} aria-label="重置计时器">
-              <TimerReset size={18} />
-            </button>
-          </div>
-        </div>
-
-        <label>
-          <span>备注</span>
-          <textarea value={form.note} onChange={(event) => update("note", event.target.value)} rows={3} placeholder="训练感受、RPE、疼痛或下次调整" />
-        </label>
+        )}
 
         {message ? <div className="inline-message">{message}</div> : null}
         {error ? <ErrorBlock message={error} /> : null}
 
-        {/* Mobile #4: the save button sticks above the bottom nav while the form is on screen. */}
         <div className="sticky-save-bar">
           <button className="button primary full" type="submit" disabled={busy}>
-            <Save size={18} />
+            <Save size={17} />
             {busy ? "保存中..." : "保存训练记录"}
           </button>
         </div>
+
+        {/* 紧凑单行组间休息计时条 */}
+        <div className="rest-timer is-compact-bar">
+          <div className="rest-timer-head">
+            <div className="rest-timer-inline-title">
+              <span>⏱ 组间休息</span>
+              <strong>{formatTimer(timerRemaining || timerSeconds)}</strong>
+              <em className={timerCompleted ? "timer-status done" : timerRunning ? "timer-status running" : "timer-status"}>
+                {timerCompleted ? "休息结束" : timerRunning ? "计时中" : timerRemaining > 0 ? "已暂停" : "点秒数开始"}
+              </em>
+            </div>
+            <div className="timer-actions">
+              {[60, 90, 120, 180].map((seconds) => (
+                <button className="button secondary tiny-timer-btn" type="button" key={seconds} onClick={() => startTimer(seconds)}>
+                  {seconds}s
+                </button>
+              ))}
+              {timerRunning ? (
+                <button className="icon-button ghost tiny-icon-btn" type="button" onClick={pauseTimer} aria-label="暂停计时器">
+                  <Pause size={15} />
+                </button>
+              ) : timerRemaining > 0 ? (
+                <button className="icon-button ghost tiny-icon-btn" type="button" onClick={resumeTimer} aria-label="继续计时器">
+                  <Play size={15} />
+                </button>
+              ) : null}
+              <button className="icon-button ghost tiny-icon-btn" type="button" onClick={resetTimer} aria-label="重置计时器">
+                <TimerReset size={15} />
+              </button>
+            </div>
+          </div>
+          {(timerRunning || timerRemaining > 0 || timerCompleted) ? (
+            <div className="timer-progress" aria-hidden="true">
+              <span style={{ width: `${timerCompleted ? 100 : timerProgress}%` }} />
+            </div>
+          ) : null}
+        </div>
+
+        {/* 选填项（时长、备注、保存模板）默认收起 */}
+        <details className="training-optional-fold" data-testid="training-optional-fold">
+          <summary>➕ 选填：时长 / 训练备注 / 存为常用模板 ▾</summary>
+          <div className="training-optional-body">
+            {logMode !== "timed" ? (
+              <NumberField
+                max={TRAINING_LIMITS.duration_minutes.max}
+                label="时长（分钟，选填）"
+                value={form.duration_minutes}
+                placeholder="不填则不计入本周时长"
+                onChange={(value) => update("duration_minutes", Math.round(value))}
+              />
+            ) : null}
+            <label>
+              <span>备注</span>
+              <textarea value={form.note} onChange={(event) => update("note", event.target.value)} rows={2} placeholder="训练感受、RPE、疼痛或下次调整" />
+            </label>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={form.save_template} onChange={(event) => update("save_template", event.target.checked)} />
+              <span>保存为训练模板</span>
+            </label>
+            {form.save_template ? (
+              <label>
+                <span>模板名称</span>
+                <input
+                  value={form.template_name}
+                  onChange={(event) => update("template_name", event.target.value)}
+                  placeholder={form.exercise_name || "例如：胸部主训练"}
+                />
+              </label>
+            ) : null}
+          </div>
+        </details>
+
+        {/* 当前所选动作教学图解默认收起，避免撑高表单 */}
+        {selectedExercise ? (
+          <details className="selected-exercise-fold" data-testid="selected-exercise-fold">
+            <summary>
+              <span>📖 动作要领与图解：{selectedExercise.name}</span>
+              <small>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · 展开 ▾</small>
+            </summary>
+            <div className="selected-exercise">
+              <div className="selected-exercise-head">
+                <strong>{selectedExercise.name}</strong>
+                <span>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · {selectedExercise.equipment}</span>
+                <p>{selectedExercise.tips}</p>
+              </div>
+              {hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
+                <div className="selected-exercise-media">
+                  <ExerciseMedia url={selectedExercise.demo_media_url!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
+                </div>
+              ) : (
+                <ExerciseGuide exercise={selectedExercise} compact />
+              )}
+            </div>
+          </details>
+        ) : null}
       </form>
 
       <section className="metric-grid training-stats">
@@ -631,52 +658,42 @@ export default function TrainingPage() {
         </div>
       </section>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>训练部位覆盖</h2>
-            <p>最近 7 天</p>
+      <details className="panel dashboard-details compact-fold" data-testid="training-stats-fold">
+        <summary>
+          <span>🏆 本周部位覆盖与动作最大重量 PR</span>
+          <small>点击展开</small>
+        </summary>
+        <div className="dashboard-details-body">
+          <div className="coverage-grid">
+            {weeklyMuscles.length ? (
+              weeklyMuscles.map(([muscle, count]) => (
+                <div key={muscle}>
+                  <span>{muscle}</span>
+                  <strong>{count}</strong>
+                </div>
+              ))
+            ) : (
+              <p className="empty-text">本周还没有训练记录</p>
+            )}
           </div>
-        </div>
-        <div className="coverage-grid">
-          {weeklyMuscles.length ? (
-            weeklyMuscles.map(([muscle, count]) => (
-              <div key={muscle}>
-                <span>{muscle}</span>
-                <strong>{count}</strong>
-              </div>
-            ))
+          <div className="tag-row">
+            {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
+          </div>
+          {personalRecords.length ? (
+            <div className="record-grid">
+              {personalRecords.map((record) => (
+                <div key={record.exercise}>
+                  <strong>{record.exercise}</strong>
+                  <span>最大重量 {record.maxWeight} kg</span>
+                  <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
+                </div>
+              ))}
+            </div>
           ) : (
-            <p className="empty-text">本周还没有训练记录</p>
+            <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
           )}
         </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>本周训练计划</h2>
-            <p>按主要部位覆盖给出轻量提醒。</p>
-          </div>
-          <Trophy size={22} />
-        </div>
-        <div className="tag-row">
-          {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
-        </div>
-        {personalRecords.length ? (
-          <div className="record-grid">
-            {personalRecords.map((record) => (
-              <div key={record.exercise}>
-                <strong>{record.exercise}</strong>
-                <span>最大重量 {record.maxWeight} kg</span>
-                <small>最大容量 {Math.round(record.maxVolume)} kg · {record.lastDate}</small>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="empty-text">记录重量后会显示你的动作 PR 和最大训练容量。</p>
-        )}
-      </section>
+      </details>
 
       <section className="panel">
         <div className="section-head">

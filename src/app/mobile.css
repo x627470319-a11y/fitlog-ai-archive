@@ -590,3 +590,719 @@ html[data-kb="open"] .sticky-save-bar {
 .training-method-fold[open] summary {
   margin-bottom: 10px;
 }
+
+/* ==========================================================================
+   2026-10 Mobile Density & Auto-Collapse Optimization Pass (390×844)
+   ========================================================================== */
+
+/* 1. Global Page Stack, Panel Padding & Header Compactness */
+@media (max-width: 760px) {
+  .page-stack {
+    gap: 10px;
+  }
+  .panel {
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+  .page-header {
+    padding: 2px 0;
+    margin-bottom: -2px;
+  }
+  .page-header h1 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  /* Omit verbose explanatory subtitle paragraphs under page titles on mobile */
+  .page-header p {
+    display: none;
+  }
+  .section-head {
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .section-head h2 {
+    font-size: 16px;
+  }
+  .section-head p {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+}
+
+/* 2. Home Dashboard (`/`) Compact Merged Hero Card & Auto-Fold Accordions */
+.hero-merged-panel {
+  display: grid;
+  gap: 10px;
+}
+.hero-merged-Panel,
+.daily-action-panel.hero-merged-panel {
+  padding: 14px;
+}
+.hero-merged-panel .daily-action-top {
+  gap: 8px;
+}
+.hero-merged-panel .daily-action-copy h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 4px 0 2px;
+}
+.hero-merged-panel .daily-action-copy p {
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0;
+}
+.hero-merged-panel .daily-action-number strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.hero-merged-panel .daily-action-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.hero-merged-panel .daily-action-buttons .button {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.hero-progress-merged {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--line);
+}
+.hero-progress-item {
+  display: grid;
+  gap: 5px;
+}
+.hero-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+.hero-progress-head span {
+  color: var(--muted);
+  font-weight: 600;
+}
+.hero-progress-head strong {
+  font-size: 12px;
+  font-weight: 800;
+}
+.progress-track.slim {
+  height: 6px;
+}
+
+.meal-progress-row.compact-4col {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.meal-pill.compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 44px;
+  border-radius: 10px;
+  text-align: center;
+}
+.meal-pill.compact strong {
+  font-size: 12px;
+  line-height: 1.15;
+}
+.meal-pill.compact span {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.hero-mini-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.hero-mini-meta-strip b {
+  color: var(--text);
+}
+.hero-mini-link {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Compact 1-line accordions across Home, Training, Food, Plan */
+.dashboard-details.compact-fold {
+  padding: 0 14px;
+}
+.dashboard-details.compact-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+.dashboard-details.compact-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.dashboard-details.compact-fold > summary small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dashboard-details.compact-fold[open] {
+  padding-bottom: 12px;
+}
+.dashboard-details.compact-fold[open] > summary {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+
+/* 3. Training Page (`/training`) & MyProgramToday Compact Styles */
+.my-program-today.is-compact {
+  padding: 12px 14px;
+  gap: 8px;
+}
+.my-program-head-compact {
+  margin-bottom: 4px !important;
+}
+.my-program-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.my-program-collapse-btn {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft, rgba(255, 255, 255, 0.04));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.my-program-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.my-program-meta-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.my-program-link-inline {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.my-program-meta-divider {
+  color: var(--muted);
+}
+
+.plan-exercise-list.is-compact-rows {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.plan-exercise-row.is-single-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+.plan-exercise-inline-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  flex: 1;
+}
+.plan-exercise-inline-info strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.plan-ex-dose-inline {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mini-action.is-compact-btn {
+  min-height: 32px !important;
+  padding: 4px 10px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.training-template-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+.training-template-strip-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.training-template-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.training-template-chips::-webkit-scrollbar {
+  display: none;
+}
+.training-template-chip-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft, rgba(255, 255, 255, 0.04));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.training-template-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.training-template-chip span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.training-template-chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 7px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.training-form-panel .training-metrics-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px;
+}
+.training-form-panel .training-metrics-3col label {
+  font-size: 12px;
+  gap: 4px;
+}
+.training-form-panel .training-metrics-3col input {
+  padding: 8px 10px;
+}
+
+.training-optional-fold,
+.selected-exercise-fold {
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  padding: 6px 10px;
+  background: var(--surface-soft, rgba(255, 255, 255, 0.02));
+}
+.training-optional-fold > summary,
+.selected-exercise-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.training-optional-fold > summary::-webkit-details-marker,
+.selected-exercise-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.training-optional-body,
+.selected-exercise-fold-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.rest-timer.is-compact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  border-radius: 12px;
+}
+.rest-timer-compact-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.rest-timer-compact-left strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.rest-timer-compact-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rest-preset-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rest-preset-pill.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.button.small-btn {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* 4. Food Page (`/food`) Top Draft Bar, Favorite Strip & Ultra-Compact Food Rows */
+.meal-capture-row.is-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.meal-top-draft-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: rgba(16, 185, 129, 0.1);
+}
+.meal-top-draft-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+.meal-top-draft-info strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.meal-top-draft-info span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.meal-top-draft-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.favorite-food-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  overflow: hidden;
+}
+.favorite-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.favorite-strip-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.favorite-strip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.favorite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft, rgba(255, 255, 255, 0.04));
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.favorite-chip span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .food-row-list {
+    gap: 5px;
+  }
+  .food-row {
+    min-height: 44px;
+    padding: 4px 6px 4px 8px;
+  }
+  .food-row-thumb {
+    width: 32px;
+    height: 32px;
+  }
+  .food-row-title strong {
+    font-size: 13px;
+  }
+  .food-row-text small {
+    font-size: 11px;
+  }
+  .food-row-add {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* 5. Smart Plan Page (`/plan`) Compact Hero & Collapsible Days */
+.plan-hero.is-compact {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.plan-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plan-hero.is-compact h2 {
+  font-size: 17px;
+  margin: 2px 0;
+}
+.plan-hero.is-compact p {
+  font-size: 12px;
+  margin: 0;
+}
+.plan-hero-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.plan-hero-mini-stats b {
+  color: var(--text);
+}
+
+.plan-day-card.compact-day-fold {
+  padding: 0 14px;
+}
+.plan-day-card.compact-day-fold > summary.plan-day-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.plan-day-card.compact-day-fold > summary.plan-day-summary::-webkit-details-marker {
+  display: none;
+}
+.plan-day-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-day-summary-left h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.plan-day-summary-left p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 1px 0 0;
+}
+.plan-day-fold-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plan-day-card.compact-day-fold[open] {
+  padding-bottom: 12px;
+}
+.plan-day-card.compact-day-fold[open] > summary.plan-day-summary {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.plan-day-fold-body {
+  display: grid;
+  gap: 8px;
+}
+.plan-tip-list.is-compact p {
+  font-size: 12px;
+  margin: 2px 0;
+}
+
+/* 6. Programs Detail (`/programs/[slug]`) Collapsible Key Points */
+.pg-ex-kp-fold {
+  margin-top: 4px;
+}
+.pg-ex-kp-fold > summary {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.pg-ex-kp-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.pg-ex-kp-fold ul {
+  margin-top: 4px !important;
+}
+
+
+/* Precision mobile fixes for WeekStrip 7-col, 3-col training metrics, and food editor card */
+@media (max-width: 760px) {
+  html body .pg-week,
+  html body .my-program-week-strip {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    margin: 6px 0 !important;
+  }
+
+  html body .pg-wd,
+  html body .pg-week-cell,
+  html body .my-program-wd-pill {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 4px 2px !important;
+    min-height: 40px !important;
+    gap: 2px !important;
+    text-align: center !important;
+  }
+
+  html body .pg-wd > span,
+  html body .my-program-wd-pill > span {
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+
+  html body .pg-wd > b,
+  html body .my-program-wd-pill > b {
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+  }
+
+  html body .pg-today-rest,
+  html body .my-program-rest-box {
+    padding: 8px 10px !important;
+    margin-top: 6px !important;
+  }
+
+  html body .training-metrics-3col {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html body .training-metrics-3col.is-2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html body .training-select-3col {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .nutrition-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .food-edit-card .favorite-save-bar p {
+    display: none !important;
+  }
+}
+
+
+@media (max-width: 760px) {
+  html body .form-grid.compact-2col-mobile, html body .training-compact-form .form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+}

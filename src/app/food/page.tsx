@@ -97,7 +97,7 @@ type SaveFeedback = {
 };
 
 // Mobile #26: compact rows, no inner scroll box; 12 first, more on demand.
-const QUICK_FOOD_PAGE = 12;
+const QUICK_FOOD_PAGE = 8;
 
 export default function FoodPage() {
   const draftHydratedRef = useRef(false);
@@ -522,9 +522,8 @@ export default function FoodPage() {
         fat: food.fat
       }
     ]);
-    setMessage(`已加入常用食物：${food.name}`);
+    setMessage(`已加入常用食物：${food.name}（可在顶部草稿条直接保存或点「改克重」）`);
     setError("");
-    setEditorOpen(true);
   }
 
   async function saveItemAsFavorite(index: number) {
@@ -593,10 +592,9 @@ export default function FoodPage() {
       ...current,
       item
     ]);
-    setMessage(`已加入食物库条目：${sourceName} ${Math.round(item.estimated_weight_g)}g，请确认后保存。`);
+    setMessage(`已加入：${sourceName} ${Math.round(item.estimated_weight_g)}g（可在上方汇总条直接保存本餐或点「改克重」）`);
     setError("");
     setSelectedLibraryFood(null);
-    setEditorOpen(true);
   }
 
   function copyFoodLog(log: FoodLog) {
@@ -766,15 +764,19 @@ export default function FoodPage() {
 
         {renderLibrarySearch(true)}
 
-        <div className="meal-capture-row">
+        <div className="meal-capture-row is-3col">
           <input id="meal-image" className="sr-only" type="file" accept="image/*" onChange={handleFileChange} />
-          <label className="button secondary" htmlFor="meal-image">
-            <Camera size={18} />
+          <label className="button secondary small-btn" htmlFor="meal-image">
+            <Camera size={16} />
             拍照识别
           </label>
-          <button className={`button secondary${textOpen ? " is-active" : ""}`} type="button" aria-expanded={textOpen} onClick={() => setTextOpen((value) => !value)}>
-            <PenLine size={18} />
+          <button className={`button secondary small-btn${textOpen ? " is-active" : ""}`} type="button" aria-expanded={textOpen} onClick={() => setTextOpen((value) => !value)}>
+            <PenLine size={16} />
             文字录入
+          </button>
+          <button className="button secondary small-btn" type="button" onClick={addItem}>
+            <Plus size={16} />
+            手动填项
           </button>
         </div>
         {quota ? (
@@ -858,6 +860,44 @@ export default function FoodPage() {
           </div>
         ) : null}
 
+        {/* 置顶本餐草稿汇总条：加入食物后无需滚到底部即可一键保存 */}
+        {items.length ? (
+          <div className="meal-top-draft-bar" data-testid="meal-top-draft-bar">
+            <div className="meal-top-draft-info" onClick={() => setEditorOpen(true)}>
+              <strong>已选 {items.length} 项 · {Math.round(totals.calories)} kcal</strong>
+              <span>蛋白 {Math.round(totals.protein)}g · 碳水 {Math.round(totals.carbs)}g · 脂肪 {Math.round(totals.fat)}g</span>
+            </div>
+            <div className="meal-top-draft-actions">
+              <button className="mini-action" type="button" onClick={() => setEditorOpen(true)}>
+                改克重
+              </button>
+              <button className="mini-action primary" type="button" onClick={saveCurrentLog} disabled={busy}>
+                <Save size={13} /> 保存本餐
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* 常用食物单行胶囊条（若有） */}
+        {favoriteFoods.length ? (
+          <div className="favorite-food-strip" data-testid="favorite-food-strip">
+            <span className="favorite-strip-label"><Star size={13} /> 常用</span>
+            <div className="favorite-strip-scroll">
+              {favoriteFoods.slice(0, 10).map((food) => (
+                <button
+                  key={food.id}
+                  type="button"
+                  className="favorite-chip"
+                  onClick={() => addFavoriteFood(food)}
+                >
+                  <strong>{food.name}</strong>
+                  <span>{Math.round(food.calories)}kcal</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {foodLibraryQuickAdd}
       </section>
 
@@ -910,16 +950,18 @@ export default function FoodPage() {
         </section>
       ) : null}
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>常用与手动添加</h2>
-            <p>保存过的食物会自动沉淀；也可以直接添加自定义食物。</p>
+      <details className="panel dashboard-details compact-fold" data-testid="food-favorites-fold">
+        <summary>
+          <span>⭐ 管理常用食物与自定义食物 ({favoriteFoods.length})</span>
+          <small>点击展开</small>
+        </summary>
+        <div className="dashboard-details-body">
+          <div className="section-head compact-in-fold">
+            <p className="muted-inline">保存过的食物会自动沉淀；也可直接添加自定义食物</p>
+            <button className="button secondary small-btn" type="button" onClick={addItem} aria-label="添加食物">
+              <Plus size={15} /> 添加自定义
+            </button>
           </div>
-          <button className="icon-button" type="button" onClick={addItem} aria-label="添加食物">
-            <Plus size={18} />
-          </button>
-        </div>
 
         {favoriteFoods.length ? (
           <div className="quick-section">
@@ -971,7 +1013,8 @@ export default function FoodPage() {
             </button>
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
       {editorOpen && items.length ? (
         <div className="meal-editor-overlay" role="dialog" aria-modal="true" aria-label="本餐估算编辑">

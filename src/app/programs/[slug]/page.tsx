@@ -88,7 +88,7 @@ export default function ProgramDetailPage() {
                   <div className="pg-ex-head">
                     <div className="pg-ex-info">
                       <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
-                      <span className="pg-ex-meta">{[e.exercise_id && e.exercise_name !== e.display_name ? `动作库：${e.exercise_name}` : "", e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `组间歇 ${e.rest_label}` : e.rest_seconds ? `组间歇 ${e.rest_seconds} 秒` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
+                      <span className="pg-ex-meta">{[e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `休 ${e.rest_label}` : e.rest_seconds ? `休 ${e.rest_seconds}s` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
                       {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
                     </div>
                     <ExerciseDemoThumb
@@ -105,7 +105,7 @@ export default function ProgramDetailPage() {
                       onOpen={setDemoTarget}
                     />
                   </div>
-                  {e.key_points.length ? <ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul> : null}
+                  {e.key_points.length ? <details className="pg-ex-kp-fold"><summary>💡 动作要领 ({e.key_points.length}条) ▾</summary><ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul></details> : null}
                 </div>
               </div>)}
               {day.notes ? <div className="pg-note"><b>要点</b>{day.notes}</div> : null}

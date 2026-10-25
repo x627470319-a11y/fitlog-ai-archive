@@ -1195,3 +1195,332 @@ html .gym-page .gym-detail.is-list-mode .gym-prog-card-note {
 html .gym-page .gym-detail.is-list-mode .gym-coach {
   display: none !important;
 }
+
+/* ---- 2026-10-25 [t117u-t119u]: Ultra-Compact MachinePanel, Top-Priority Set Logging & Collapsible Notes ---- */
+html .gym-page .gym-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+html .gym-page .gym-detail-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+html .gym-page .gym-detail-title-group h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+html .gym-page .gym-detail-title-group span {
+  font-size: 11.5px;
+  color: var(--muted, #5c6672);
+}
+html .gym-page .gym-remove-button.is-compact {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  margin: 0;
+}
+
+/* Top horizontal/wrap action pills */
+html .gym-page fieldset.gym-actions.is-top-pills {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 11px;
+  background: var(--surface-muted, #f5f7fa);
+  border: 1px solid var(--line, #dde3ea);
+}
+html .gym-page fieldset.gym-actions.is-top-pills > legend {
+  font-size: 11px;
+  padding: 0 4px;
+  color: var(--muted, #5c6672);
+}
+html .gym-page .gym-actions-pill-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 5px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+html .gym-page .gym-actions-pill-row::-webkit-scrollbar {
+  display: none;
+}
+html .gym-page fieldset.gym-actions.is-top-pills label {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Top-priority inline set logging form */
+html .gym-page form.gym-record-form.is-top-priority {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html .gym-page .gym-quick-log-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 106, 26, 0.28);
+}
+html .gym-page .gym-fields.gym-fields-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+html .gym-page .gym-fields.gym-fields-compact label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d5dce4);
+  margin: 0;
+}
+html .gym-page .gym-fields.gym-fields-compact label span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #4f5965);
+  white-space: nowrap;
+}
+html .gym-page .gym-fields.gym-fields-compact label input {
+  width: 64px;
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: right;
+  border: 0;
+  background: transparent;
+}
+html .gym-page .gym-prog-btn-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+html .gym-page .gym-prog-btn-row .gym-prog-log-btn {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+html .gym-page .gym-prog-btn-row .gym-primary.is-mini-demo {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--surface, #fff);
+  color: var(--ink, #1e242b);
+  border: 1px solid var(--line, #d5dce4);
+}
+html .gym-page .gym-standalone-log-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--surface-muted, #f5f7fa);
+  border: 1px solid var(--line, #dde3ea);
+}
+html .gym-page .gym-standalone-log-bar .gym-fields-compact {
+  flex: 1 1 200px;
+}
+html .gym-page .gym-standalone-log-bar .gym-primary {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+/* Collapsible program note & teaching button */
+html .gym-page .gym-prog-note-fold {
+  border-top: 1px dashed rgba(255, 106, 26, 0.28);
+  padding-top: 5px;
+  font-size: 11.5px;
+}
+html .gym-page .gym-prog-note-fold summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #b54708;
+  list-style: none;
+}
+html .gym-page .gym-prog-note-fold summary::-webkit-details-marker {
+  display: none;
+}
+html .gym-page .gym-teaching-button.is-compact-fold {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+html .gym-page .gym-feedback.is-compact {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  background: rgba(31, 179, 122, 0.12);
+  color: #0d6845;
+}
+
+/* Hide redundant 3D coach text box when video is already present on mobile */
+@media (max-width: 760px) {
+  html .gym-page .gym-coach[data-hidden="true"] {
+    display: none !important;
+  }
+  /* Compact empty session bar on mobile */
+  html .gym-page .gym-session.is-empty {
+    padding: 6px 12px !important;
+    min-height: 0 !important;
+    opacity: 0.72;
+    font-size: 12px;
+  }
+  /* Compact CoachVideoPlayer inside MachinePanel */
+  html .gym-page .cvp-card.is-compact {
+    padding: 7px 9px !important;
+    gap: 5px !important;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-switch-row {
+    display: none !important; /* Action pills are already at top of MachinePanel */
+  }
+  html .gym-page .cvp-card.is-compact .cvp-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 11.5px !important;
+    margin: 0 !important;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-controls {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 4px !important;
+    scrollbar-width: none;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-controls::-webkit-scrollbar {
+    display: none;
+  }
+  html .gym-page .cvp-card.is-compact .cvp-ctrl-btn {
+    flex: 0 0 auto;
+    padding: 3px 7px !important;
+    font-size: 11px !important;
+  }
+}
+
+
+@media (max-width: 760px) {
+  .gym-route-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 6px 9px !important;
+    margin-top: 6px !important;
+  }
+
+  .gym-route-strip-copy {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .gym-route-strip-copy strong {
+    font-size: 11px !important;
+    display: block !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .gym-route-strip-copy span {
+    display: none !important;
+  }
+
+  .gym-route-strip-btn {
+    width: auto !important;
+    min-height: 28px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .gym-canvas-mode-pill {
+    display: none !important;
+  }
+}
+
+
+@media (max-width: 760px) {
+  html body .gym-route-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 5px 8px !important;
+    margin-top: 4px !important;
+  }
+
+  html body .gym-route-strip > svg {
+    flex-shrink: 0 !important;
+  }
+
+  html body .gym-route-strip > span {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body .gym-route-strip > button {
+    width: auto !important;
+    min-height: 26px !important;
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+}

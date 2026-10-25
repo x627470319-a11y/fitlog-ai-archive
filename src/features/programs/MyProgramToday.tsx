@@ -3,7 +3,7 @@
 // Renders nothing for accounts outside the internal test (access check) or without a copied program.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck2, Check, ChevronRight, Dumbbell } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ChevronUp, Dumbbell } from "lucide-react";
 import { apiPath } from "@/lib/shared/basePath";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
@@ -70,6 +70,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
 }) {
   const [mine, setMine] = useState<UserProgram[] | null>(null);
   const [ownLogs, setOwnLogs] = useState<TrainingLog[]>([]);
+  const [collapsed, setCollapsed] = useState(false);
   const needLogs = !logs;
   useEffect(() => {
     let alive = true;
@@ -92,59 +93,110 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
   const todayDone = day ? day.exercises.filter((e) => doneToday.has(e.exercise_name) || doneToday.has(e.display_name)).length : 0;
   const pct = info.plannedThisWeek ? Math.min(100, Math.round((info.doneThisWeek / info.plannedThisWeek) * 100)) : 0;
 
-  return <section className="panel my-program-today" data-testid="my-program-today" aria-label="名师计划 · 今日训练">
-    <div className="section-head">
-      <div>
-        <span className="plan-eyebrow">名师计划 · 第 {info.weekNo} 周 · 内测</span>
-        <h2>{day ? `今天 · ${day.title}` : "今天休息"}</h2>
-        <p>{program.title} · {program.coach_display_name || "燃记编辑部"}{info.count > 1 ? ` · 共加入 ${info.count} 份` : ""}</p>
-      </div>
-      <CalendarCheck2 size={22} />
-    </div>
-
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }} role="list" aria-label="本周安排">
-      {WEEKDAY_LABELS.map((wd, i) => {
-        const idx = program.data.schedule[i];
-        const isToday = i === info.weekday;
-        return <div key={wd} role="listitem" aria-label={`周${wd}${idx ? `：${labelOf(idx)}` : "：休息"}${isToday ? "（今天）" : ""}`}
-          style={{ display: "grid", placeItems: "center", gap: 2, padding: "6px 0", borderRadius: "var(--r-sm)", fontSize: 11,
-            background: isToday ? "var(--accent)" : idx ? "var(--block)" : "var(--surface)", color: isToday ? "var(--on-accent)" : idx ? "var(--on-block)" : "var(--muted)",
-            border: "var(--bw) solid " + (isToday ? "var(--accent)" : idx ? "var(--block)" : "var(--line)") }}>
-          <span>{wd}</span><b style={{ fontSize: 14 }}>{idx ? labelOf(idx) : "休"}</b>
-        </div>;
-      })}
-    </div>
-
-    <div style={{ display: "grid", gap: 6 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
-        <span>本周已练 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天</span>
-        {day ? <span>今天完成 <b data-testid="today-progress">{todayDone}/{day.exercises.length}</b> 个动作</span> : null}
-      </div>
-      <div style={{ height: 8, borderRadius: "var(--r-chip)", background: "var(--surface)", border: "var(--bw) solid var(--line)", overflow: "hidden" }} aria-hidden="true">
-        <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }} />
-      </div>
-    </div>
-
-    {day ? (variant === "training" ? <div className="plan-exercise-list">
-      {day.exercises.map((e) => {
-        const done = doneToday.has(e.exercise_name) || doneToday.has(e.display_name);
-        const draft = exercises ? draftFor(e, day, program, exercises) : null;
-        return <div className="plan-exercise-row" key={e.uid} data-testid="today-exercise">
-          <div>
-            <strong>{e.display_name}{done ? <Check size={14} aria-label="今天已记录" style={{ marginLeft: 6, verticalAlign: -2, color: "var(--accent-ink, var(--accent))" }} /> : null}</strong>
-            <span>{doseOf(e)}{e.rest_seconds ? ` · 休息 ${e.rest_seconds} 秒` : ""}{e.exercise_id && e.exercise_name && e.exercise_name !== e.display_name ? ` · 动作库：${e.exercise_name}` : ""}</span>
-            {e.note ? <small>{e.note}</small> : null}
+  return (
+    <section className={`panel my-program-today is-compact${collapsed ? " is-collapsed" : ""}`} data-testid="my-program-today" aria-label="名师计划 · 今日训练">
+      <div className="my-program-today-head">
+        <div className="my-program-today-title">
+          <div className="my-program-today-badges">
+            <span className="plan-eyebrow">{program.title} · 第 {info.weekNo} 周</span>
+            <span className="my-program-mini-stat">
+              本周 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天
+            </span>
+            {day ? (
+              <span className="my-program-mini-stat is-accent">
+                今日 <b data-testid="today-progress">{todayDone}/{day.exercises.length}</b> 项
+              </span>
+            ) : null}
           </div>
-          {draft && onRecord ? <button className="mini-action primary" type="button" onClick={() => onRecord(draft, e.display_name)}><Dumbbell size={14} />{done ? "再记" : "记录"}</button> : null}
-        </div>;
-      })}
-    </div> : <p className="empty-text" style={{ margin: 0 }}>{day.exercises.slice(0, 4).map((e) => e.display_name).join("、")}{day.exercises.length > 4 ? ` 等 ${day.exercises.length} 个动作` : ""}</p>)
-      : <p className="empty-text" style={{ margin: 0 }}>{nextDay ? `下次训练：周${WEEKDAY_LABELS[nextDay.weekday]} · ${nextDay.day.title}` : "这份计划还没有安排训练日。"}</p>}
+          <h2>{day ? `今天 · ${day.title}` : "今天休息"}</h2>
+        </div>
+        <button
+          type="button"
+          className="mini-action"
+          data-testid="my-program-collapse-btn"
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((v) => !v)}
+        >
+          {collapsed ? <>展开 <ChevronDown size={14} /></> : <>收起 <ChevronUp size={14} /></>}
+        </button>
+      </div>
 
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-      {variant === "plan" && day ? <Link className="button primary" href="/training" data-testid="today-go-log">去记录今天的训练</Link> : null}
-      <Link className="button secondary" href="/training/gym?mode=program" data-testid="today-go-gym">去 3D 场馆跟练 →</Link>
-      <Link className="button secondary" href={`/programs/mine/${program.id}`}>查看 / 调整计划 <ChevronRight size={16} /></Link>
-    </div>
-  </section>;
+      <div className="my-program-today-body" hidden={collapsed}>
+        <div className="my-program-week-strip" role="list" aria-label="本周安排">
+          {WEEKDAY_LABELS.map((wd, i) => {
+            const idx = program.data.schedule[i];
+            const isToday = i === info.weekday;
+            return (
+              <div
+                key={wd}
+                role="listitem"
+                aria-label={`周${wd}${idx ? `：${labelOf(idx)}` : "：休息"}${isToday ? "（今天）" : ""}`}
+                className={`my-program-wd-pill${isToday ? " is-today" : idx ? " is-scheduled" : ""}`}
+              >
+                <span>{wd}</span>
+                <b>{idx ? labelOf(idx) : "休"}</b>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="my-program-progress-track" aria-hidden="true">
+          <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }} />
+        </div>
+
+        {day ? (
+          variant === "training" ? (
+            <div className="plan-exercise-list is-compact-rows">
+              {day.exercises.map((e, i) => {
+                const done = doneToday.has(e.exercise_name) || doneToday.has(e.display_name);
+                const draft = exercises ? draftFor(e, day, program, exercises) : null;
+                return (
+                  <div className={`plan-exercise-row is-single-line${done ? " is-done" : ""}`} key={e.uid} data-testid="today-exercise">
+                    <div className="plan-exercise-inline-info">
+                      <strong>
+                        <span className="plan-ex-idx">{i + 1}.</span> {e.display_name}
+                        {done ? <Check size={13} aria-label="今天已记录" style={{ marginLeft: 4, verticalAlign: -2, color: "var(--accent-ink, var(--accent))" }} /> : null}
+                      </strong>
+                      <span className="plan-ex-dose-inline">
+                        {doseOf(e)}{e.rest_seconds ? ` · 休${e.rest_seconds}s` : ""}
+                      </span>
+                    </div>
+                    {draft && onRecord ? (
+                      <button className="mini-action primary is-compact-btn" type="button" onClick={() => onRecord(draft, e.display_name)}>
+                        <Dumbbell size={13} />
+                        {done ? "再记" : "记1组"}
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="empty-text" style={{ margin: 0, fontSize: 13 }}>
+              今日动作：{day.exercises.slice(0, 5).map((e) => e.display_name).join("、")}
+              {day.exercises.length > 5 ? ` 等 ${day.exercises.length} 项` : ""}
+            </p>
+          )
+        ) : (
+          <p className="empty-text" style={{ margin: 0, fontSize: 13 }}>
+            {nextDay ? `下次训练：周${WEEKDAY_LABELS[nextDay.weekday]} · ${nextDay.day.title}` : "这份计划还没有安排训练日。"}
+          </p>
+        )}
+
+        <div className="my-program-footer-actions">
+          {variant === "plan" && day ? (
+            <Link className="button primary small-btn" href="/training" data-testid="today-go-log">
+              去记录今天的训练
+            </Link>
+          ) : null}
+          <Link className="button secondary small-btn" href="/training/gym?mode=program" data-testid="today-go-gym">
+            去 3D 场馆跟练 →
+          </Link>
+          <Link className="button secondary small-btn" href={`/programs/mine/${program.id}`}>
+            调整计划 <ChevronRight size={14} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
 }
