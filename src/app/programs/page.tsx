@@ -6,9 +6,11 @@ import { ChevronRight, Plus, Sparkles, Utensils } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import { ErrorBlock } from "@/components/StatusViews";
 import { programGoals, programLevels, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
+import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
+import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { gymAsset } from "@/features/gym/assets";
 import type { MachineKind } from "@/features/gym/demo";
 
@@ -24,6 +26,7 @@ function isFlagshipProgram(p: ProgramSummary, coach: CoachPublic | null, groupPr
 }
 
 function ProgramsList() {
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
   const router = useRouter();
   const params = useSearchParams();
   const tab = params.get("tab") === "mine" ? "mine" : "library";
@@ -65,14 +68,14 @@ function ProgramsList() {
 
   if (!data && !error) return <ProgramsSkeleton />;
   return <div className="pg-page">
-    <TrainingViews active="programs" />
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /><WorkoutReminderTrigger compact={false} /></div>
     <div className="pg-head">
       <div>
         <span className="pg-eyebrow">发现 · 名师计划</span>
         <h1>名师计划</h1>
         <p>挑一套计划，加入你的训练，再一键把器材摆进场馆。</p>
       </div>
-      <span className="pg-badge-test">内测</span>
+      <span className="pg-badge-test" data-testid="programs-tier-badge">{canViewCoachRealVideo ? "内测 · 名师实拍已解锁" : "公开 · 标准肌群示范"}</span>
     </div>
     <nav className="pg-chips" aria-label="名师计划">
       <Link className="pg-chip" href="/programs" aria-current={tab === "library" ? "page" : undefined}>计划库</Link>

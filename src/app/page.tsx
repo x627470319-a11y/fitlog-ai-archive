@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { Beef, ClipboardCheck, Dumbbell, Flame, Gauge, ListChecks, Plus, Sparkles, Target, Utensils } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MiniBarChart, MiniLineChart } from "@/components/TrendChart";
 import { apiPath, appPath } from "@/lib/shared/basePath";
@@ -15,6 +16,33 @@ export default function DashboardPage() {
   const [adviceBusy, setAdviceBusy] = useState(false);
   const [adviceError, setAdviceError] = useState("");
   const [error, setError] = useState("");
+  const [showHomeGuide, setShowHomeGuide] = useState(true);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("fitlog_home_guide_dismissed_v1") === "1") {
+        setShowHomeGuide(false);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  function dismissHomeGuide() {
+    setShowHomeGuide(false);
+    try {
+      window.localStorage.setItem("fitlog_home_guide_dismissed_v1", "1");
+    } catch { /* ignore */ }
+  }
+
+  function toggleHomeGuide() {
+    setShowHomeGuide((prev) => {
+      const next = !prev;
+      try {
+        if (next) window.localStorage.removeItem("fitlog_home_guide_dismissed_v1");
+        else window.localStorage.setItem("fitlog_home_guide_dismissed_v1", "1");
+      } catch { /* ignore */ }
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -128,11 +156,33 @@ export default function DashboardPage() {
         title="今天该做什么"
         description="先看结论，再决定下一餐和训练"
         action={
-          <Link className="icon-button primary" href="/food" aria-label="新增饮食">
-            <Plus size={18} />
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <WorkoutReminderTrigger />
+            <button
+              type="button"
+              data-testid="home-guide-reopen"
+              onClick={toggleHomeGuide}
+              style={{ padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showHomeGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showHomeGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+            >
+              ❓ 引导
+            </button>
+            <Link className="icon-button primary" href="/food" aria-label="新增饮食">
+              <Plus size={18} />
+            </Link>
+          </div>
         }
       />
+      {showHomeGuide ? (
+        <section data-testid="home-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "11px 13px", borderRadius: "14px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
+          <strong style={{ fontSize: "13px", fontWeight: 800, color: "#181c22" }}>👋 首页快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去 3D 训练馆跟练</strong>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
+            <span style={{ fontSize: "12px", color: "#654328", fontWeight: 600 }}>💡 熟悉后可收起此引导，首屏直达今日数据（随时点右上角 ❓ 重看）</span>
+            <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} style={{ padding: "5px 12px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer" }}>
+              ✕ 我熟悉了，收起引导
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section className={`daily-action-panel dashboard-focus-panel ${actionSummary.tone}`}>
         <div className="daily-action-main">

@@ -766,3 +766,432 @@ html .gym-page .gym-grid-machine.is-next-target:not(.is-selected) {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---- 2026-10-25: Compact Top Bar + Beginner Onboarding Card + Veteran 1-Tap Direct Training ---- */
+.gym-compact-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e2e7ee);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.gym-compact-nav-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.gym-compact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gym-compact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d5dce4);
+  background: var(--surface-muted, #f4f6f9);
+  color: var(--ink, #1e242b);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 150ms ease;
+}
+.gym-compact-pill:hover {
+  border-color: var(--accent, #ff6a1a);
+}
+.gym-compact-pill.is-active {
+  background: #1b2026;
+  border-color: #1b2026;
+  color: #fff;
+}
+.gym-compact-pill.is-guide.is-active {
+  background: rgba(255, 106, 26, 0.14);
+  border-color: rgba(255, 106, 26, 0.45);
+  color: #c94700;
+}
+
+/* Beginner Onboarding Card with Dismiss Reminder */
+.gym-beginner-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%);
+  border: 1px solid rgba(255, 106, 26, 0.35);
+  box-shadow: 0 6px 18px rgba(255, 106, 26, 0.08);
+  color: #1f242b;
+}
+.gym-beginner-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gym-beginner-guide-head strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #181c22;
+}
+.gym-beginner-guide-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent, #ff6a1a);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.gym-beginner-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.gym-beginner-step {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 106, 26, 0.18);
+}
+.gym-beginner-step-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: #d94e00;
+}
+.gym-beginner-step p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #39414c;
+}
+.gym-beginner-guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 106, 26, 0.25);
+}
+.gym-beginner-guide-remind {
+  font-size: 12px;
+  color: #654328;
+  font-weight: 600;
+}
+.gym-beginner-guide-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: none;
+  background: #1b2026;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gym-beginner-guide-dismiss:hover {
+  background: var(--accent, #ff6a1a);
+}
+
+/* Collapsible Program Settings & Collapsible Gym Manage Drawer */
+.gym-prog-expand-btn {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffffff2e;
+  background: #ffffff14;
+  color: #eef2f6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gym-prog-quick-actions:not(.is-open),
+.gym-prog-controls:not(.is-open) {
+  display: none;
+}
+.gym-manage-drawer {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #dce2ea);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+}
+.gym-manage-drawer.is-open {
+  display: flex;
+}
+
+@media (max-width: 760px) {
+  .gym-beginner-guide-steps {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .gym-beginner-step {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 9px;
+  }
+  .gym-beginner-step-num {
+    flex: 0 0 auto;
+  }
+  html .gym-page .gym-program-bar {
+    padding: 9px 11px;
+    gap: 7px;
+  }
+  html .gym-page .gym-prog-steps {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  html .gym-page .gym-prog-steps::-webkit-scrollbar {
+    display: none;
+  }
+  html .gym-page .gym-step-pill {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+  }
+  html .gym-page .gym-manage-drawer {
+    order: 1;
+  }
+  html .gym-page .gym-viewport {
+    order: 2;
+    height: min(37dvh, 276px);
+    min-height: 224px;
+  }
+  html .gym-page .gym-picker-wrap {
+    order: 3;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  html .gym-page .gym-picker-head {
+    margin-bottom: 6px;
+  }
+  html .gym-page .gym-picker {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 7px !important;
+    padding-bottom: 3px;
+    scrollbar-width: none;
+  }
+  html .gym-page .gym-picker::-webkit-scrollbar {
+    display: none;
+  }
+  html .gym-page .gym-picker > button {
+    flex: 0 0 auto;
+    min-width: 146px;
+    max-width: 185px;
+    padding: 6px 9px;
+  }
+  html .gym-page .gym-map-caption {
+    display: none;
+  }
+  html .gym-page .gym-detail {
+    order: 4;
+  }
+}
+
+
+/* ---- 2026-10-25 [t116u]: 3D / 2D / 列表 Three-Way Mode & Compact Equipment Icon+Name List ---- */
+.gym-view-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-muted, #eef2f6);
+  border: 1px solid var(--line, #d5dce4);
+}
+.gym-view-mode-switch button {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #4f5965);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.gym-view-mode-switch button[aria-pressed="true"] {
+  background: var(--accent, #ff6a1a);
+  color: var(--on-accent, #fff);
+  box-shadow: 0 2px 6px rgba(255, 106, 26, 0.28);
+}
+
+.gym-picker-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gym-list-expand-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d5dce4);
+  background: var(--surface, #fff);
+  color: var(--ink, #1e242b);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gym-list-expand-map-btn:hover {
+  border-color: var(--accent, #ff6a1a);
+  color: var(--accent, #ff6a1a);
+}
+
+/* Compact Icon + Name List Mode */
+html .gym-page .gym-picker-wrap.is-list-mode {
+  margin: 0 !important;
+  padding: 7px 9px !important;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #dce3eb);
+  border-radius: 13px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+html .gym-page .gym-picker-wrap.is-list-mode .gym-picker-head {
+  margin-bottom: 5px;
+  align-items: center;
+}
+html .gym-page .gym-picker-wrap.is-list-mode .gym-picker-head strong {
+  font-size: 12.5px;
+}
+html .gym-page .gym-picker-wrap.is-list-mode .gym-picker-head span {
+  display: none;
+}
+
+html .gym-page .gym-picker.is-icon-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-height: none !important;
+}
+@media (max-width: 440px) {
+  html .gym-page .gym-picker.is-icon-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+}
+html .gym-page .gym-picker.is-icon-grid > button {
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 3px 5px !important;
+  border-radius: 9px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 4px !important;
+  justify-content: flex-start !important;
+}
+html .gym-page .gym-picker.is-icon-grid > button .gym-picker-number,
+html .gym-page .gym-picker.is-icon-grid > button .gym-picker-arrow,
+html .gym-page .gym-picker.is-icon-grid > button strong em {
+  display: none !important;
+}
+html .gym-page .gym-picker.is-icon-grid > button .gym-equipment-art {
+  width: 24px !important;
+  height: 24px !important;
+  flex: 0 0 24px !important;
+  border-radius: 6px !important;
+}
+html .gym-page .gym-picker.is-icon-grid > button strong {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html .gym-page .gym-picker.is-icon-grid > button.gym-picker-add-chip {
+  justify-content: center !important;
+  border: 1px dashed var(--line, #c6d0dc) !important;
+  background: var(--surface-muted, #f6f8fa) !important;
+  color: var(--muted, #4f5965) !important;
+}
+html .gym-page .gym-picker.is-icon-grid > button.gym-picker-add-chip strong {
+  font-size: 11px !important;
+  color: inherit !important;
+}
+
+/* Make MachinePanel ultra-compact in list mode so video + set log button fit in the first mobile screen */
+html .gym-page .gym-detail.is-list-mode {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+}
+html .gym-page .gym-detail.is-list-mode .gym-detail-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0;
+}
+html .gym-page .gym-detail.is-list-mode .gym-detail-heading h2 {
+  font-size: 15px;
+  margin: 0;
+}
+html .gym-page .gym-detail.is-list-mode .gym-detail-heading span {
+  font-size: 11px;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card {
+  padding: 8px 10px;
+  gap: 6px;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card-head {
+  gap: 6px;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card-body h4 {
+  font-size: 14px;
+  margin: 0;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card-dose {
+  font-size: 11.5px;
+  margin: 0;
+}
+html .gym-page .gym-detail.is-list-mode .gym-prog-card-note {
+  display: none;
+}
+
+html .gym-page .gym-detail.is-list-mode .gym-coach {
+  display: none !important;
+}

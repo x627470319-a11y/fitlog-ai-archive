@@ -16,8 +16,9 @@ import {
   BookOpen
 } from "lucide-react";
 import { ExerciseMedia, EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
+import { useCoachVideoAccess } from "@/features/programs/access";
 import { assetPath } from "@/lib/shared/basePath";
-import type { CoachVideoMeta } from "@/lib/shared/coachVideo";
+import { getCoachAVideoBySlug, toStandardDemoVideo, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 
 export function CoachVideoPlayer({
   video,
@@ -45,23 +46,40 @@ export function CoachVideoPlayer({
   const theaterVideoRef = useRef<HTMLVideoElement | null>(null);
   const [mounted, setMounted] = useState(false);
 
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const [preferStandard, setPreferStandard] = useState(false);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const activeVideo = mode === "regression" && regressionVideo ? regressionVideo : video;
+  const adaptForTier = (v: CoachVideoMeta): CoachVideoMeta => {
+    if (!canViewCoachRealVideo || preferStandard) {
+      return toStandardDemoVideo(v);
+    }
+    return getCoachAVideoBySlug(v.slug) ?? v;
+  };
+
+  const tierVideo = adaptForTier(video);
+  const tierRegressionVideo = regressionVideo ? adaptForTier(regressionVideo) : null;
+  const tierAvailableVideos = availableVideos?.map((v) =>
+    !canViewCoachRealVideo ? toStandardDemoVideo(v) : getCoachAVideoBySlug(v.slug) ?? v
+  );
+  const hasCoachATwin = canViewCoachRealVideo && Boolean(getCoachAVideoBySlug(video.slug));
+
+  const activeVideo = mode === "regression" && tierRegressionVideo ? tierRegressionVideo : tierVideo;
   const isStandardDemo = activeVideo.sourceType === "standard-demo";
   const hasSpokenAudio = activeVideo.hasAudio !== false && !isStandardDemo;
   const isLandscape = activeVideo.aspect === "16:9";
   const mp4Src = `${assetPath(activeVideo.mp4Url)}?v=${EXERCISE_MEDIA_VERSION}`;
 
   const allStandardInGroup =
-    availableVideos && availableVideos.length > 0 && availableVideos.every((v) => v.sourceType === "standard-demo");
+    tierAvailableVideos && tierAvailableVideos.length > 0 && tierAvailableVideos.every((v) => v.sourceType === "standard-demo");
   const hasMixedSources =
-    availableVideos &&
-    availableVideos.length > 1 &&
-    availableVideos.some((v) => v.sourceType === "standard-demo") &&
-    availableVideos.some((v) => v.sourceType !== "standard-demo");
+    tierAvailableVideos &&
+    tierAvailableVideos.length > 1 &&
+    tierAvailableVideos.some((v) => v.sourceType === "standard-demo") &&
+    tierAvailableVideos.some((v) => v.sourceType !== "standard-demo");
   const switchRowLabel = allStandardInGroup
     ? "标准动作示范切换："
     : hasMixedSources
@@ -170,10 +188,10 @@ export function CoachVideoPlayer({
                 </div>
               </div>
 
-              {availableVideos && availableVideos.length > 1 && onSelectVideo ? (
+              {tierAvailableVideos && tierAvailableVideos.length > 1 && onSelectVideo ? (
                 <div className="cvp-theater-switch-row">
                   <span>{switchRowLabel}</span>
-                  {availableVideos.map((v) => (
+                  {tierAvailableVideos.map((v) => (
                     <button
                       key={v.slug}
                       type="button"
@@ -288,7 +306,7 @@ export function CoachVideoPlayer({
               <ImageIcon size={12} /> 步骤图解
             </button>
           ) : null}
-          {regressionVideo ? (
+          {tierRegressionVideo ? (
             <button
               type="button"
               role="tab"
@@ -297,16 +315,30 @@ export function CoachVideoPlayer({
               className={`cvp-tab${mode === "regression" ? " is-active" : ""}`}
               onClick={() => setMode("regression")}
             >
-              退阶：{regressionVideo.title} ({regressionVideo.durationSec}s)
+              退阶：{tierRegressionVideo.title} ({tierRegressionVideo.durationSec}s)
+            </button>
+          ) : null}
+          {hasCoachATwin ? (
+            <button
+              type="button"
+              data-testid="cvp-tab-source-toggle"
+              className={`cvp-tab${preferStandard ? " is-active" : ""}`}
+              onClick={() => {
+                setMode("mp4");
+                setPreferStandard((prev) => !prev);
+              }}
+              title="内测专属：在名师真人实拍与 3D 肌群标准示范之间切换"
+            >
+              {preferStandard ? "👤 切回名师实拍" : "🧬 3D 标准示范"}
             </button>
           ) : null}
         </div>
       </div>
 
-      {availableVideos && availableVideos.length > 1 && onSelectVideo ? (
+      {tierAvailableVideos && tierAvailableVideos.length > 1 && onSelectVideo ? (
         <div className="cvp-switch-row" role="group" aria-label="本器械动作视频切换">
           <span className="cvp-switch-label">{switchRowLabel}</span>
-          {availableVideos.map((v) => (
+          {tierAvailableVideos.map((v) => (
             <button
               key={v.slug}
               type="button"

@@ -230,3 +230,17 @@
   - 修复点击场馆计划器械未默认选中名师动作或跨分化日不显示名师视频的问题（`getDefaultActionForMachine` + 跨训练日 `activeStepContext` 识别与一键切换训练日跟练）。
   - 在 `/training/gym` 右侧面板（名师计划跟练卡 `.gym-prog-card` 与自由器械面板 `.gym-standalone-video-wrap`）直接内嵌 20–22 秒 `CoachVideoPlayer`。
   - 器材库抽屉已摆放器械支持点击「定位」直接跳转并播放对应名师视频，新增「🎬 含名师视频」筛选标签。
+
+## 2026-10-25 3D/2D/列表三态模式、新老手首屏直达、双层视频权限与打卡提醒上线
+
+### 1. 「3D | 2D | 列表」三态视图切换 (`src/features/gym/GymPrototype.tsx`, `src/features/gym/gym-mobile.css`)
+- **默认状态与记忆持久化**：首次/正常进入默认保持 `"3d"` 展开模式；切换至 `"list"`（列表）、`"2d"` 或 `"3d"` 后写入 `localStorage`（`fitlog_gym_view_mode_v1`），老用户二次访问自动进入列表模式，并支持在顶栏 `[ 3D | 2D | 列表 ]`、画布右上角胶囊或器械栏一键互切。
+- **老手「列表模式」紧凑网格**：当 `view === "list"` 时，不挂载 320px 高的 3D/2D 画布与教练走位条，改用 4 列紧凑胶囊网格（`data-testid="gym-compact-list-view"`）仅展示已选器材图标（`<EquipmentArtwork />`）与器材名称，使手机首屏无需滚动即可同屏操作「选择器材 + 观看标准/名师示范视频 + 完成第 1 组记入训练日志」。
+- **新老手分层首屏**：3 步新手引导卡与场馆操作说明收纳至顶栏 `玩法说明` 按钮与首次访问提示卡（关闭后写入 `fitlog_gym_guide_seen_v1`）。
+
+### 2. 方案 A 双层动作视频体系 (`src/lib/shared/coachVideo.ts`, `src/components/CoachVideoPlayer.tsx`, `public/exercise-media/standard-demo/`)
+- **普通用户（默认）**：87 个种子动作与 3D 场馆 44 个器械位 100% 接入 `standard-demo` 3D 肌群高亮标准动作示范视频（`.mp4` 13s + `.webp` + `.gif`，共 68 套不重复动作视频），不暴露名师真人肖像与原声。
+- **内测/受邀用户（开启特权或输入邀请码 `TAN2026`/`FITLOGVIP`/`COACHA`）**：解锁名师 A（谭成义）45 秒真人实拍原声教学视频，并支持在播放器内一键切换「名师真人实拍」与「3D 标准示范」。
+
+### 3. 训练与饮食打卡提醒 (`src/components/WorkoutReminder.tsx`, `src/app/api/reminders/ics/route.ts`)
+- 首页、训练页与我的训练馆顶栏新增 `⏰ 打卡提醒` 按钮，支持导出带 `VALARM` 的 `.ics` 系统日历提醒（训练日 + 早中晚三餐打卡）、一键跳转手机系统闹钟，以及应用内到点响铃震动与浏览器通知。

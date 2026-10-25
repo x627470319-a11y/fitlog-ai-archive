@@ -19,10 +19,47 @@ import type { Exercise, PublicUser } from "@/lib/shared/types";
 export function programsFeatureDisabled() {
   return (process.env.FITLOG_PROGRAMS ?? "").trim().toLowerCase() === "off";
 }
-export function canUsePrograms(user: PublicUser | null) {
+/**
+ * Scheme A: Training plans (三分化、五分化、臀腿计划、饮食计算器) are open to all logged-in users!
+ * Only when FITLOG_PROGRAMS=off is the feature disabled.
+ */
+export function canUsePrograms(user: PublicUser | null): boolean {
+  if (!user || programsFeatureDisabled()) return false;
+  return true;
+}
+
+/**
+ * Only Internal Beta (feature_access allowlist), Invited Users (invite_redemptions), and Admins
+ * can view Coach A (谭成义) real-person demonstration videos.
+ * Regular users see 3D anatomical muscle-highlight standard demonstration videos across all exercises.
+ */
+export function canViewCoachRealVideo(user: PublicUser | null): boolean {
   if (!user || programsFeatureDisabled()) return false;
   if (user.role === "admin") return true;
-  return Boolean(getDb().prepare("SELECT 1 FROM feature_access WHERE feature = ? AND user_id = ?").get(PROGRAMS_FEATURE, user.id));
+  const db = getDb();
+  const inBeta = Boolean(
+    db.prepare("SELECT 1 FROM feature_access WHERE feature = ? AND user_id = ?").get(PROGRAMS_FEATURE, user.id)
+  );
+  if (inBeta) return true;
+  return Boolean(
+    db.prepare("SELECT 1 FROM invite_redemptions WHERE user_id = ? LIMIT 1").get(user.id)
+  );
+}
+
+export function canUserIdViewCoachRealVideo(userId: number): boolean {
+  if (!userId || programsFeatureDisabled()) return false;
+  return Boolean(
+    getDb()
+      .prepare(
+        `SELECT 1 FROM users u
+         WHERE u.id = ? AND u.status = 'active' AND (
+           u.role = 'admin'
+           OR EXISTS (SELECT 1 FROM feature_access fa WHERE fa.feature = ? AND fa.user_id = u.id)
+           OR EXISTS (SELECT 1 FROM invite_redemptions ir WHERE ir.user_id = u.id)
+         )`
+      )
+      .get(userId, PROGRAMS_FEATURE)
+  );
 }
 /** Users outside the test group get a plain 404 so the feature is not discoverable. */
 export function requireProgramsAccess(request: NextRequest) {
@@ -85,7 +122,12 @@ function loadAll() {
   return { coaches, programs };
 }
 
-function resolveDays(programId: number, library: ReturnType<typeof exerciseLibrary>, useCoachDemo = true) {
+function resolveDays(
+  programId: number,
+  library: ReturnType<typeof exerciseLibrary>,
+  useCoachDemo = true,
+  allowCoachRealVideo = true
+) {
   const db = getDb();
   const days = db.prepare("SELECT * FROM program_days WHERE program_id = ? ORDER BY day_index").all(programId) as DayRow[];
   const exStmt = db.prepare("SELECT * FROM program_exercises WHERE day_id = ? ORDER BY position");
@@ -93,7 +135,7 @@ function resolveDays(programId: number, library: ReturnType<typeof exerciseLibra
     day_index: d.day_index, title: d.title, focus: d.focus, warmup: d.warmup, notes: d.notes,
     exercises: (exStmt.all(d.id) as ExerciseRow[]).map((e): ProgramExerciseResolved => {
       const lib = e.exercise_name ? library.byName.get(e.exercise_name) : undefined;
-      const coachDemo = useCoachDemo ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name) : "";
+      const coachDemo = useCoachDemo ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name, allowCoachRealVideo) : "";
       const cardUrl = lib?.demo_media_url ?? "";
       return {
         position: e.position, display_name: e.display_name, exercise_name: lib ? e.exercise_name : "",
@@ -129,8 +171,18 @@ function toSummary(p: ProgramRow, coach: CoachRow | undefined, days: ReturnType<
   };
 }
 
-function toDetail(p: ProgramRow, coach: CoachRow | undefined, library: ReturnType<typeof exerciseLibrary>): ProgramDetail {
-  const days = resolveDays(p.id, library, coach?.slug === "coach-a" || p.slug.startsWith("coach-a-"));
+function toDetail(
+  p: ProgramRow,
+  coach: CoachRow | undefined,
+  library: ReturnType<typeof exerciseLibrary>,
+  allowCoachRealVideo = true
+): ProgramDetail {
+  const days = resolveDays(
+    p.id,
+    library,
+    coach?.slug === "coach-a" || p.slug.startsWith("coach-a-"),
+    allowCoachRealVideo
+  );
   return {
     ...toSummary(p, coach, days, library), schedule: normalizeSchedule(parse(p.schedule_json, []), days.map((d) => d.day_index)),
     schedule_note: p.schedule_note, phases: parse(p.phases_json, []), rules: parse(p.rules_json, []), sources: parse(p.sources_json, []), days
@@ -157,7 +209,7 @@ export function getProgramDetail(slug: string, user: PublicUser): ProgramDetail 
   if (!p) return null;
   const coach = p.coach_id ? db.prepare("SELECT * FROM coaches WHERE id = ?").get(p.coach_id) as CoachRow | undefined : undefined;
   if (user.role !== "admin" && !visibleToTesters(p, coach)) return null;
-  return toDetail(p, coach, exerciseLibrary());
+  return toDetail(p, coach, exerciseLibrary(), canViewCoachRealVideo(user));
 }
 
 // ---------------------------------------------------------------------------
@@ -170,18 +222,23 @@ function toUserProgram(r: UserProgramRow): UserProgram {
   const library = exerciseLibrary();
   const byId = new Map(library.rows.map((e) => [e.id, e]));
   const isCoachA = r.program_slug.startsWith("coach-a-") || r.coach_display_name.includes("名师 A");
+  const allowCoachRealVideo = canUserIdViewCoachRealVideo(r.user_id);
   const data: UserProgramData = {
     schedule: Array.isArray(raw.schedule) ? raw.schedule : [],
     days: (Array.isArray(raw.days) ? raw.days : []).map((d) => ({
       ...d,
       exercises: (Array.isArray(d.exercises) ? d.exercises : []).map((e) => {
         const lib = (typeof e.exercise_id === "number" ? byId.get(e.exercise_id) : undefined) ?? (e.exercise_name ? library.byName.get(e.exercise_name) : undefined);
-        const coachDemo = isCoachA ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "") : "";
+        const coachDemo = isCoachA ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "", allowCoachRealVideo) : "";
         const cardUrl = lib?.demo_media_url ?? e.card_media_url ?? "";
+        const rawFallback = e.demo_media_url || "";
+        const fallbackDemo = !allowCoachRealVideo
+          ? rawFallback.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
+          : rawFallback;
         const keyPoints = Array.isArray(e.key_points) && e.key_points.length ? e.key_points : (lib?.steps ? [lib.steps] : []);
         return {
           ...e,
-          demo_media_url: coachDemo || cardUrl || e.demo_media_url || "",
+          demo_media_url: coachDemo || cardUrl || fallbackDemo || "",
           card_media_url: cardUrl,
           key_points: keyPoints
         };

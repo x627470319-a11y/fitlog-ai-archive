@@ -6,10 +6,12 @@ import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { LICENSE_LABELS, STATUS_LABELS, doseLabel, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
+import { useCoachVideoAccess } from "@/features/programs/access";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
 import { CoachAvatar, ExerciseDemoSheet, ExerciseDemoThumb, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 export default function ProgramDetailPage() {
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const [program, setProgram] = useState<ProgramDetail | null>(null);
@@ -42,7 +44,7 @@ export default function ProgramDetailPage() {
   return <div className="pg-page" data-testid="program-detail">
     <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回名师计划"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">发现 · 名师计划</span><span className="pg-spacer" />
-      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test">内测</span>}</div>
+      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "内测 · 名师实拍已解锁" : "公开 · 标准肌群示范"}</span>}</div>
 
     <div className="pg-detail-cols">
       <div className="pg-section">

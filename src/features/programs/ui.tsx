@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Check, Play, Search, X } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
-import { resolveCoachVideo } from "@/lib/shared/coachVideo";
+import { useCoachVideoAccess } from "@/features/programs/access";
+import { resolveCoachVideo, toStandardDemoVideo } from "@/lib/shared/coachVideo";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
@@ -271,32 +272,53 @@ export function isCoachDemoUrl(url?: string) {
 }
 
 export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
-  const coachVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
-  const url = coachVideo?.gifUrl || target.demo_media_url || target.card_media_url || "";
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const rawVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
+  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
+    ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
+    : target.demo_media_url;
+  const url = coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "";
   if (!url) return null;
-  const coachDemo = Boolean(coachVideo || isCoachDemoUrl(url));
+  const isCoachReal = coachVideo?.sourceType === "coach-a";
+  const hasVideo = Boolean(coachVideo || isCoachDemoUrl(url));
   return (
     <button
       type="button"
-      className={coachDemo ? "pg-ex-thumb is-coach" : "pg-ex-thumb"}
+      className={hasVideo ? "pg-ex-thumb is-coach" : "pg-ex-thumb"}
       onClick={() => onOpen(target)}
       aria-label={`查看${target.display_name}动作演示`}
       data-testid="ex-demo-thumb"
     >
       <ExerciseMedia url={url} alt={`${target.display_name}动作演示`} sizesAttr="112px" />
       <span className="pg-ex-badge">
-        {coachVideo ? <><Play size={10} fill="currentColor" /> 名师视频 {coachVideo.durationSec}s</> : coachDemo ? <><Play size={10} fill="currentColor" /> 名师示范</> : "动作图解"}
+        {coachVideo ? (
+          <>
+            <Play size={10} fill="currentColor" />{" "}
+            {isCoachReal ? `名师视频 ${coachVideo.durationSec}s` : `标准视频 ${coachVideo.durationSec}s`}
+          </>
+        ) : hasVideo ? (
+          <><Play size={10} fill="currentColor" /> 动作视频</>
+        ) : (
+          "动作图解"
+        )}
       </span>
     </button>
   );
 }
 
 export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTarget; onClose: () => void }) {
-  const coachVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
-  const primaryUrl = coachVideo?.gifUrl || target.demo_media_url || target.card_media_url || "";
-  const coachDemo = Boolean(coachVideo || isCoachDemoUrl(primaryUrl));
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const rawVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
+  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
+    ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
+    : target.demo_media_url;
+  const primaryUrl = coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "";
+  const isCoachReal = coachVideo?.sourceType === "coach-a";
   const cardUrl = target.card_media_url && target.card_media_url !== primaryUrl ? target.card_media_url : "";
-  const regressionVideo = target.regression ? resolveCoachVideo(target.regression.replace("（燃记建议）", "")) : null;
+  const rawReg = target.regression ? resolveCoachVideo(target.regression.replace("（燃记建议）", "")) : null;
+  const regressionVideo = rawReg ? (canViewCoachRealVideo ? rawReg : toStandardDemoVideo(rawReg)) : null;
   const swipe = useSwipeDown(onClose);
 
   return (
@@ -307,7 +329,13 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
             <span className="pg-sheet-grab" aria-hidden="true" />
             <div className="pg-row">
               <div>
-                <span className="pg-eyebrow">{coachVideo ? `名师真人示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图` : coachDemo ? "名师动作示范 · 循环动图" : "标准动作图解"}</span>
+                <span className="pg-eyebrow">
+                  {coachVideo
+                    ? isCoachReal
+                      ? `名师真人示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图`
+                      : `标准动作示范 · 3D 肌群高亮 (${coachVideo.durationSec}秒视频 + 循环动图)`
+                    : "标准动作图解"}
+                </span>
                 <h2 id="pg-demo-title">{target.display_name}</h2>
               </div>
               <span className="pg-spacer" />

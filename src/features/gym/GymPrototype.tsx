@@ -9,6 +9,7 @@ import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, Fas
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
+import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { apiPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
 import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
@@ -135,7 +136,7 @@ export function GymPrototype() {
   const catalogById = useMemo(() => catalogMap(library.catalog), [library.catalog]);
   const {machines, room} = useMemo(() => placeLayout(library.layout, library.catalog), [library.layout, library.catalog]);
   const ids = useMemo(() => library.layout.items.map(item => item.id), [library.layout]);
-  const [view, setView] = useState<"2d" | "3d">("3d");
+  const [view, setView] = useState<"2d" | "3d" | "list">("3d");
   const [resetKey, setResetKey] = useState(0);
   const backToOverview = () => { setFocusId(null); setResetKey(k => k + 1); };
   const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
@@ -206,13 +207,42 @@ export function GymPrototype() {
     return () => { alive = false; };
   }, []);
 
+  const [showBeginnerGuide, setShowBeginnerGuide] = useState(true);
+  const [showManageDrawer, setShowManageDrawer] = useState(false);
+  const [showProgDetails, setShowProgDetails] = useState(false);
+
   useEffect(() => {
     try {
       const savedAlert = window.localStorage.getItem("fitlog:gym:restAlert");
       if (savedAlert !== null) setRestAlertEnabled(savedAlert === "1");
       const savedAuto = window.localStorage.getItem("fitlog:gym:autoAdvance");
       if (savedAuto !== null) setAutoAdvanceNext(savedAuto === "1");
+      if (window.localStorage.getItem("fitlog_gym_guide_dismissed_v1") === "1") {
+        setShowBeginnerGuide(false);
+      }
+      const savedView = window.localStorage.getItem("fitlog_gym_view_mode_v1");
+      if (savedView === "3d" || savedView === "2d" || savedView === "list") {
+        setView(savedView);
+      }
     } catch { /* ignore */ }
+  }, []);
+
+  const dismissBeginnerGuide = useCallback(() => {
+    setShowBeginnerGuide(false);
+    try {
+      window.localStorage.setItem("fitlog_gym_guide_dismissed_v1", "1");
+    } catch { /* ignore */ }
+  }, []);
+
+  const toggleBeginnerGuide = useCallback(() => {
+    setShowBeginnerGuide(prev => {
+      const next = !prev;
+      try {
+        if (next) window.localStorage.removeItem("fitlog_gym_guide_dismissed_v1");
+        else window.localStorage.setItem("fitlog_gym_guide_dismissed_v1", "1");
+      } catch { /* ignore */ }
+      return next;
+    });
   }, []);
 
   const activeProgram = useMemo(
@@ -278,10 +308,14 @@ export function GymPrototype() {
     const timer = window.setTimeout(() => setExitingView(null), 500);
     return () => window.clearTimeout(timer);
   }, [exitingView, view]);
-  function switchView(next: "2d" | "3d") {
+  function switchView(next: "2d" | "3d" | "list") {
     if (next === view) return;
-    setExitingView(animate ? view : null); setView(next);
+    setExitingView(animate && (view === "2d" || view === "3d") && (next === "2d" || next === "3d") ? view : null);
+    setView(next);
     if (next === "3d") setUnavailable(false);
+    try {
+      window.localStorage.setItem("fitlog_gym_view_mode_v1", next);
+    } catch { /* ignore */ }
   }
   const selectMachine = useCallback((id: string) => { setSelectedId(id); setFocusId(id); }, []);
   const fallBack = useCallback(() => { setUnavailable(true); setExitingView(null); setView("2d"); }, []);
@@ -747,16 +781,117 @@ export function GymPrototype() {
     return activeDay.exercises.filter(ex => getTodaySetsForExercise(ex) > 0).length;
   }, [activeDay, getTodaySetsForExercise]);
 
+  const activePresetInfo = library.presets.find(p => p.slot === library.activeSlot);
+
   return <div className="page-stack gym-page" data-motion={animate}>
-    <PageHeader title="我的训练馆" description="点选熟悉的器械，开始今天的训练。" />
-    <div className="gym-intro"><TrainingViews active="gym" /><p><Info size={15} />布局保存到账号 · 跟练可直接记入训练日志</p></div>
+    <header className="gym-compact-header" data-testid="gym-compact-header">
+      <div className="gym-compact-nav-wrap">
+        <TrainingViews active="gym" />
+      </div>
+      <div className="gym-compact-actions">
+        <button
+          type="button"
+          className={`gym-compact-pill${showManageDrawer ? " is-active" : ""}`}
+          data-testid="gym-quick-slot-trigger"
+          onClick={() => setShowManageDrawer(v => !v)}
+          title="切换或重命名常去场馆存档"
+        >
+          📍 场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"} ▾
+        </button>
+        <div className="gym-view-mode-switch" role="group" aria-label="场馆展示模式" data-testid="gym-view-mode-switch">
+          <button
+            type="button"
+            data-testid="gym-view-3d"
+            aria-pressed={view === "3d"}
+            onClick={() => switchView("3d")}
+            title="展开 3D 场馆视图"
+          >
+            3D
+          </button>
+          <button
+            type="button"
+            data-testid="gym-view-2d"
+            aria-pressed={view === "2d"}
+            onClick={() => switchView("2d")}
+            title="展开 2D 平面地图"
+          >
+            2D
+          </button>
+          <button
+            type="button"
+            data-testid="gym-view-list"
+            aria-pressed={view === "list"}
+            onClick={() => switchView("list")}
+            title="收起地图，仅显示已选器材图标与名称列表（老手省空间模式）"
+          >
+            列表
+          </button>
+        </div>
+        <button
+          type="button"
+          className={`gym-compact-pill${showManageDrawer || editing || showLibrary ? " is-active" : ""}`}
+          data-testid="gym-manage-toggle"
+          aria-expanded={showManageDrawer || editing || showLibrary}
+          onClick={() => setShowManageDrawer(v => !v)}
+        >
+          ⚙️ 布置{library.dirty ? "·未保存" : ""}
+        </button>
+        <WorkoutReminderTrigger programTitle={activeProgram?.title} />
+        <button
+          type="button"
+          className={`gym-compact-pill is-guide${showBeginnerGuide ? " is-active" : ""}`}
+          data-testid="gym-guide-reopen"
+          aria-pressed={showBeginnerGuide}
+          onClick={toggleBeginnerGuide}
+          title="查看或收起 3D 训练馆新手引导"
+        >
+          ❓ 玩法引导
+        </button>
+      </div>
+    </header>
+
+    {showBeginnerGuide ? (
+      <section className="gym-beginner-guide" data-testid="gym-beginner-guide" aria-label="3D 训练馆新手快速上手引导">
+        <div className="gym-beginner-guide-head">
+          <strong>👋 初次使用 3D 训练馆？3 步快速上手</strong>
+          <span className="gym-beginner-guide-badge">新手引导</span>
+        </div>
+        <div className="gym-beginner-guide-steps">
+          <div className="gym-beginner-step">
+            <span className="gym-beginner-step-num">① 选器械/跟练</span>
+            <p>点 3D 场馆器械或下方今日计划胶囊，教练自动走位演示标准动作</p>
+          </div>
+          <div className="gym-beginner-step">
+            <span className="gym-beginner-step-num">② 看示范记组数</span>
+            <p>下方直接看标准肌群示范视频（内测解锁名师实拍），一键记录每组重量×次数</p>
+          </div>
+          <div className="gym-beginner-step">
+            <span className="gym-beginner-step-num">③ 布置常去场馆</span>
+            <p>点右上角「⚙️ 场馆布置」可自由增删摆放器材、切换 3 套常去健身房存档</p>
+          </div>
+        </div>
+        <div className="gym-beginner-guide-foot">
+          <span className="gym-beginner-guide-remind">
+            💡 熟悉后可关闭此引导，下次打开首屏直达 3D 场馆（随时可点右上角 ❓ 重看）
+          </span>
+          <button
+            type="button"
+            className="gym-beginner-guide-dismiss"
+            data-testid="gym-guide-dismiss"
+            onClick={dismissBeginnerGuide}
+          >
+            ✕ 我熟悉了，收起引导
+          </button>
+        </div>
+      </section>
+    ) : null}
 
     {/* Improvement 2: 名师计划场馆跟练条 */}
     {activeProgram && activeDay ? (
       <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="名师计划场馆跟练">
         <div className="gym-prog-top">
           <div className="gym-prog-title-wrap">
-            <span className="gym-prog-eyebrow"><Sparkles size={13} /> 名师计划跟练</span>
+            <span className="gym-prog-eyebrow"><Sparkles size={13} /> 计划跟练</span>
             {userPrograms.length > 1 ? (
               <select
                 className="gym-prog-select"
@@ -777,10 +912,19 @@ export function GymPrototype() {
               <strong className="gym-prog-title">{activeProgram.title}</strong>
             )}
             <span className="gym-prog-progress" data-testid="gym-prog-progress">
-              今日已练 <b>{dayCompletedCount}/{activeDay.exercises.length}</b> 动作
+              今日已练 <b>{dayCompletedCount}/{activeDay.exercises.length}</b>
             </span>
+            <button
+              type="button"
+              className="gym-prog-expand-btn"
+              data-testid="gym-prog-expand-toggle"
+              aria-expanded={showProgDetails}
+              onClick={() => setShowProgDetails(v => !v)}
+            >
+              {showProgDetails ? "收起设置 ▴" : `${dayShortLabel(activeDay.title, activeDay.day_index)} · 展开设置 ▾`}
+            </button>
           </div>
-          <div className="gym-prog-quick-actions">
+          <div className={`gym-prog-quick-actions${showProgDetails ? " is-open" : ""}`}>
             {programEquipmentInfo.missingIds.length > 0 ? (
               <button
                 type="button"
@@ -828,7 +972,7 @@ export function GymPrototype() {
           </div>
         </div>
 
-        <div className="gym-prog-controls">
+        <div className={`gym-prog-controls${showProgDetails ? " is-open" : ""}`}>
           <div className="gym-prog-days" role="tablist" aria-label="切换训练日">
             {activeProgram.data.days.map(d => {
               const short = dayShortLabel(d.title, d.day_index);
@@ -905,7 +1049,7 @@ export function GymPrototype() {
           })}
         </div>
 
-        {routePath ? (
+        {routePath && view !== "list" ? (
           <div className="gym-route-strip" data-testid="gym-route-strip">
             <Navigation size={14} />
             <span>
@@ -971,6 +1115,7 @@ export function GymPrototype() {
     ) : null}
 
     <section className="gym-workspace" aria-label="训练馆体验样机">
+      <div className={`gym-manage-drawer${showManageDrawer || editing || showLibrary ? " is-open" : ""}`} data-testid="gym-manage-drawer">
       {/* Optimization 2: 多套常去场馆存档（预设槽位 1~3 一键切换与重命名） */}
       <div className="gym-preset-bar" data-testid="gym-preset-bar" role="region" aria-label="常去场馆存档切换">
         <div className="gym-preset-label">
@@ -1054,8 +1199,9 @@ export function GymPrototype() {
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
-          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={17} />2D 地图</button>
           <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={17} />3D 场馆</button>
+          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={17} />2D 地图</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => switchView("list")}><LayoutGrid size={17} />精简列表</button>
         </div>
         <button type="button" className="gym-overview" onClick={backToOverview}><Home size={17} />回到全馆</button>
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
@@ -1072,6 +1218,7 @@ export function GymPrototype() {
           <p role="status">{library.saveMessage}</p>
         </div>
       </div>
+      </div>
       {library.loading ? <p className="gym-notice" role="status">正在读取训练库和场馆布局…</p> : null}
       {library.error ? <div className="gym-notice" role="alert">{library.error}<button type="button" onClick={library.retry}>重新加载</button></div> : null}
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onLocate={locateMachine} onClose={() => setShowLibrary(false)}/> : null}
@@ -1084,13 +1231,14 @@ export function GymPrototype() {
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
-          {<div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
+          {view !== "list" ? <div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
               {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} routePath={routePath} />}
             </div> : null)}
             <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
               <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
               <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
+              <button type="button" aria-pressed={false} onClick={() => switchView("list")} title="切换为紧凑器材列表模式">列表</button>
               <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={18} /></button>
             </div>
             {editing && selected ? <div className="gym-float-edit" role="toolbar" aria-label="摆放微调">
@@ -1116,38 +1264,98 @@ export function GymPrototype() {
                 {clearedBackup ? <button type="button" className="is-ghost" onClick={undoClearAll}>撤销清空</button> : null}
               </div>
             </div> : null}
-          </div>}
-          <div className="gym-picker-wrap">
+          </div> : null}
+          <div className={`gym-picker-wrap${view === "list" ? " is-list-mode" : ""}`} data-testid={view === "list" ? "gym-compact-list-view" : "gym-picker-wrap"}>
             <div className="gym-picker-head">
               <div>
-                <strong><Dumbbell size={18}/>{filterMode !== "all" && activeProgram ? `本计划器械 (${displayedMachines.length})` : "器械选择"}</strong>
-                <span>{filterMode !== "all" && activeProgram ? "已为您高亮当前计划器械" : "点击器械，快速定位"}</span>
+                <strong>
+                  <Dumbbell size={16}/>
+                  {view === "list"
+                    ? `已选器材列表 (${displayedMachines.length})`
+                    : filterMode !== "all" && activeProgram
+                      ? `本计划器械 (${displayedMachines.length})`
+                      : "器械选择"}
+                </strong>
+                <span>
+                  {view === "list"
+                    ? "精简列表模式 · 点器材直达下方视频与记组"
+                    : filterMode !== "all" && activeProgram
+                      ? "已为您高亮当前计划器械"
+                      : "点击器械，快速定位"}
+                </span>
               </div>
-              {filterMode !== "all" ? (
-                <button type="button" className="gym-picker-reset" onClick={() => setFilterMode("all")}>显示全部 ({machines.length})</button>
-              ) : (
-                <small><MapPin size={15}/>当前区域：{selected ? ZONE_LABELS[gymAsset(selected.kind).zone] : "全馆"}</small>
-              )}
+              <div className="gym-picker-head-right">
+                {filterMode !== "all" ? (
+                  <button type="button" className="gym-picker-reset" onClick={() => setFilterMode("all")}>全部 ({machines.length})</button>
+                ) : null}
+                {view === "list" ? (
+                  <button
+                    type="button"
+                    className="gym-list-expand-map-btn"
+                    data-testid="gym-list-expand-3d"
+                    onClick={() => switchView("3d")}
+                  >
+                    <Box size={13} /> 展开 3D 地图
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="gym-list-expand-map-btn"
+                    data-testid="gym-collapse-to-list"
+                    onClick={() => switchView("list")}
+                  >
+                    <LayoutGrid size={13} /> 切换列表模式
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="gym-picker" role="group" aria-label="选择器械">
+            <div className={`gym-picker${view === "list" ? " is-icon-grid" : ""}`} role="group" aria-label="选择器械">
               {displayedMachines.map((machine) => {
                 const fullIndex = machines.findIndex(m => m.id === machine.id);
                 const isProg = programEquipmentInfo.placedIds.has(machine.id);
                 const isNextRouteTarget = routePath?.toId === machine.id;
                 const hasCoachVid = machine.actions.some(a => resolveCoachVideo(a.name) !== null);
-                return <button type="button" key={machine.id} aria-pressed={activeId === machine.id} aria-label={`选择${machine.name}`} onClick={() => selectMachine(machine.id)}>
+                return <button
+                  type="button"
+                  key={machine.id}
+                  data-testid={`gym-machine-chip-${machine.id}`}
+                  aria-pressed={activeId === machine.id}
+                  aria-label={`选择${machine.name}`}
+                  onClick={() => selectMachine(machine.id)}
+                >
                   <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
                   <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
-                  <strong title={machine.name}>{machine.name}{isNextRouteTarget ? <em className="gym-picker-next-badge">下一站 {routePath.stepBadge}</em> : isProg ? <em className="gym-picker-prog-badge">计划{hasCoachVid ? "·视频" : ""}</em> : hasCoachVid ? <em className="gym-picker-prog-badge">视频</em> : null}</strong>
+                  <strong title={machine.name}>
+                    {machine.name}
+                    {isNextRouteTarget ? (
+                      <em className="gym-picker-next-badge">下一站 {routePath.stepBadge}</em>
+                    ) : isProg ? (
+                      <em className="gym-picker-prog-badge">计划</em>
+                    ) : hasCoachVid && view !== "list" ? (
+                      <em className="gym-picker-prog-badge">视频</em>
+                    ) : null}
+                  </strong>
                   <ChevronRight className="gym-picker-arrow" size={17}/>
                 </button>;
               })}
+              {view === "list" ? (
+                <button
+                  type="button"
+                  className="gym-picker-add-chip"
+                  data-testid="gym-list-add-equipment"
+                  onClick={() => setShowLibrary(true)}
+                >
+                  <Plus size={15} />
+                  <strong>+ 增删器材</strong>
+                </button>
+              ) : null}
             </div>
           </div>
-          <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p>
+          {view !== "list" ? <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p> : null}
         </section>
         {selected ? <MachinePanel
           key={selected.id}
+          viewMode={view}
           actionId={effectiveActionId}
           onPickAction={pickAction}
           demoName={selectedDemo ?? gymAsset(selected.kind).demo}
@@ -1198,9 +1406,10 @@ type StepContext = {
 };
 
 function MachinePanel({
-  actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate,
+  viewMode, actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate,
   programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep, onSwitchDay, onOpenDemoSheet
 }: {
+  viewMode: "2d" | "3d" | "list";
   actionId: string;
   onPickAction: (machineId: string, actionId: string) => void;
   demoName: DemoName;
@@ -1360,9 +1569,9 @@ function MachinePanel({
     }
   }
 
-  return <aside className="gym-detail" aria-label="器械动作面板">
+  return <aside className={`gym-detail${viewMode === "list" ? " is-list-mode" : ""}`} aria-label="器械动作面板">
     <div className="gym-detail-heading"><h2>{machine.name}</h2><span>{machine.note}</span></div>
-    <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || undefined}>
+    <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || viewMode === "list" || undefined}>
       <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={30} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
         <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>

@@ -97,9 +97,17 @@ export function getAvailableGeneratedExerciseMediaUrl(name: string) {
   return fs.existsSync(filePath) ? url : "";
 }
 
-export function getAvailableCoachDemoUrl(displayName: string, exerciseName = "") {
-  const url = coachADemoByName.get(displayName.trim()) ?? coachADemoByName.get(exerciseName.trim()) ?? "";
-  if (!url) return "";
+export function getAvailableCoachDemoUrl(
+  displayName: string,
+  exerciseName = "",
+  allowCoachRealVideo = true
+) {
+  const rawUrl = coachADemoByName.get(displayName.trim()) ?? coachADemoByName.get(exerciseName.trim()) ?? "";
+  if (!rawUrl) return "";
+
+  const url = allowCoachRealVideo
+    ? rawUrl
+    : rawUrl.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/");
 
   const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
   return fs.existsSync(filePath) ? url : "";

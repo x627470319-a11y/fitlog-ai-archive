@@ -8,6 +8,7 @@ import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
+import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -64,10 +65,34 @@ export default function TrainingPage() {
   const [timerRemaining, setTimerRemaining] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerCompleted, setTimerCompleted] = useState(false);
+  const [showTrainingGuide, setShowTrainingGuide] = useState(true);
 
   useEffect(() => {
     loadData();
+    try {
+      if (window.localStorage.getItem("fitlog_training_guide_dismissed_v1") === "1") {
+        setShowTrainingGuide(false);
+      }
+    } catch { /* ignore */ }
   }, []);
+
+  function dismissTrainingGuide() {
+    setShowTrainingGuide(false);
+    try {
+      window.localStorage.setItem("fitlog_training_guide_dismissed_v1", "1");
+    } catch { /* ignore */ }
+  }
+
+  function toggleTrainingGuide() {
+    setShowTrainingGuide((prev) => {
+      const next = !prev;
+      try {
+        if (next) window.localStorage.removeItem("fitlog_training_guide_dismissed_v1");
+        else window.localStorage.setItem("fitlog_training_guide_dismissed_v1", "1");
+      } catch { /* ignore */ }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!timerRunning || timerRemaining <= 0) {
@@ -373,17 +398,37 @@ export default function TrainingPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader
-        title="训练记录"
-        description="快速记录力量、有氧、无氧和拉伸"
-        action={
-          <Link className="icon-button ghost" href="/exercises" aria-label="查看动作库" title="查看动作库">
-            <Library size={18} />
+      <header className="gym-compact-header" data-testid="training-compact-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 10px", borderRadius: "14px", background: "var(--surface, #fff)", border: "1px solid var(--line, #e2e7ee)" }}>
+        <TrainingViews active="records" />
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <WorkoutReminderTrigger />
+          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700 }}>
+            <Library size={14} /> 动作库
           </Link>
-        }
-      />
+          <button
+            type="button"
+            data-testid="training-guide-reopen"
+            onClick={toggleTrainingGuide}
+            style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+          >
+            ❓ 玩法引导
+          </button>
+        </div>
+      </header>
 
-      <TrainingViews active="records" />
+      {showTrainingGuide ? (
+        <section data-testid="training-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "11px 13px", borderRadius: "14px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+            <strong style={{ fontSize: "13px", fontWeight: 800, color: "#181c22" }}>👋 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
+            <span style={{ fontSize: "12px", color: "#654328", fontWeight: 600 }}>💡 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 ❓ 重看）</span>
+            <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} style={{ padding: "5px 12px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer" }}>
+              ✕ 我熟悉了，收起引导
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* 名师计划（内测）：今天要练的动作，点「记录」填到下面的表单 */}
       <MyProgramToday variant="training" logs={logs} exercises={exercises} onRecord={applyProgramExercise} />

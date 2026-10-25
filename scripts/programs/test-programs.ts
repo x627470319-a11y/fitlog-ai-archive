@@ -269,4 +269,39 @@ test("100% of exerciseSeed (87/87) and 3D gym stations (44/44) resolve coach-a o
     assert.ok(hasVid, `Gym station left without video: ${machine.name}`);
   }
 });
+test("Scheme A two-tier videos: 100% of exercises & coach programs have standard-demo twins for regular users", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { STANDARD_DEMO_VIDEOS, resolveStandardDemoVideo, toStandardDemoVideo, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
+  assert.equal(STANDARD_DEMO_VIDEOS.length, 67, "All 67 slugs have a standard-demo video");
+  for (const clip of STANDARD_DEMO_VIDEOS) {
+    assert.equal(clip.sourceType, "standard-demo");
+    assert.equal(clip.hasAudio, false);
+    assert.ok(clip.mp4Url.startsWith("/exercise-media/standard-demo/"), clip.mp4Url);
+    for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
+      const diskPath = path.join(process.cwd(), "public", url);
+      assert.ok(fs.existsSync(diskPath), `Missing standard-demo file on disk: ${url}`);
+      assert.ok(fs.statSync(diskPath).size > 20_000, `Standard-demo file too small: ${url}`);
+    }
+  }
+  for (const ex of exerciseSeed) {
+    const std = resolveStandardDemoVideo(ex.name, ex.demo_media_url);
+    assert.ok(std, `Regular user standard-demo missing for ${ex.name}`);
+    assert.equal(std.sourceType, "standard-demo");
+    assert.ok(!std.mp4Url.includes("coach-a"), std.mp4Url);
+  }
+  for (const p of coachProgramSeed) {
+    for (const d of p.days) {
+      for (const e of d.exercises) {
+        const stdGif = getAvailableCoachDemoUrl(e.display_name, e.exercise_name, false);
+        assert.ok(stdGif.startsWith("/exercise-media/standard-demo/") && stdGif.endsWith(".gif"), `Regular user program demo -> ${stdGif}`);
+        const betaVideo = resolveCoachVideo(e.display_name, e.exercise_name)!;
+        assert.equal(betaVideo.sourceType, "coach-a");
+        const regVideo = toStandardDemoVideo(betaVideo);
+        assert.equal(regVideo.sourceType, "standard-demo");
+        assert.ok(regVideo.mp4Url.startsWith("/exercise-media/standard-demo/"));
+      }
+    }
+  }
+});
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

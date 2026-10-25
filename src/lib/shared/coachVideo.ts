@@ -544,13 +544,62 @@ export const COACH_VIDEOS: CoachVideoMeta[] = [
   }))
 ];
 
+/**
+ * Universal Standard Demonstration Videos for ALL 67 slugs (covering 100% of 87 exercises & 44 gym stations).
+ * Regular users (!canViewCoachRealVideo) always see these 3D anatomical muscle-highlight videos,
+ * while Internal Beta / Invited users & Admins unlock the 46 Coach A real-person videos.
+ */
+export const STANDARD_DEMO_VIDEOS: CoachVideoMeta[] = [
+  ...RAW_COACH_A_VIDEOS.map((item): CoachVideoMeta => ({
+    slug: item.slug,
+    title: item.title,
+    durationSec: 13,
+    aliases: item.aliases,
+    summary: item.summary.replace(/，\d+\s*秒[^，]*$/, "，3D 解剖目标肌群高亮标准动作示范"),
+    mp4Url: `/exercise-media/standard-demo/${item.slug}.mp4`,
+    gifUrl: `/exercise-media/standard-demo/${item.slug}.gif`,
+    webpUrl: `/exercise-media/standard-demo/${item.slug}.webp`,
+    sourceType: "standard-demo",
+    badgeLabel: "标准动作示范 · 肌群高亮",
+    hasAudio: false,
+    aspect: "16:9"
+  })),
+  ...RAW_STANDARD_DEMO_VIDEOS.map((item): CoachVideoMeta => ({
+    slug: item.slug,
+    title: item.title,
+    durationSec: item.durationSec,
+    aliases: item.aliases,
+    summary: item.summary,
+    mp4Url: `/exercise-media/standard-demo/${item.slug}.mp4`,
+    gifUrl: `/exercise-media/standard-demo/${item.slug}.gif`,
+    webpUrl: `/exercise-media/standard-demo/${item.slug}.webp`,
+    sourceType: "standard-demo",
+    badgeLabel: item.badgeLabel ?? "标准动作示范 · 肌群高亮",
+    hasAudio: false,
+    aspect: "16:9"
+  }))
+];
+
+export const COACH_A_VIDEOS: CoachVideoMeta[] = COACH_VIDEOS.filter((v) => v.sourceType === "coach-a");
+
 const BY_SLUG = new Map<string, CoachVideoMeta>(
   COACH_VIDEOS.map((v) => [v.slug, v])
 );
+const STANDARD_BY_SLUG = new Map<string, CoachVideoMeta>(
+  STANDARD_DEMO_VIDEOS.map((v) => [v.slug, v])
+);
+const COACH_A_BY_SLUG = new Map<string, CoachVideoMeta>(
+  COACH_A_VIDEOS.map((v) => [v.slug, v])
+);
+
 // Support combined slug "skierg-wall-ball"
 const wallBallVideo = BY_SLUG.get("wall-ball");
 if (wallBallVideo) {
   BY_SLUG.set("skierg-wall-ball", wallBallVideo);
+}
+const stdWallBall = STANDARD_BY_SLUG.get("wall-ball");
+if (stdWallBall) {
+  STANDARD_BY_SLUG.set("skierg-wall-ball", stdWallBall);
 }
 
 const BY_NAME = new Map<string, CoachVideoMeta>();
@@ -559,6 +608,25 @@ for (const v of COACH_VIDEOS) {
   for (const alias of v.aliases) {
     if (!BY_NAME.has(alias)) BY_NAME.set(alias, v);
   }
+}
+
+const STANDARD_BY_NAME = new Map<string, CoachVideoMeta>();
+for (const v of STANDARD_DEMO_VIDEOS) {
+  STANDARD_BY_NAME.set(v.title, v);
+  for (const alias of v.aliases) {
+    if (!STANDARD_BY_NAME.has(alias)) STANDARD_BY_NAME.set(alias, v);
+  }
+}
+
+/** Convert any CoachVideoMeta (including a "coach-a" clip) to its "standard-demo" counterpart */
+export function toStandardDemoVideo(video: CoachVideoMeta): CoachVideoMeta {
+  if (video.sourceType === "standard-demo") return video;
+  return STANDARD_BY_SLUG.get(video.slug) ?? video;
+}
+
+/** Return the "coach-a" real-person video for a slug if one exists */
+export function getCoachAVideoBySlug(slug: string): CoachVideoMeta | null {
+  return COACH_A_BY_SLUG.get(slug) ?? null;
 }
 
 /** Extract slug from `/exercise-media/(coach-a|standard-demo)/<slug>.(gif|webp|mp4)` */
@@ -582,14 +650,41 @@ export function resolveCoachVideo(
   return null;
 }
 
+/** Always resolve the Standard Demonstration ("standard-demo") video for any exercise */
+export function resolveStandardDemoVideo(
+  ...candidates: Array<string | null | undefined>
+): CoachVideoMeta | null {
+  for (const c of candidates) {
+    if (!c) continue;
+    const slug = coachSlugFromUrl(c);
+    if (slug && STANDARD_BY_SLUG.has(slug)) return STANDARD_BY_SLUG.get(slug)!;
+    const trimmed = c.trim();
+    if (STANDARD_BY_NAME.has(trimmed)) return STANDARD_BY_NAME.get(trimmed)!;
+  }
+  return null;
+}
+
+/** Resolve video according to user's tier access (true = Coach A where available, false = Standard Demo only) */
+export function resolveCoachVideoForTier(
+  canViewCoachRealVideo: boolean,
+  ...candidates: Array<string | null | undefined>
+): CoachVideoMeta | null {
+  return canViewCoachRealVideo
+    ? resolveCoachVideo(...candidates)
+    : resolveStandardDemoVideo(...candidates);
+}
+
 export const findCoachVideoForExercise = resolveCoachVideo;
 
 /** Return all distinct CoachVideoMeta items available for a list of action names */
-export function resolveCoachVideosForActions(actionNames: readonly string[]): CoachVideoMeta[] {
+export function resolveCoachVideosForActions(
+  actionNames: readonly string[],
+  canViewCoachRealVideo = true
+): CoachVideoMeta[] {
   const seen = new Set<string>();
   const out: CoachVideoMeta[] = [];
   for (const name of actionNames) {
-    const meta = resolveCoachVideo(name);
+    const meta = resolveCoachVideoForTier(canViewCoachRealVideo, name);
     if (meta && !seen.has(meta.slug)) {
       seen.add(meta.slug);
       out.push(meta);
