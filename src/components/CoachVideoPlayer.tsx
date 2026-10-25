@@ -1,7 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX, Maximize2, Play, Film, Image as ImageIcon, Repeat } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  Volume2,
+  VolumeX,
+  Maximize2,
+  Minimize2,
+  Play,
+  Film,
+  Image as ImageIcon,
+  Repeat,
+  X,
+  Smartphone,
+  BookOpen
+} from "lucide-react";
 import { ExerciseMedia, EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
 import { assetPath } from "@/lib/shared/basePath";
 import type { CoachVideoMeta } from "@/lib/shared/coachVideo";
@@ -24,27 +37,50 @@ export function CoachVideoPlayer({
   onExpandModal?: () => void;
 }) {
   const [mode, setMode] = useState<"mp4" | "loop" | "card" | "regression">("mp4");
+  const [fitMode, setFitMode] = useState<"card" | "original">("card");
+  const [theaterOpen, setTheaterOpen] = useState(false);
   const [muted, setMuted] = useState(true);
   const [speed, setSpeed] = useState<1 | 0.75 | 0.5>(1);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const theaterVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const activeVideo = mode === "regression" && regressionVideo ? regressionVideo : video;
   const mp4Src = `${assetPath(activeVideo.mp4Url)}?v=${EXERCISE_MEDIA_VERSION}`;
 
   useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.playbackRate = speed;
-  }, [speed, mp4Src, mode]);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = speed;
+    }
+    if (theaterVideoRef.current) {
+      theaterVideoRef.current.playbackRate = speed;
+    }
+  }, [speed, mp4Src, mode, theaterOpen]);
+
+  useEffect(() => {
+    if (!theaterOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setTheaterOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [theaterOpen]);
 
   function toggleMute() {
     const next = !muted;
     setMuted(next);
-    const el = videoRef.current;
-    if (el) {
-      el.muted = next;
-      if (!next && el.paused) {
-        el.play().catch(() => {});
+    for (const el of [videoRef.current, theaterVideoRef.current]) {
+      if (el) {
+        el.muted = next;
+        if (!next && el.paused) {
+          el.play().catch(() => {});
+        }
       }
     }
   }
@@ -52,28 +88,141 @@ export function CoachVideoPlayer({
   function cycleSpeed() {
     const next: 1 | 0.75 | 0.5 = speed === 1 ? 0.75 : speed === 0.75 ? 0.5 : 1;
     setSpeed(next);
-    if (videoRef.current) {
-      videoRef.current.playbackRate = next;
+    for (const el of [videoRef.current, theaterVideoRef.current]) {
+      if (el) el.playbackRate = next;
     }
   }
 
-  function handleFullscreen() {
-    const el = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+  function openTheaterModal() {
+    if (videoRef.current && theaterVideoRef.current) {
+      theaterVideoRef.current.currentTime = videoRef.current.currentTime;
+    }
+    setTheaterOpen(true);
+  }
+
+  function requestNativeFullscreen(targetEl: HTMLVideoElement | null) {
+    const el = targetEl as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (el?.requestFullscreen) {
       el.requestFullscreen().catch(() => {});
     } else if (el?.webkitEnterFullscreen) {
       el.webkitEnterFullscreen();
-    } else if (onExpandModal) {
-      onExpandModal();
     }
   }
 
+  const theaterModal =
+    mounted && theaterOpen
+      ? createPortal(
+          <div
+            className="cvp-theater-backdrop"
+            data-testid="coach-video-theater-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${activeVideo.title} 不裁切原视频尺寸全屏播放`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setTheaterOpen(false);
+            }}
+          >
+            <div className="cvp-theater-dialog">
+              <div className="cvp-theater-header">
+                <div className="cvp-theater-title-group">
+                  <span className="cvp-badge">
+                    <Play size={11} fill="currentColor" /> 9:16 不裁切原尺寸 · {activeVideo.durationSec}秒完整教学
+                  </span>
+                  <strong className="cvp-theater-title">{activeVideo.title}</strong>
+                </div>
+                <div className="cvp-theater-header-actions">
+                  <button
+                    type="button"
+                    className="cvp-theater-native-btn"
+                    onClick={() => requestNativeFullscreen(theaterVideoRef.current)}
+                    title="调用系统全屏播放器"
+                  >
+                    <Maximize2 size={13} /> 系统全屏
+                  </button>
+                  <button
+                    type="button"
+                    className="cvp-theater-close"
+                    data-testid="coach-video-theater-close"
+                    onClick={() => setTheaterOpen(false)}
+                    aria-label="关闭全屏视频"
+                  >
+                    <X size={16} /> 关闭
+                  </button>
+                </div>
+              </div>
+
+              {availableVideos && availableVideos.length > 1 && onSelectVideo ? (
+                <div className="cvp-theater-switch-row">
+                  <span>切换本器械名师视频：</span>
+                  {availableVideos.map((v) => (
+                    <button
+                      key={v.slug}
+                      type="button"
+                      className={`cvp-switch-pill${v.slug === video.slug && mode !== "regression" ? " is-current" : ""}`}
+                      onClick={() => {
+                        setMode("mp4");
+                        onSelectVideo(v);
+                      }}
+                    >
+                      {v.title} ({v.durationSec}s)
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="cvp-theater-stage">
+                <video
+                  key={`theater-${mp4Src}`}
+                  ref={theaterVideoRef}
+                  src={mp4Src}
+                  poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
+                  className="cvp-theater-video"
+                  data-testid="coach-video-theater-element"
+                  controls
+                  playsInline
+                  autoPlay
+                  loop
+                  muted={muted}
+                  preload="metadata"
+                />
+              </div>
+
+              <div className="cvp-theater-footer">
+                <p className="cvp-theater-summary">{activeVideo.summary}</p>
+                <div className="cvp-controls">
+                  <button
+                    type="button"
+                    className={`cvp-ctrl-btn${!muted ? " is-unmuted" : ""}`}
+                    onClick={toggleMute}
+                  >
+                    {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                    {muted ? "开启名师原声讲解" : "原声讲解播放中"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cvp-ctrl-btn"
+                    onClick={cycleSpeed}
+                  >
+                    {speed === 1 ? "1.0x 常速" : `${speed}x 慢放`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
-    <div className={`cvp-card${compact ? " is-compact" : ""}`} data-testid="coach-video-player">
+    <div
+      className={`cvp-card${compact ? " is-compact" : ""}${fitMode === "original" ? " is-original-ratio" : ""}`}
+      data-testid="coach-video-player"
+      data-fit-mode={fitMode}
+    >
       <div className="cvp-head">
         <div className="cvp-title-row">
           <span className="cvp-badge" data-testid="coach-video-badge">
-            <Play size={11} fill="currentColor" /> 名师真人示范 · {activeVideo.durationSec}秒加长版
+            <Play size={11} fill="currentColor" /> 名师真人示范 · {activeVideo.durationSec}秒完整版
           </span>
           <strong className="cvp-title">{activeVideo.title}</strong>
         </div>
@@ -97,7 +246,7 @@ export function CoachVideoPlayer({
             className={`cvp-tab${mode === "loop" ? " is-active" : ""}`}
             onClick={() => setMode("loop")}
           >
-            <Repeat size={12} /> 9秒循环动图
+            <Repeat size={12} /> 9秒动图
           </button>
           {cardUrl ? (
             <button
@@ -148,22 +297,42 @@ export function CoachVideoPlayer({
 
       <div className="cvp-stage" data-testid="coach-video-stage">
         {mode === "mp4" || mode === "regression" ? (
-          <video
-            key={mp4Src}
-            ref={videoRef}
-            src={mp4Src}
-            poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
-            className="cvp-video"
-            data-testid="coach-video-element"
-            controls
-            playsInline
-            autoPlay
-            loop
-            muted={muted}
-            preload="auto"
-          />
+          <>
+            <button
+              type="button"
+              className="cvp-stage-expand-pill"
+              data-testid="coach-video-stage-expand"
+              onClick={openTheaterModal}
+              title="点击放大查看不裁切 9:16 原视频尺寸"
+            >
+              <Maximize2 size={11} /> 点击全屏看原尺寸竖屏
+            </button>
+            <video
+              key={mp4Src}
+              ref={videoRef}
+              src={mp4Src}
+              poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
+              className="cvp-video"
+              data-testid="coach-video-element"
+              controls
+              playsInline
+              autoPlay
+              loop
+              muted={muted}
+              preload="metadata"
+              onClick={(e) => {
+                // Clicking the video frame above the bottom native control bar opens the uncropped fullscreen theater modal
+                const rect = e.currentTarget.getBoundingClientRect();
+                const clickY = e.clientY - rect.top;
+                if (clickY < rect.height - 44) {
+                  e.preventDefault();
+                  openTheaterModal();
+                }
+              }}
+            />
+          </>
         ) : mode === "loop" ? (
-          <div className="cvp-media-box">
+          <div className="cvp-media-box" onClick={openTheaterModal} style={{ cursor: "zoom-in" }}>
             <ExerciseMedia url={activeVideo.gifUrl} alt={`${activeVideo.title} 9秒循环动图`} eager />
           </div>
         ) : cardUrl ? (
@@ -184,7 +353,7 @@ export function CoachVideoPlayer({
               onClick={toggleMute}
             >
               {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-              {muted ? "开启名师原声讲解" : "原声讲解播放中"}
+              {muted ? "原声讲解" : "讲解播放中"}
             </button>
             <button
               type="button"
@@ -197,16 +366,38 @@ export function CoachVideoPlayer({
             </button>
             <button
               type="button"
-              className="cvp-ctrl-btn"
-              data-testid="coach-video-fullscreen"
-              onClick={handleFullscreen}
-              title="全屏或放大观看"
+              className={`cvp-ctrl-btn${fitMode === "original" ? " is-active-mode" : ""}`}
+              data-testid="coach-video-fit-toggle"
+              onClick={() => setFitMode((prev) => (prev === "card" ? "original" : "card"))}
+              title="切换卡片紧凑显示或展开原尺寸竖屏高度"
             >
-              <Maximize2 size={13} /> {onExpandModal ? "大图精看" : "全屏"}
+              {fitMode === "card" ? <Smartphone size={13} /> : <Minimize2 size={13} />}
+              {fitMode === "card" ? "原尺寸竖屏" : "紧凑高度"}
             </button>
+            <button
+              type="button"
+              className="cvp-ctrl-btn is-highlight"
+              data-testid="coach-video-fullscreen"
+              onClick={openTheaterModal}
+              title="全屏弹出不裁切 9:16 原视频尺寸"
+            >
+              <Maximize2 size={13} /> 全屏原尺寸
+            </button>
+            {onExpandModal ? (
+              <button
+                type="button"
+                className="cvp-ctrl-btn"
+                data-testid="coach-video-sheet-btn"
+                onClick={onExpandModal}
+                title="打开动作图文详解抽屉"
+              >
+                <BookOpen size={13} /> 图文要点
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
+      {theaterModal}
     </div>
   );
 }

@@ -579,17 +579,6 @@ export function GymPrototype() {
       const nextEx = activeDay.exercises[stepIndex + 1] ?? null;
       return { ex, stepIndex, nextEx, day: activeDay, program: activeProgram, isOtherDay: false };
     }
-    // Check if another exercise on activeDay uses this machine
-    const machineStepIndex = activeDay.exercises.findIndex(ex => {
-      const eq = findEquipmentForProgramExercise(ex, library.catalog);
-      return eq && (eq.id === baseId(selected.id) || eq.id === selected.id);
-    });
-    if (machineStepIndex >= 0) {
-      const ex = activeDay.exercises[machineStepIndex];
-      const nextEx = activeDay.exercises[machineStepIndex + 1] ?? null;
-      return { ex, stepIndex: machineStepIndex, nextEx, day: activeDay, program: activeProgram, isOtherDay: false };
-    }
-    // Also check other days in activeProgram so clicking ANY planned machine shows its program exercise & Coach A video!
     for (const d of activeProgram.data.days) {
       if (d.day_index === activeDay.day_index) continue;
       const otherActionIdx = d.exercises.findIndex(ex =>
@@ -602,18 +591,34 @@ export function GymPrototype() {
         const nextEx = d.exercises[otherActionIdx + 1] ?? null;
         return { ex, stepIndex: otherActionIdx, nextEx, day: d, program: activeProgram, isOtherDay: true };
       }
-      const otherMachineIdx = d.exercises.findIndex(ex => {
+    }
+    // Only fall back to machine-level match when user hasn't explicitly chosen a non-program action on this machine
+    const userPickedOtherAction = Boolean(actionByMachine[selected.id]);
+    if (!userPickedOtherAction) {
+      const machineStepIndex = activeDay.exercises.findIndex(ex => {
         const eq = findEquipmentForProgramExercise(ex, library.catalog);
         return eq && (eq.id === baseId(selected.id) || eq.id === selected.id);
       });
-      if (otherMachineIdx >= 0) {
-        const ex = d.exercises[otherMachineIdx];
-        const nextEx = d.exercises[otherMachineIdx + 1] ?? null;
-        return { ex, stepIndex: otherMachineIdx, nextEx, day: d, program: activeProgram, isOtherDay: true };
+      if (machineStepIndex >= 0) {
+        const ex = activeDay.exercises[machineStepIndex];
+        const nextEx = activeDay.exercises[machineStepIndex + 1] ?? null;
+        return { ex, stepIndex: machineStepIndex, nextEx, day: activeDay, program: activeProgram, isOtherDay: false };
+      }
+      for (const d of activeProgram.data.days) {
+        if (d.day_index === activeDay.day_index) continue;
+        const otherMachineIdx = d.exercises.findIndex(ex => {
+          const eq = findEquipmentForProgramExercise(ex, library.catalog);
+          return eq && (eq.id === baseId(selected.id) || eq.id === selected.id);
+        });
+        if (otherMachineIdx >= 0) {
+          const ex = d.exercises[otherMachineIdx];
+          const nextEx = d.exercises[otherMachineIdx + 1] ?? null;
+          return { ex, stepIndex: otherMachineIdx, nextEx, day: d, program: activeProgram, isOtherDay: true };
+        }
       }
     }
     return null;
-  }, [activeProgram, activeDay, selected, effectiveActionId, defaultSelectedAction, library.catalog]);
+  }, [activeProgram, activeDay, selected, effectiveActionId, defaultSelectedAction, library.catalog, actionByMachine]);
 
   // Optimization 1: Compute 3D glowing floor route path from current machine to next step machine
   const routePath: GymRoutePath | null = useMemo(() => {
@@ -1269,12 +1274,8 @@ function MachinePanel({
 
   const activeCoachVideo = useMemo(() => {
     if (manualVideo) return manualVideo;
-    return (
-      resolveCoachVideo(action?.name, progEx?.demo_media_url, progEx?.display_name, progEx?.exercise_name) ??
-      availableCoachVideos[0] ??
-      null
-    );
-  }, [manualVideo, action?.name, progEx, availableCoachVideos]);
+    return resolveCoachVideo(action?.name, progEx?.demo_media_url, progEx?.display_name, progEx?.exercise_name);
+  }, [manualVideo, action?.name, progEx]);
 
   const regressionCoachVideo = useMemo(() => {
     if (progEx?.display_name === "颈前深蹲" || action?.name === "颈前深蹲" || activeCoachVideo?.slug === "front-squat") {
@@ -1449,6 +1450,21 @@ function MachinePanel({
           compact
           onExpandModal={openFullSheet}
         />
+      </div>
+    ) : availableCoachVideos.length > 0 ? (
+      <div className="cvp-switch-row" role="group" aria-label="本器械名师动作视频切换" data-testid="gym-coach-video-QuickSwitch">
+        <span className="cvp-switch-label">当前「{action?.name}」为标准3D/图解示范 · 点击切换本器械名师真人视频：</span>
+        {availableCoachVideos.map((v) => (
+          <button
+            key={v.slug}
+            type="button"
+            data-testid={`cvp-switch-${v.slug}`}
+            className="cvp-switch-pill"
+            onClick={() => handleSelectCoachVideo(v)}
+          >
+            🎬 {v.title} ({v.durationSec}s)
+          </button>
+        ))}
       </div>
     ) : null}
 

@@ -144,9 +144,9 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
   assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
-  assert.equal(COACH_VIDEOS.length, 16);
+  assert.equal(COACH_VIDEOS.length, 46);
   for (const cv of COACH_VIDEOS) {
-    assert.ok(cv.durationSec >= 20, `${cv.slug} duration >= 20s`);
+    assert.ok(cv.durationSec >= 38, `${cv.slug} duration >= 38s`);
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
       assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
       assert.ok(fs.statSync(`public${u}`).size > 50_000, `too small public${u}`);
