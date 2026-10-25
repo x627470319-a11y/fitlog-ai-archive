@@ -2,7 +2,7 @@ import { assetPath } from "@/lib/shared/basePath";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 
 /** Bump when the files in public/exercise-media change (they are cached for a week). */
-export const EXERCISE_MEDIA_VERSION = 4;
+export const EXERCISE_MEDIA_VERSION = 5;
 const SIZES = sizes as unknown as Record<string, [number, number]>;
 
 /**

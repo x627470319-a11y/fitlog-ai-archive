@@ -1,9 +1,11 @@
 /**
- * Shared Coach A (名师 A) full uncropped 9:16 demonstration video & 9s loop metadata.
- * Maps exercise names, program display names, and /exercise-media/coach-a/ URLs
- * to 38–46s uncropped 9:16 HD MP4 videos (with coaching audio & subtitles) + 9s WebP/GIF loops.
- * Now covers 46 full uncropped Coach A videos across 60+ library exercises and 30+ 3D gym machines.
+ * Shared exercise video metadata:
+ * 1) 46 Coach A (名师 A 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
+ * 2) 21 Standard Demonstration (标准动作示范 · 肌群高亮 / 标准动作示范) 16:9 HD MP4 videos (11–16s) + WebP/GIF loops
+ * Together covering 100% (87 / 87) of exercises in exerciseSeed.ts and 100% (44 / 44) of 3D gym machines.
  */
+
+export type CoachVideoSourceType = "coach-a" | "standard-demo";
 
 export type CoachVideoMeta = {
   slug: string;
@@ -14,9 +16,15 @@ export type CoachVideoMeta = {
   webpUrl: string;
   aliases: string[];
   summary: string;
+  sourceType: CoachVideoSourceType;
+  badgeLabel: string;
+  hasAudio: boolean;
+  aspect: "9:16" | "16:9";
 };
 
-const RAW_COACH_VIDEOS: Array<{
+export type CoachVideoClip = CoachVideoMeta;
+
+const RAW_COACH_A_VIDEOS: Array<{
   slug: string;
   title: string;
   durationSec: number;
@@ -126,7 +134,7 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "romanian-deadlift",
     title: "罗马尼亚硬拉",
     durationSec: 46,
-    aliases: ["罗马尼亚硬拉", "哑铃罗马尼亚硬拉", "杠铃罗马尼亚硬拉", "硬拉"],
+    aliases: ["罗马尼亚硬拉", "哑铃罗马尼亚硬拉", "杠铃罗马尼亚硬拉"],
     summary: "负重顺大腿下放屈髋后推、膝微曲重心不动、髋伸膝伸同步发力，46 秒完整侧面标准示范"
   },
   {
@@ -149,7 +157,7 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "rear-delt-fly",
     title: "反向蝴蝶机飞鸟",
     durationSec: 42,
-    aliases: ["反向蝴蝶机飞鸟", "反向飞鸟", "后束飞鸟", "面拉"],
+    aliases: ["反向蝴蝶机飞鸟", "反向飞鸟", "后束飞鸟"],
     summary: "胸口贴靠垫、沉肩防斜方肌代偿、以手肘向外后方画弧孤立三角肌后束，42 秒完整无裁切示范"
   },
   {
@@ -177,7 +185,7 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "lateral-raise",
     title: "侧平举",
     durationSec: 42,
-    aliases: ["侧平举", "哑铃侧平举", "站姿侧平举", "器械侧平举", "前平举"],
+    aliases: ["侧平举", "哑铃侧平举", "站姿侧平举", "器械侧平举"],
     summary: "肩胛下沉锁定、肘部微屈以远端引领向两侧抬至肩高、离心慢放保张力，42 秒完整无裁切示范"
   },
   {
@@ -205,7 +213,7 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "biceps-curl",
     title: "二头弯举",
     durationSec: 40,
-    aliases: ["二头弯举", "牧师凳弯举机", "牧师凳弯举", "杠铃弯举", "哑铃弯举", "锤式弯举"],
+    aliases: ["二头弯举", "牧师凳弯举机", "牧师凳弯举", "杠铃弯举", "哑铃弯举"],
     summary: "大臂贴实斜托垫消除借力、全幅度下放拉伸二头肌长短头再弯举顶峰挤压，40 秒完整无裁切示范"
   },
   {
@@ -254,7 +262,7 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "machine-hip-thrust",
     title: "器械臀推",
     durationSec: 44,
-    aliases: ["器械臀推", "臀桥", "杠铃臀推", "髋外展机", "髋内收机", "绳索后踢"],
+    aliases: ["器械臀推", "杠铃臀推", "髋外展机", "髋内收机", "绳索后踢"],
     summary: "核心收紧骨盆稳定、以髋部伸展与外展孤立驱动臀大肌与臀中肌收缩，44 秒完整无裁切示范"
   },
   {
@@ -282,14 +290,14 @@ const RAW_COACH_VIDEOS: Array<{
     slug: "machine-shoulder-press",
     title: "器械肩推",
     durationSec: 44,
-    aliases: ["器械肩推", "杠铃推举", "史密斯肩推", "坐姿推举", "地雷架单臂推举"],
+    aliases: ["器械肩推", "史密斯肩推", "坐姿推举", "地雷架单臂推举"],
     summary: "坐姿靠背稳定、握距略宽于肩、下放至下巴高度再垂直向上推起不耸肩，44 秒完整无裁切示范"
   },
   {
     slug: "crunch",
     title: "卷腹",
     durationSec: 44,
-    aliases: ["卷腹", "腹肌卷腹机", "仰卧卷腹", "俄罗斯转体"],
+    aliases: ["卷腹", "腹肌卷腹机", "仰卧卷腹"],
     summary: "下背贴地、呼气收缩腹直肌将胸廓卷向骨盆、避免抱头拉扯颈椎，44 秒完整无裁切指导示范"
   },
   {
@@ -350,16 +358,200 @@ const RAW_COACH_VIDEOS: Array<{
   }
 ];
 
-export const COACH_VIDEOS: CoachVideoMeta[] = RAW_COACH_VIDEOS.map((item) => ({
-  ...item,
-  mp4Url: `/exercise-media/coach-a/${item.slug}.mp4`,
-  gifUrl: `/exercise-media/coach-a/${item.slug}.gif`,
-  webpUrl: `/exercise-media/coach-a/${item.slug}.webp`
-}));
+const RAW_STANDARD_DEMO_VIDEOS: Array<{
+  slug: string;
+  title: string;
+  durationSec: number;
+  aliases: string[];
+  summary: string;
+  badgeLabel?: string;
+}> = [
+  {
+    slug: "barbell-bent-over-row",
+    title: "杠铃划船",
+    durationSec: 13,
+    aliases: ["杠铃划船", "俯身杠铃划船"],
+    summary: "屈髋俯身保持脊柱中立、握杠沿大腿向小腹拉起并收紧肩胛骨，3D 解剖目标肌群（背阔肌、菱形肌）高亮标准示范"
+  },
+  {
+    slug: "t-bar-row",
+    title: "T杠划船机",
+    durationSec: 13,
+    aliases: ["T杠划船机", "T杠划船", "俯身T杠划船"],
+    summary: "双脚踩稳踏板、核心绷紧俯身握把向腹部拉起、顶峰挤压中背部厚度，3D 解剖目标肌群高亮标准示范"
+  },
+  {
+    slug: "seated-calf-raise",
+    title: "坐姿小腿提踵",
+    durationSec: 13,
+    aliases: ["坐姿小腿提踵", "站姿提踵", "器械提踵", "小腿提踵"],
+    summary: "前脚掌踩实踏板、脚跟充分下沉拉伸跟腱再发力踮起至顶峰收缩比目鱼肌与腓肠肌，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "barbell-overhead-press",
+    title: "杠铃推举",
+    durationSec: 13,
+    aliases: ["杠铃推举", "站姿杠铃推举", "坐姿杠铃推举", "实力举"],
+    summary: "杠铃置于锁骨上方、收紧核心与臀部防腰椎超伸、垂直向上推至头顶正上方，3D 解剖三角肌前中束高亮标准示范"
+  },
+  {
+    slug: "hammer-curl",
+    title: "锤式弯举",
+    durationSec: 13,
+    aliases: ["锤式弯举", "哑铃锤式弯举", "站姿锤式弯举"],
+    summary: "掌心相对呈中立锤式握法、大臂贴紧体侧稳定肘关节，重点强化肱肌、肱桡肌与二头肌外侧，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "face-pull",
+    title: "面拉",
+    durationSec: 13,
+    aliases: ["面拉", "绳索面拉", "高位绳索面拉"],
+    summary: "双手抓握绳索向额头两侧拉引并伴随肩外旋、手肘高于手腕，精准激活三角肌后束与肩袖肌群，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "front-raise",
+    title: "前平举",
+    durationSec: 13,
+    aliases: ["前平举", "哑铃前平举", "交替前平举", "杠铃前平举"],
+    summary: "站姿核心收紧、手肘微屈将负重平稳抬至与肩同高再控制下放，孤立强化三角肌前束，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "conventional-deadlift",
+    title: "传统硬拉",
+    durationSec: 13,
+    aliases: ["硬拉", "传统硬拉", "杠铃硬拉"],
+    summary: "双脚与髋同宽、杠铃贴近胫骨、沉髋挺胸建立腹内压，脚蹬地与伸髋同步锁定，3D 解剖后链肌群高亮标准示范"
+  },
+  {
+    slug: "glute-bridge",
+    title: "臀桥",
+    durationSec: 13,
+    aliases: ["臀桥", "徒手臀桥", "仰卧臀桥", "弹力带臀桥"],
+    summary: "仰卧屈膝双脚踩实、收紧臀大肌将髋部向上顶起至肩髋膝成一直线，避免腰椎过度反弓，3D 解剖臀肌高亮标准示范"
+  },
+  {
+    slug: "elliptical-trainer",
+    title: "椭圆机",
+    durationSec: 13,
+    aliases: ["椭圆机", "椭圆机有氧", "太空漫步机"],
+    summary: "全脚掌贴合踏板、双手推拉扶手与下肢蹬踏协同配合，零冲击高效提升心肺耐力，3D 解剖全身协同肌群高亮标准示范"
+  },
+  {
+    slug: "stationary-bike",
+    title: "动感单车",
+    durationSec: 13,
+    aliases: ["动感单车", "健身车", "固定单车"],
+    summary: "调节座高至踩到底膝微屈、核心稳定保持均匀踏频，强化心肺功能与股四头肌耐力，3D 解剖下肢肌群高亮标准示范"
+  },
+  {
+    slug: "air-bike-sprint",
+    title: "风阻单车间歇",
+    durationSec: 13,
+    aliases: ["风阻单车间歇", "风阻单车", "风阻车冲刺"],
+    summary: "上肢推拉手柄与下肢全力蹬踏同步输出，风阻随转速递增，适合高强度间歇（HIIT）心肺冲刺，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "stair-climber",
+    title: "爬楼机",
+    durationSec: 13,
+    aliases: ["爬楼机", "登山机", "台阶机"],
+    summary: "躯干微前倾、全脚掌踩稳台阶由臀腿驱动向上攀登，避免整个人趴在扶手上借力，3D 解剖臀腿肌群高亮标准示范"
+  },
+  {
+    slug: "burpee",
+    title: "波比跳",
+    durationSec: 13,
+    aliases: ["波比跳", "立卧撑跳", "标准波比跳"],
+    summary: "下蹲撑地后跳成平板支撑、完成俯卧撑后收腿起跳击掌，高效调动全身肌群与无氧心肺，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "jumping-jack",
+    title: "开合跳",
+    durationSec: 11,
+    aliases: ["开合跳", "热身开合跳"],
+    summary: "前脚掌富有弹性起跳、双腿向外分开同时双手于头顶击掌，快速提升心率与肩髋活动度，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "rowing-machine",
+    title: "划船机",
+    durationSec: 13,
+    aliases: ["划船机", "风阻划船机", "水阻划船机", "室内划船"],
+    summary: "遵循「蹬腿—后仰—拉桨」发力顺序与「伸臂—前倾—屈膝」回桨节奏，全身 80% 肌群协同参与，3D 解剖高亮标准示范"
+  },
+  {
+    slug: "farmer-walk",
+    title: "农夫行走",
+    durationSec: 16,
+    aliases: ["农夫行走", "六角杠农夫走", "哑铃农夫行走", "壶铃农夫行走"],
+    summary: "双手紧握大重量负重、沉肩挺胸收紧核心抗侧屈，步伐稳健快速前行，强化握力、斜方肌与核心稳定，真人标准动作示范",
+    badgeLabel: "标准动作示范"
+  },
+  {
+    slug: "sled-push-pull",
+    title: "雪橇推拉",
+    durationSec: 15,
+    aliases: ["雪橇推拉", "雪橇推", "雪橇拉", "负重雪橇"],
+    summary: "身体呈 45° 强力前倾、核心绷紧传导下肢蹬地爆发力持续推动或拉动雪橇，功能性下肢力量与体能真人标准动作示范",
+    badgeLabel: "标准动作示范"
+  },
+  {
+    slug: "skierg",
+    title: "滑雪机",
+    durationSec: 13,
+    aliases: ["滑雪机", "越野滑雪机", "SkiErg"],
+    summary: "双手高举握把、核心折腹与背阔肌下压协同发力并顺势微屈膝屈髋，高效强化上肢拉引与心肺爆发力，3D 解剖高亮标准示范"
+  },
+  {
+    slug: "wall-ball",
+    title: "药球墙球",
+    durationSec: 13,
+    aliases: ["药球墙球", "墙球投掷", "药球深蹲推掷", "skierg-wall-ball"],
+    summary: "双手持药球于胸前深蹲到底，借蹬地伸髋动量将药球向高处墙靶投出并缓冲接球连贯下蹲，3D 解剖高亮标准示范"
+  },
+  {
+    slug: "russian-twist",
+    title: "俄罗斯转体",
+    durationSec: 13,
+    aliases: ["俄罗斯转体", "坐姿俄罗斯转体", "负重俄罗斯转体"],
+    summary: "坐姿屈膝躯干后倾约 45°、收紧腹横肌带动胸廓左右旋转，精准强化腹内外斜肌与核心抗旋转控制，3D 解剖高亮标准示范"
+  }
+];
+
+export const COACH_VIDEOS: CoachVideoMeta[] = [
+  ...RAW_COACH_A_VIDEOS.map((item): CoachVideoMeta => ({
+    ...item,
+    mp4Url: `/exercise-media/coach-a/${item.slug}.mp4`,
+    gifUrl: `/exercise-media/coach-a/${item.slug}.gif`,
+    webpUrl: `/exercise-media/coach-a/${item.slug}.webp`,
+    sourceType: "coach-a",
+    badgeLabel: "名师 A 实拍 · 原声教学",
+    hasAudio: true,
+    aspect: "9:16"
+  })),
+  ...RAW_STANDARD_DEMO_VIDEOS.map((item): CoachVideoMeta => ({
+    slug: item.slug,
+    title: item.title,
+    durationSec: item.durationSec,
+    aliases: item.aliases,
+    summary: item.summary,
+    mp4Url: `/exercise-media/standard-demo/${item.slug}.mp4`,
+    gifUrl: `/exercise-media/standard-demo/${item.slug}.gif`,
+    webpUrl: `/exercise-media/standard-demo/${item.slug}.webp`,
+    sourceType: "standard-demo",
+    badgeLabel: item.badgeLabel ?? "标准动作示范 · 肌群高亮",
+    hasAudio: false,
+    aspect: "16:9"
+  }))
+];
 
 const BY_SLUG = new Map<string, CoachVideoMeta>(
   COACH_VIDEOS.map((v) => [v.slug, v])
 );
+// Support combined slug "skierg-wall-ball"
+const wallBallVideo = BY_SLUG.get("wall-ball");
+if (wallBallVideo) {
+  BY_SLUG.set("skierg-wall-ball", wallBallVideo);
+}
 
 const BY_NAME = new Map<string, CoachVideoMeta>();
 for (const v of COACH_VIDEOS) {
@@ -369,10 +561,10 @@ for (const v of COACH_VIDEOS) {
   }
 }
 
-/** Extract slug from `/exercise-media/coach-a/<slug>.(gif|webp|mp4)` */
+/** Extract slug from `/exercise-media/(coach-a|standard-demo)/<slug>.(gif|webp|mp4)` */
 export function coachSlugFromUrl(url?: string | null): string | null {
   if (!url) return null;
-  const m = url.match(/\/exercise-media\/coach-a\/([a-z0-9-]+)\.(?:gif|webp|mp4)/i);
+  const m = url.match(/\/exercise-media\/(?:coach-a|standard-demo)\/([a-z0-9-]+)\.(?:gif|webp|mp4)/i);
   return m ? m[1] : null;
 }
 
@@ -389,6 +581,8 @@ export function resolveCoachVideo(
   }
   return null;
 }
+
+export const findCoachVideoForExercise = resolveCoachVideo;
 
 /** Return all distinct CoachVideoMeta items available for a list of action names */
 export function resolveCoachVideosForActions(actionNames: readonly string[]): CoachVideoMeta[] {

@@ -51,7 +51,7 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
         return <li key={`${machine.id}:${action.id}`}>
           <Thumb machine={machine} />
           <span>
-            <strong>{action.name}{cv ? <em className="gym-lib-coach-pill">🎬 名师视频 {cv.durationSec}s</em> : null}</strong>
+            <strong>{action.name}{cv ? <em className={`gym-lib-coach-pill${cv.sourceType === "standard-demo" ? " is-standard" : ""}`}>🎬 {cv.sourceType === "standard-demo" ? "标准示范" : "名师视频"} {cv.durationSec}s</em> : null}</strong>
             <small><MapPin size={12} />{machine.name} · {ZONE_LABELS[asset.zone]}{count ? ` · 场馆已有 ${count} ${machine.kind === "mat" ? "块" : asset.multi ? "个" : "件"}` : ""}</small>
           </span>
           {canAdd ? <button type="button" className="is-add" aria-label={`添加${machine.name}（${action.name}）`} onClick={() => onAdd(machine.id)}><Plus size={15} />{count ? (machine.kind === "mat" ? "再加一块" : "再加一个") : "添加"}</button>
@@ -75,7 +75,7 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
           <strong>{machine.name}</strong>
           <small>{asset.footprint.w} × {asset.footprint.d} 米 · {machine.actions.length} 个动作</small>
           {coachVids.length ? (
-            <em className="is-coach-video"><Film size={11} /> 名师视频：{coachVids.slice(0, 2).map(v => v.title).join("、")}{coachVids.length > 2 ? `等${coachVids.length}个` : ""}</em>
+            <em className={`is-coach-video${coachVids.every(v => v.sourceType === "standard-demo") ? " is-standard" : ""}`}><Film size={11} /> {coachVids.every(v => v.sourceType === "standard-demo") ? "标准示范" : "示范视频"}：{coachVids.slice(0, 2).map(v => v.title).join("、")}{coachVids.length > 2 ? `等${coachVids.length}个` : ""}</em>
           ) : asset.multi ? (
             <em className="is-multi"><Layers size={11} />{machine.kind === "mat" ? "可放多块" : "可放多个"}{count ? ` · 已放 ${count}` : ""}</em>
           ) : asset.featured ? (

@@ -4727,3 +4727,42 @@ textarea:focus {
   font-weight: 800;
   color: #0284c7;
 }
+
+/* Standard Demonstration Video (标准动作示范 · 肌群高亮) Cool-Slate/Blue Styling */
+.cvp-card.is-standard-demo {
+  border-color: #93c5fd;
+  background: #f8fafc;
+}
+
+.cvp-badge.is-standard {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.cvp-card.is-original-ratio.is-landscape .cvp-video {
+  max-height: 380px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.cvp-theater-dialog.is-landscape {
+  width: min(760px, 95vw);
+}
+
+.cvp-theater-video.is-landscape {
+  height: auto;
+  width: 100%;
+  max-height: min(68vh, 520px);
+  aspect-ratio: 16 / 9;
+}
+
+.gym-action-video-tag.is-standard,
+.gym-lib-coach-pill.is-standard {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.gym-library-grid em.is-coach-video.is-standard {
+  color: #0369a1;
+}

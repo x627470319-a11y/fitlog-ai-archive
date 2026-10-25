@@ -144,12 +144,12 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
   assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
-  assert.equal(COACH_VIDEOS.length, 46);
+  assert.equal(COACH_VIDEOS.length, 67);
   for (const cv of COACH_VIDEOS) {
-    assert.ok(cv.durationSec >= 38, `${cv.slug} duration >= 38s`);
+    assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= 10, `${cv.slug} duration`);
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
       assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
-      assert.ok(fs.statSync(`public${u}`).size > 50_000, `too small public${u}`);
+      assert.ok(fs.statSync(`public${u}`).size > 30_000, `too small public${u}`);
     }
   }
   for (const p of coachProgramSeed) {
@@ -232,5 +232,41 @@ test("user copy keeps schedule and flags unresolved exercises", () => {
   const detail = { schedule: [1, null, 2, null, 1, null, null], days: [{ day_index: 1, title: "A", focus: "", warmup: "", notes: "", exercises: [{ display_name: "x", exercise_name: "", exercise_id: null, match: "exact", sets: 3, reps: 5, reps_label: "", weight_kg: null, rest_seconds: 0, note: "" }] }] } as unknown as ProgramDetail;
   const copy = userProgramFromDetail(detail);
   assert.equal(copy.days[0].exercises[0].match, "none"); assert.deepEqual(copy.schedule, detail.schedule);
+});
+test("100% of exerciseSeed (87/87) and 3D gym stations (44/44) resolve coach-a or standard-demo videos", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { COACH_VIDEOS, findCoachVideoForExercise, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
+  const { buildGymCatalog } = await import("@/features/gym/catalog");
+
+  const coachAClips = COACH_VIDEOS.filter((v) => v.sourceType === "coach-a");
+  const stdClips = COACH_VIDEOS.filter((v) => v.sourceType === "standard-demo");
+  assert.equal(coachAClips.length, 46, "46 Coach A clips");
+  assert.equal(stdClips.length, 21, "21 Standard Demo clips");
+
+  for (const clip of COACH_VIDEOS) {
+    for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
+      const diskPath = path.join(process.cwd(), "public", url);
+      assert.ok(fs.existsSync(diskPath), `Missing file on disk: ${url}`);
+    }
+    if (clip.sourceType === "standard-demo") {
+      assert.equal(clip.hasAudio, false);
+      assert.match(clip.badgeLabel, /^标准动作示范/);
+    } else {
+      assert.equal(clip.hasAudio, true);
+    }
+  }
+
+  for (const ex of exerciseSeed) {
+    const resolved = findCoachVideoForExercise(ex.name, ex.demo_media_url);
+    assert.ok(resolved, `Exercise left without video: ${ex.name}`);
+  }
+
+  const catalog = buildGymCatalog(exerciseSeed.map((e, i) => ({ ...e, id: i + 1, is_custom: 0 as const, demo_media_url: e.demo_media_url ?? "" })));
+  assert.equal(catalog.length, 44, "44 gym stations");
+  for (const machine of catalog) {
+    const hasVid = machine.actions.some((a) => resolveCoachVideo(a.name) !== null);
+    assert.ok(hasVid, `Gym station left without video: ${machine.name}`);
+  }
 });
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

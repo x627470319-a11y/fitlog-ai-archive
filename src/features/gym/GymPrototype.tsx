@@ -1452,8 +1452,25 @@ function MachinePanel({
         />
       </div>
     ) : availableCoachVideos.length > 0 ? (
-      <div className="cvp-switch-row" role="group" aria-label="本器械名师动作视频切换" data-testid="gym-coach-video-QuickSwitch">
-        <span className="cvp-switch-label">当前「{action?.name}」为标准3D/图解示范 · 点击切换本器械名师真人视频：</span>
+      <div
+        className="cvp-switch-row"
+        role="group"
+        aria-label={
+          availableCoachVideos.every(v => v.sourceType === "standard-demo")
+            ? "标准动作示范切换"
+            : availableCoachVideos.some(v => v.sourceType === "standard-demo")
+              ? "动作视频示范切换"
+              : "本器械名师动作视频切换"
+        }
+        data-testid="gym-coach-video-QuickSwitch"
+      >
+        <span className="cvp-switch-label">
+          {availableCoachVideos.every(v => v.sourceType === "standard-demo")
+            ? "标准动作示范切换："
+            : availableCoachVideos.some(v => v.sourceType === "standard-demo")
+              ? "动作视频示范切换："
+              : `当前「${action?.name}」为标准3D/图解示范 · 点击切换本器械名师真人视频：`}
+        </span>
         {availableCoachVideos.map((v) => (
           <button
             key={v.slug}
@@ -1462,7 +1479,7 @@ function MachinePanel({
             className="cvp-switch-pill"
             onClick={() => handleSelectCoachVideo(v)}
           >
-            🎬 {v.title} ({v.durationSec}s)
+            🎬 {v.title} ({v.durationSec}s{v.sourceType === "standard-demo" ? " · 标准示范" : ""})
           </button>
         ))}
       </div>
@@ -1478,7 +1495,11 @@ function MachinePanel({
         <span>
           {item.name}
           {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划动作</em> : null}
-          {itemVideo ? <em className="gym-action-video-tag">🎬 名师视频 {itemVideo.durationSec}s</em> : null}
+          {itemVideo ? (
+            <em className={`gym-action-video-tag${itemVideo.sourceType === "standard-demo" ? " is-standard" : ""}`}>
+              🎬 {itemVideo.sourceType === "standard-demo" ? "标准示范" : "名师视频"} {itemVideo.durationSec}s
+            </em>
+          ) : null}
         </span>
       </label>;
     })}</fieldset>

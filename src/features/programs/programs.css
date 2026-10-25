@@ -227,8 +227,9 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: 44px; }
 .pg-ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .pg-ex-info { flex: 1; min-width: 0; }
 .pg-ex-thumb { position: relative; flex: none; width: 88px; height: 66px; padding: 0; border-radius: var(--r-md, 10px); border: var(--bw) solid var(--line); background: var(--surface); overflow: hidden; cursor: pointer; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-.pg-ex-thumb.is-coach { border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); }
+.pg-ex-thumb.is-coach { width: 72px; height: 104px; background: #0f172a; border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); }
 .pg-ex-thumb picture, .pg-ex-thumb img { width: 100%; height: 100% !important; object-fit: cover; display: block; }
+.pg-ex-thumb.is-coach picture, .pg-ex-thumb.is-coach img { object-fit: contain; }
 .pg-ex-badge { position: absolute; left: 4px; bottom: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: var(--r-pill, 99px); background: rgba(18, 22, 26, 0.78); color: #fff; font-size: 10px; font-weight: 700; line-height: 1.35; backdrop-filter: blur(4px); }
 .pg-ex-thumb.is-coach .pg-ex-badge { background: var(--accent); color: var(--on-accent); }
 .pg-edit-ex header .pg-ex-thumb { width: 76px; height: 57px; }
