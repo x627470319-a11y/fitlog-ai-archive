@@ -182,7 +182,9 @@ export default function FoodPage() {
       setItems(nextItems);
       setMessage(pendingNotice || buildDraftRestoreMessage(restoredItems.length, pendingFoods.length));
       setError("");
-      setEditorOpen(true);
+      if (pendingFoods.length > 0) {
+        setEditorOpen(true);
+      }
     }
 
     draftHydratedRef.current = true;

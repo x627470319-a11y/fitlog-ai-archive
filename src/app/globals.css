@@ -165,8 +165,10 @@ button:disabled {
 
 .app-main {
   width: min(100%, 980px);
+  max-width: 100%;
   margin: 0 auto;
-  padding: 18px 14px 96px;
+  padding: 18px 14px calc(var(--nav-h, 64px) + var(--safe-bottom, 0px) + 44px);
+  overflow-x: clip;
 }
 
 .bottom-nav {
@@ -210,7 +212,10 @@ button:disabled {
 
 .page-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-header {

@@ -18,11 +18,9 @@ type ListData = { programs: ProgramSummary[]; coaches: (CoachPublic & { program_
 const FREQ = [{ k: "all", l: "全部" }, { k: "le3", l: "≤3 天" }, { k: "4", l: "4 天" }, { k: "ge5", l: "5 天+" }] as const;
 const EQUIP = [{ k: "all", l: "全部" }, { k: "home", l: "徒手可练" }, { k: "gym", l: "需要器械" }] as const;
 
-function isFlagshipProgram(p: ProgramSummary, coach: CoachPublic | null, groupPrograms: ProgramSummary[], index: number) {
+function isFlagshipProgram(p: ProgramSummary, coach: CoachPublic | null) {
   if (!coach || coach.slug === "ranji-editorial") return false;
-  if (p.slug === "coach-a-3split-linear") return true;
-  if (groupPrograms.some((item) => item.slug === "coach-a-3split-linear")) return false;
-  return index === 0;
+  return p.slug === "coach-a-3split-linear";
 }
 
 function ProgramsList() {
@@ -117,13 +115,19 @@ function ProgramsList() {
             <div><strong>{g.coach?.display_name ?? "燃记编辑部"}</strong><small>{g.coach?.title || "燃记原创"} · {g.count} 套计划</small></div>
           </div>
           <div className="pg-grid-2">
-            {g.programs.map((p, i) => {
-              const flagship = isFlagshipProgram(p, g.coach, g.programs, i);
+            {g.programs.map((p) => {
+              const flagship = isFlagshipProgram(p, g.coach);
               return <article
                 key={p.slug}
                 className={`pg-card ${flagship ? "tone-block is-flagship" : "pg-card-white"}`}
                 data-testid="program-card"
                 data-flagship={flagship ? "true" : "false"}
+                style={{ cursor: "pointer" }}
+                onClick={(e) => {
+                  const target = e.target as HTMLElement | null;
+                  if (target?.closest("button, a")) return;
+                  router.push(`/programs/${p.slug}`);
+                }}
               >
                 <span className="pg-weeks">{weeksLabel(p.duration_weeks)}</span>
                 <div className="pg-art-tile" aria-hidden="true">
@@ -142,16 +146,16 @@ function ProgramsList() {
                   </div>
                 </Link>
                 {flagship ? (
-                  <div className="pg-row pg-flagship-cta" style={{ position: "relative", zIndex: 1 }}>
-                    <button className="pg-btn accent full" style={{ flex: 1 }} onClick={() => quickAdd(p)} disabled={adding === p.slug}>
+                  <div className="pg-row pg-flagship-cta" style={{ position: "relative", zIndex: 2 }}>
+                    <button type="button" className="pg-btn accent" style={{ flex: 1 }} onClick={() => quickAdd(p)} disabled={adding === p.slug}>
                       <Plus size={18} /> {adding === p.slug ? "正在加入…" : "加入我的训练"}
                     </button>
-                    <Link className="pg-icon-btn is-dark" href={`/programs/${p.slug}`} aria-label={`查看${p.title}详情`} style={{ width: 48, height: 48 }}>
-                      <ChevronRight size={18} />
+                    <Link className="pg-detail-link is-dark" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
+                      查看详情 <ChevronRight size={15} />
                     </Link>
                   </div>
                 ) : (
-                  <div className="pg-card-footer" style={{ position: "relative", zIndex: 1 }}>
+                  <div className="pg-card-footer" style={{ position: "relative", zIndex: 2 }}>
                     <button
                       type="button"
                       className="pg-pill-cta"
@@ -160,14 +164,14 @@ function ProgramsList() {
                     >
                       <Plus size={15} /> {adding === p.slug ? "正在加入…" : "加入训练"}
                     </button>
-                    <Link className="pg-detail-link" href={`/programs/${p.slug}`} aria-label={`查看${p.title}详情`}>
+                    <Link className="pg-detail-link" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
                       查看详情 <ChevronRight size={15} />
                     </Link>
                   </div>
                 )}
               </article>;
             })}
-            {g.coach?.slug === "coach-a" && (goal === "全部" || goal === "减脂" || goal === "增肌") ? <article className="pg-card is-diet-tool" data-testid="diet-card">
+            {g.coach?.slug === "coach-a" && (goal === "全部" || goal === "减脂" || goal === "增肌") ? <article className="pg-card is-diet-tool" data-testid="diet-card" style={{ cursor: "pointer" }} onClick={(e) => { const target = e.target as HTMLElement | null; if (target?.closest("button, a")) return; router.push("/programs/diet"); }}>
               <span className="pg-weeks">饮食工具</span>
               <div className="pg-art-tile is-diet" aria-hidden="true">
                 <Utensils size={28} />

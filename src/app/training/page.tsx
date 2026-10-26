@@ -400,16 +400,16 @@ export default function TrainingPage() {
     <div className="page-stack">
       <header className="gym-compact-header" data-testid="training-compact-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 10px", borderRadius: "14px", background: "var(--surface, #fff)", border: "1px solid var(--line, #e2e7ee)" }}>
         <TrainingViews active="records" />
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
           <WorkoutReminderTrigger />
-          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700 }}>
+          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}>
             <Library size={14} /> 动作库
           </Link>
           <button
             type="button"
             data-testid="training-guide-reopen"
             onClick={toggleTrainingGuide}
-            style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}
           >
             ❓ 玩法引导
           </button>

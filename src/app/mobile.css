@@ -183,7 +183,8 @@ html[data-kb="open"] .sticky-save-bar {
   color: var(--accent-ink, var(--accent));
 }
 .quota-line {
-  margin: -4px 0 0;
+  margin: 2px 0;
+  line-height: 1.4;
   color: var(--muted);
   font-size: 12px;
 }
@@ -1305,4 +1306,398 @@ html[data-kb="open"] .sticky-save-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
+}
+
+
+/* ==========================================================================
+   2026-10-25 Real-Device & Foldable Viewport Fixes (/food, /training, /programs)
+   ========================================================================== */
+
+/* Prevent horizontal overflow in panels and grids across all viewports */
+.panel,
+.meal-entry-panel,
+.meal-top-draft-bar,
+.food-search-sticky,
+.library-search,
+.training-compact-form,
+.my-program-today {
+  min-width: 0;
+  max-width: 100%;
+}
+.meal-entry-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.meal-top-draft-bar {
+  flex-wrap: wrap;
+}
+.meal-top-draft-info {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+.meal-top-draft-actions {
+  flex: 0 0 auto;
+}
+
+/* Global compact header & pill styling (shared by /training/gym, /training, /programs) */
+.gym-compact-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gym-compact-pill,
+.workout-reminder-trigger {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #e6dccb);
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink, #1e1812);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 14, 8, 0.04);
+}
+.gym-compact-pill.is-active,
+.workout-reminder-trigger.is-active {
+  background: #fff4eb;
+  border-color: rgba(255, 106, 26, 0.45);
+  color: #c94700;
+}
+.workout-reminder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 32, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* Ensure .training-views tab pills have vertically centered text */
+.training-views a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+/* /training Quick Template strip (.template-strip-*, .template-chip-*) across all screen widths */
+.template-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fffcf7;
+  border: 1px solid var(--line, #e6dccb);
+  border-radius: 14px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.template-strip-label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #9a3412;
+  background: #ffedd5;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.template-strip-scroll {
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 0;
+}
+.template-strip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.template-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #eadfce;
+  border-radius: 999px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(30, 24, 18, 0.04);
+}
+.template-chip-main {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 5px 10px 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink, #1e1812);
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.template-chip-main:hover {
+  background: #fff7ed;
+  color: #c2410c;
+}
+.template-chip-del {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-left: 1px solid #efe6d8;
+  background: #faf5ee;
+  color: #8c7e70;
+  padding: 0 9px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.template-chip-del:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* /training compact form layout & non-overlapping submit button */
+.training-compact-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+}
+.compact-form-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.compact-form-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.muted-inline {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #6e6256);
+}
+.training-compact-form .training-top-selects {
+  display: grid;
+  grid-template-columns: minmax(104px, 0.85fr) minmax(0, 1.45fr);
+  gap: 8px;
+  min-width: 0;
+}
+.training-compact-form .training-metrics-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.training-compact-form .training-metrics-3col.is-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.training-compact-form .training-metrics-3col label,
+.training-compact-form .training-top-selects label {
+  margin: 0;
+  font-size: 12px;
+  min-width: 0;
+}
+.training-compact-form .training-metrics-3col input {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  width: 100%;
+}
+/* Critical fix: never let .sticky-save-bar float over .training-metrics-3col inputs */
+.training-compact-form .sticky-save-bar {
+  position: static !important;
+  bottom: auto !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  z-index: 1;
+}
+.training-compact-form .rest-timer {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #faf6f0;
+  border: 1px solid #ede3d5;
+}
+.training-compact-form .rest-timer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rest-timer-inline-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink, #1e1812);
+}
+.rest-timer-inline-title strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #ea580c;
+}
+.tiny-timer-btn,
+.tiny-icon-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #e2d6c5;
+  background: #ffffff;
+  color: var(--ink, #1e1812);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tiny-icon-btn {
+  padding: 4px 7px;
+}
+
+/* MyProgramToday styles across all screen widths (phone + foldable + desktop) */
+.my-program-today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.my-program-today-head::-webkit-details-marker {
+  display: none;
+}
+.my-program-today-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+.my-program-today-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.my-program-today-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.my-program-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f3ece2;
+  color: #5c5044;
+}
+.my-program-mini-stat.is-accent {
+  background: rgba(255, 106, 26, 0.14);
+  color: #c94700;
+}
+.my-program-today-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line, #e6dccb);
+}
+.my-program-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.my-program-wd-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border-radius: 8px;
+  background: rgba(15, 23, 32, 0.03);
+  font-size: 10px;
+  color: var(--muted);
+}
+.my-program-wd-pill.is-scheduled {
+  background: rgba(255, 106, 26, 0.1);
+  color: #b45309;
+  font-weight: 700;
+}
+.my-program-wd-pill.is-today {
+  outline: 1.5px solid #ff6a1a;
+  background: rgba(255, 106, 26, 0.16);
+  color: #9a3412;
+  font-weight: 800;
+}
+.my-program-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 32, 0.08);
+  overflow: hidden;
+}
+.my-program-progress-track > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6a1a, #f59e0b);
+}
+.plan-ex-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 106, 26, 0.14);
+  color: #c94700;
+  font-size: 11px;
+  font-weight: 800;
+  margin-right: 5px;
+}
+.my-program-footer-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
