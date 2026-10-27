@@ -132,21 +132,30 @@ export function getCurrentUser(request: NextRequest): PublicUser | null {
   }
 
   const db = getDb();
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const tokenHash = hashSessionToken(token);
   const row = db.prepare(`
-    SELECT users.id, users.email, users.name, users.role, users.status, users.created_at
+    SELECT users.id, users.email, users.name, users.role, users.status, users.created_at,
+           user_sessions.last_seen_at as session_last_seen_at
     FROM user_sessions
     JOIN users ON users.id = user_sessions.user_id
     WHERE user_sessions.token_hash = ?
       AND user_sessions.expires_at > ?
       AND users.status = 'active'
-  `).get(hashSessionToken(token), now) as PublicUser | undefined;
+  `).get(tokenHash, now) as (PublicUser & { session_last_seen_at?: string }) | undefined;
 
-  if (row) {
-    db.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE token_hash = ?").run(now, hashSessionToken(token));
+  if (!row) {
+    return null;
   }
 
-  return row ?? null;
+  const lastSeenMs = row.session_last_seen_at ? Date.parse(row.session_last_seen_at) : 0;
+  if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs > 5 * 60 * 1000) {
+    db.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE token_hash = ?").run(now, tokenHash);
+  }
+
+  const { session_last_seen_at: _unused, ...user } = row;
+  return user;
 }
 
 export function requireCurrentUser(request: NextRequest) {

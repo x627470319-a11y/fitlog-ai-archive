@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 
 export type ProgramsAccessInfo = {
   enabled: boolean;
@@ -16,6 +17,13 @@ export function getProgramsAccessSnapshot(): ProgramsAccessInfo {
 
 export function fetchProgramsAccessInfo(force = false): Promise<ProgramsAccessInfo> {
   if (!force && cachedInfo) return Promise.resolve(cachedInfo);
+  if (!force) {
+    const swrAccess = readSwrCache<ProgramsAccessInfo>("programs:access");
+    if (swrAccess) {
+      cachedInfo = swrAccess;
+      return Promise.resolve(swrAccess);
+    }
+  }
   if (!force && pendingPromise) return pendingPromise;
 
   pendingPromise = fetch(apiPath("/programs/access"))
@@ -32,6 +40,7 @@ export function fetchProgramsAccessInfo(force = false): Promise<ProgramsAccessIn
     .catch(() => ({ enabled: false, canViewCoachRealVideo: false }))
     .then((info) => {
       cachedInfo = info;
+      writeSwrCache("programs:access", info);
       pendingPromise = null;
       for (const l of listeners) l(info);
       return info;

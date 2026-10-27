@@ -8,10 +8,11 @@ import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MiniBarChart, MiniLineChart } from "@/components/TrendChart";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import type { CoachAdvice, DashboardData, QuotaSummary } from "@/lib/shared/types";
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
+  const [data, setData] = useState<DashboardData | null>(() => readSwrCacheInitial<DashboardData | null>("dashboard", null));
   const [advice, setAdvice] = useState<CoachAdvice | null>(null);
   const [adviceBusy, setAdviceBusy] = useState(false);
   const [adviceError, setAdviceError] = useState("");
@@ -45,6 +46,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
+    const cached = readSwrCache<DashboardData>("dashboard");
+    if (cached) {
+      setData(cached);
+    }
+
     fetch(apiPath("/dashboard"))
       .then((response) => {
         if (response.status === 401) {
@@ -55,10 +61,14 @@ export default function DashboardPage() {
         return response.json();
       })
       .then((nextData: DashboardData) => {
-        if (active) setData(nextData);
+        writeSwrCache("dashboard", nextData);
+        if (active) {
+          setData(nextData);
+          setError("");
+        }
       })
       .catch((fetchError: Error) => {
-        if (active) setError(fetchError.message);
+        if (active && !cached) setError(fetchError.message);
       });
 
     return () => {

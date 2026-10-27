@@ -10,6 +10,7 @@ import { syncThemeWithServer } from "@/lib/client/themeClient";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { ViewportWatcher } from "@/components/ViewportWatcher";
 import { useBackToClose } from "@/lib/client/sheetHistory";
+import { clearAllSwrCache, markSwrHydrated, readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 
 const navItems: Array<{ href: string; label: string; icon: typeof Activity; also?: string[] }> = [
   { href: "/", label: "首页", icon: Activity },
@@ -32,22 +33,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthPage = ["/login", "/register", "/setup", "/forgot-password", "/reset-password", "/welcome"].includes(pathname);
 
   useEffect(() => {
+    markSwrHydrated();
+  }, []);
+
+  useEffect(() => {
     if (isAuthPage) {
       setUser(null);
       return;
     }
 
+    const cachedUser = readSwrCache<PublicUser>("auth:me");
+    if (cachedUser) {
+      setUser(cachedUser);
+    }
+
     fetch(apiPath("/auth/me"))
       .then((response) => response.json())
       .then((data) => {
-        setUser(data.user ?? null);
-        if (data.user && themeSyncedFor !== data.user.id) {
-          themeSyncedFor = data.user.id;
-          syncThemeWithServer().catch(() => null);
+        const nextUser = (data.user ?? null) as PublicUser | null;
+        setUser(nextUser);
+        if (nextUser) {
+          writeSwrCache("auth:me", nextUser);
+          if (themeSyncedFor !== nextUser.id) {
+            themeSyncedFor = nextUser.id;
+            syncThemeWithServer().catch(() => null);
+          }
+        } else {
+          clearAllSwrCache();
         }
       })
-      .catch(() => setUser(null));
-  }, [isAuthPage, pathname]);
+      .catch(() => {
+        if (!cachedUser) setUser(null);
+      });
+  }, [isAuthPage]);
 
   function requestLogout() {
     setConfirmLogout(true);
@@ -106,6 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function logout() {
+    clearAllSwrCache();
     await fetch(apiPath("/auth/logout"), { method: "POST" });
     window.location.href = appPath("/login");
   }

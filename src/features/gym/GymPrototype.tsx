@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
 import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
@@ -137,6 +138,7 @@ export function GymPrototype() {
   const {machines, room} = useMemo(() => placeLayout(library.layout, library.catalog), [library.layout, library.catalog]);
   const ids = useMemo(() => library.layout.items.map(item => item.id), [library.layout]);
   const [view, setView] = useState<"2d" | "3d" | "list">("3d");
+  const [viewHydrated, setViewHydrated] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const backToOverview = () => { setFocusId(null); setResetKey(k => k + 1); };
   const [exitingView, setExitingView] = useState<"2d" | "3d" | null>(null);
@@ -150,11 +152,11 @@ export function GymPrototype() {
   const viewportRef = useRef<HTMLDivElement>(null);
 
   // 名师计划跟练 state
-  const [userPrograms, setUserPrograms] = useState<UserProgram[]>([]);
+  const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
-  const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>([]);
+  const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
   const [restTimer, setRestTimer] = useState<{
     until: number;
     total: number;
@@ -180,11 +182,30 @@ export function GymPrototype() {
         setFilterMode("steps");
         initialProgramModeRef.current = true;
       }
+      const viewParam = sp.get("view");
+      if (viewParam === "list" || viewParam === "2d" || viewParam === "3d") {
+        setView(viewParam);
+      }
     } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
     let alive = true;
+    const cachedProgs = readSwrCache<UserProgram[]>("programs:mine");
+    const cachedLogs = readSwrCache<TrainingLog[]>("training:logs");
+    if (cachedLogs) setTrainingLogs(cachedLogs);
+    if (cachedProgs) {
+      setUserPrograms(cachedProgs);
+      if (cachedProgs.length) {
+        const firstProg = cachedProgs[0];
+        setActiveProgramId(firstProg.id);
+        const wd = weekdayIndex(new Date());
+        const schedDay = firstProg.data.schedule[wd];
+        const fallbackDay = firstProg.data.days[0]?.day_index ?? 1;
+        setActiveDayIndex(schedDay ?? fallbackDay);
+      }
+    }
+
     checkProgramsAccess().then(async (ok) => {
       if (!ok) return;
       const [mRes, lRes] = await Promise.all([
@@ -193,8 +214,11 @@ export function GymPrototype() {
       ]);
       if (!alive) return;
       const progs = (mRes.programs ?? []) as UserProgram[];
+      const nextLogs = (lRes.logs ?? []) as TrainingLog[];
       setUserPrograms(progs);
-      setTrainingLogs((lRes.logs ?? []) as TrainingLog[]);
+      setTrainingLogs(nextLogs);
+      writeSwrCache("programs:mine", progs);
+      writeSwrCache("training:logs", nextLogs);
       if (progs.length) {
         const firstProg = progs[0];
         setActiveProgramId(firstProg.id);
@@ -220,11 +244,15 @@ export function GymPrototype() {
       if (window.localStorage.getItem("fitlog_gym_guide_dismissed_v1") === "1") {
         setShowBeginnerGuide(false);
       }
-      const savedView = window.localStorage.getItem("fitlog_gym_view_mode_v1");
-      if (savedView === "3d" || savedView === "2d" || savedView === "list") {
-        setView(savedView);
+      const urlView = new URLSearchParams(window.location.search).get("view");
+      if (urlView !== "list" && urlView !== "2d" && urlView !== "3d") {
+        const savedView = window.localStorage.getItem("fitlog_gym_view_mode_v1");
+        if (savedView === "3d" || savedView === "2d" || savedView === "list") {
+          setView(savedView);
+        }
       }
     } catch { /* ignore */ }
+    setViewHydrated(true);
   }, []);
 
   const dismissBeginnerGuide = useCallback(() => {
@@ -1233,7 +1261,7 @@ export function GymPrototype() {
         <section className="gym-stage" aria-label="场馆地图">
           {view !== "list" ? <div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
-              {layer === "3d" ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} routePath={routePath} />}
+              {layer === "3d" ? (viewHydrated ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : null) : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} routePath={routePath} />}
             </div> : null)}
             <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
               <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>

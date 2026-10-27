@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Plus, Sparkles, Utensils } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { ErrorBlock } from "@/components/StatusViews";
 import { programGoals, programLevels, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { useCoachVideoAccess } from "@/features/programs/access";
@@ -28,8 +29,8 @@ function ProgramsList() {
   const router = useRouter();
   const params = useSearchParams();
   const tab = params.get("tab") === "mine" ? "mine" : "library";
-  const [data, setData] = useState<ListData | null>(null);
-  const [mine, setMine] = useState<UserProgram[] | null>(null);
+  const [data, setData] = useState<ListData | null>(() => readSwrCacheInitial<ListData | null>("programs:list", null));
+  const [mine, setMine] = useState<UserProgram[] | null>(() => readSwrCacheInitial<UserProgram[] | null>("programs:mine", null));
   const [error, setError] = useState("");
   const [goal, setGoal] = useState("全部");
   const [level, setLevel] = useState("全部");
@@ -37,9 +38,21 @@ function ProgramsList() {
   const [equip, setEquip] = useState<(typeof EQUIP)[number]["k"]>("all");
   const [adding, setAdding] = useState("");
   useEffect(() => {
+    const cachedList = readSwrCache<ListData>("programs:list");
+    const cachedMine = readSwrCache<UserProgram[]>("programs:mine");
+    if (cachedList) setData(cachedList);
+    if (cachedMine) setMine(cachedMine);
+
     Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[] }>("/programs/mine")])
-      .then(([list, my]) => { setData(list); setMine(my.programs); })
-      .catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
+      .then(([list, my]) => {
+        setData(list);
+        setMine(my.programs);
+        writeSwrCache("programs:list", list);
+        writeSwrCache("programs:mine", my.programs);
+      })
+      .catch((e) => {
+        if (!cachedList) setError(e instanceof Error ? e.message : "加载失败");
+      });
   }, []);
   const filtered = useMemo(() => (data?.programs ?? []).filter((p) =>
     (goal === "全部" || p.goal === goal) && (level === "全部" || p.level === level) &&

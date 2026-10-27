@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 import type { Exercise } from "@/lib/shared/types";
 import { DEFAULT_EQUIPMENT, type GymEquipment } from "./demo";
 import { buildGymCatalog } from "./catalog";
@@ -110,17 +111,55 @@ export function useGymLibrary() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError("");
+    setError("");
+    const cachedExercises = readSwrCache<Exercise[]>("exercises:all");
+    const cachedUser = readSwrCache<{ id: number }>("auth:me");
+    const cachedRemote = readSwrCache<Record<string, unknown>>("gym:layout");
+    let hydratedFromCache = false;
+
+    if (cachedExercises?.length && cachedUser?.id) {
+      try {
+        const uid = Number(cachedUser.id);
+        const nextCatalog = buildGymCatalog(cachedExercises);
+        const remoteJson = cachedRemote?.layout ? JSON.stringify(cachedRemote.layout) : null;
+        let localJson: string | null = null;
+        if (!remoteJson) { try { localJson = localStorage.getItem(gymStorageKey(uid)); } catch { localJson = null; } }
+        const raw = remoteJson ?? localJson;
+        const result = readStoredLayout(raw, nextCatalog, DEFAULT_EQUIPMENT);
+        const savedJson = serializeLayout(result.layout);
+        const parsedPresets = parseServerPresets(cachedRemote ?? null, savedJson, nextCatalog);
+        setUserId(uid);
+        setCatalog(nextCatalog);
+        setLayout(result.layout);
+        setSaved(savedJson);
+        setActiveSlot(parsedPresets.activeSlot);
+        setPresets(parsedPresets.presets);
+        setLoading(false);
+        hydratedFromCache = true;
+      } catch {
+        // fallback to network fetch
+      }
+    }
+
+    if (!hydratedFromCache) {
+      setLoading(true);
+    }
+
     async function load() {
       try {
         const responses = await Promise.all([
           fetch(apiPath("/exercises"), { signal: controller.signal }),
-          fetch(apiPath("/auth/me"), { signal: controller.signal }),
+          cachedUser?.id
+            ? Promise.resolve(new Response(JSON.stringify({ user: cachedUser }), { status: 200 }))
+            : fetch(apiPath("/auth/me"), { signal: controller.signal }),
           fetch(apiPath("/gym/layout"), { signal: controller.signal })
         ]);
         if (responses.slice(0, 2).some(r => !r.ok)) throw new Error("训练库暂时加载失败，请重试。");
         const [data, account, remote] = await Promise.all(responses.map(r => r.ok ? r.json() : Promise.resolve(null)));
         if (!account?.user?.id || !Array.isArray(data?.exercises)) throw new Error("无法读取当前账号的训练库，请重新登录后重试。");
+        writeSwrCache("exercises:all", data.exercises);
+        if (account.user) writeSwrCache("auth:me", account.user);
+        if (remote) writeSwrCache("gym:layout", remote);
         const uid = Number(account.user.id);
         const nextCatalog = buildGymCatalog(data.exercises as Exercise[]);
         const localKey = gymStorageKey(uid);
@@ -165,7 +204,7 @@ export function useGymLibrary() {
             .then(() => setSaveMessage(`已把本机保存的场馆同步到账号，${SYNC_NOTE}`))
             .catch(() => { setSaved(""); setSaveMessage("本机场馆还没同步到账号，请点击保存场馆。"); });
         }
-      } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "训练库加载失败。"); }
+      } catch (e) { if (!controller.signal.aborted && !hydratedFromCache) setError(e instanceof Error ? e.message : "训练库加载失败。"); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     }
     void load(); return () => controller.abort();

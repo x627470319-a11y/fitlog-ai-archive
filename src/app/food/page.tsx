@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Camera, Copy, FileText, PenLine, Plus, Save, Search, Sparkles, Star, Trash2, UploadCloud, X } from "lucide-react";
 import { FoodRow } from "@/components/FoodRow";
 import { useBackToClose } from "@/lib/client/sheetHistory";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -112,18 +113,22 @@ export default function FoodPage() {
   const [items, setItems] = useState<MealAnalysisItem[]>([]);
   const [confidence, setConfidence] = useState<Confidence>("medium");
   const [note, setNote] = useState("图片估算存在误差，建议根据实际重量手动修正。");
-  const [logs, setLogs] = useState<FoodLog[]>([]);
-  const [favoriteFoods, setFavoriteFoods] = useState<FavoriteFood[]>([]);
-  const [libraryFoods, setLibraryFoods] = useState<FoodLibraryItem[]>([]);
+  const [logs, setLogs] = useState<FoodLog[]>(() => readSwrCacheInitial<FoodLog[]>("food:logs", []));
+  const [favoriteFoods, setFavoriteFoods] = useState<FavoriteFood[]>(() => readSwrCacheInitial<FavoriteFood[]>("food:favorites", []));
+  const [libraryFoods, setLibraryFoods] = useState<FoodLibraryItem[]>(() =>
+    readSwrCacheInitial<{ foods: FoodLibraryItem[]; total: number } | null>("food:library::全部:全部", null)?.foods ?? []
+  );
   // QA2 #16: render 24 quick foods first (was 120 cards / 2.4k DOM nodes), more on demand.
   const [quickVisible, setQuickVisible] = useState(QUICK_FOOD_PAGE);
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryCategory, setLibraryCategory] = useState("全部");
   const [libraryQuality, setLibraryQuality] = useState<FoodDataQualityLevel | "全部">("全部");
   const [libraryLoading, setLibraryLoading] = useState(false);
-  const [libraryTotal, setLibraryTotal] = useState(0);
+  const [libraryTotal, setLibraryTotal] = useState(() =>
+    readSwrCacheInitial<{ foods: FoodLibraryItem[]; total: number } | null>("food:library::全部:全部", null)?.total ?? 0
+  );
   const [selectedLibraryFood, setSelectedLibraryFood] = useState<FoodLibraryItem | null>(null);
-  const [quota, setQuota] = useState<QuotaSummary | null>(null);
+  const [quota, setQuota] = useState<QuotaSummary | null>(() => readSwrCacheInitial<QuotaSummary | null>("food:quota", null));
   const [lastAiRun, setLastAiRun] = useState<AiRunInfo | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -241,39 +246,65 @@ export default function FoodPage() {
   useBackToClose(editorOpen && items.length > 0, () => setEditorOpen(false));
 
   async function loadLogs() {
+    const cached = readSwrCache<FoodLog[]>("food:logs");
+    if (cached) setLogs(cached);
     const response = await fetch(apiPath("/food/logs"));
     const data = await response.json();
-    setLogs(data.logs ?? []);
+    const nextLogs = (data.logs ?? []) as FoodLog[];
+    setLogs(nextLogs);
+    writeSwrCache("food:logs", nextLogs);
   }
 
   async function loadQuota() {
+    const cached = readSwrCache<QuotaSummary>("food:quota");
+    if (cached) setQuota(cached);
     const response = await fetch(apiPath("/quota"));
     const data = await response.json();
-    if (response.ok) setQuota(data.quota ?? null);
+    if (response.ok) {
+      const nextQuota = (data.quota ?? null) as QuotaSummary | null;
+      setQuota(nextQuota);
+      if (nextQuota) writeSwrCache("food:quota", nextQuota);
+    }
   }
 
   async function loadFavoriteFoods() {
+    const cached = readSwrCache<FavoriteFood[]>("food:favorites");
+    if (cached) setFavoriteFoods(cached);
     const response = await fetch(apiPath("/foods/favorites"));
     const data = await response.json();
-    if (response.ok) setFavoriteFoods(data.foods ?? []);
+    if (response.ok) {
+      const nextFavs = (data.foods ?? []) as FavoriteFood[];
+      setFavoriteFoods(nextFavs);
+      writeSwrCache("food:favorites", nextFavs);
+    }
   }
 
   async function loadFoodLibrary(query = libraryQuery, category = libraryCategory, quality = libraryQuality) {
-    setLibraryLoading(true);
+    const cacheKey = `food:library:${query.trim()}:${category}:${quality}`;
+    const cached = readSwrCache<{ foods: FoodLibraryItem[]; total: number }>(cacheKey);
+    if (cached) {
+      setLibraryFoods(cached.foods);
+      setLibraryTotal(cached.total);
+    } else {
+      setLibraryLoading(true);
+    }
     try {
+      const isDefaultBrowse = !query.trim() && category === "全部" && quality === "全部";
       const params = new URLSearchParams({
         q: query,
         category,
         quality,
-        limit: "120"
+        limit: isDefaultBrowse ? "36" : "120"
       });
       const response = await fetch(apiPath(`/foods/library?${params.toString()}`));
       const data = await response.json();
       if (response.ok) {
-        const foods = data.foods ?? [];
+        const foods = (data.foods ?? []) as FoodLibraryItem[];
+        const total = Number.isFinite(data.total) ? data.total : foods.length;
         setLibraryFoods(foods);
         setQuickVisible(QUICK_FOOD_PAGE);
-        setLibraryTotal(Number.isFinite(data.total) ? data.total : foods.length);
+        setLibraryTotal(total);
+        writeSwrCache(cacheKey, { foods, total });
       }
     } finally {
       setLibraryLoading(false);
@@ -286,6 +317,7 @@ export default function FoodPage() {
       if (!response.ok) return null;
 
       const data = (await response.json()) as DashboardData;
+      writeSwrCache("dashboard", data);
       const calorieBalance = Math.round(data.energy_balance.calorie_balance);
       const calorieDeficit = Math.round(data.energy_balance.calorie_deficit);
       const calorieBalanceLow = Math.round(data.energy_balance.calorie_balance_low);

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Dumbbell } from "lucide-react";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
@@ -68,12 +69,17 @@ function draftFor(e: UserProgramExercise, day: UserProgramDay, program: UserProg
 export function MyProgramToday({ variant, logs, exercises, onRecord }: {
   variant: "plan" | "training"; logs?: TrainingLog[]; exercises?: Exercise[]; onRecord?: (draft: TrainingPlanDraft, label: string) => void;
 }) {
-  const [mine, setMine] = useState<UserProgram[] | null>(null);
-  const [ownLogs, setOwnLogs] = useState<TrainingLog[]>([]);
+  const [mine, setMine] = useState<UserProgram[] | null>(() => readSwrCacheInitial<UserProgram[] | null>("programs:mine", null));
+  const [ownLogs, setOwnLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
   const [collapsed, setCollapsed] = useState(false);
   const needLogs = !logs;
   useEffect(() => {
     let alive = true;
+    const cachedMine = readSwrCache<UserProgram[]>("programs:mine");
+    const cachedLogs = needLogs ? readSwrCache<TrainingLog[]>("training:logs") : null;
+    if (cachedMine) setMine(cachedMine);
+    if (cachedLogs) setOwnLogs(cachedLogs);
+
     checkProgramsAccess().then(async (ok) => {
       if (!ok) return;
       const [m, l] = await Promise.all([
@@ -81,8 +87,14 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
         !needLogs ? Promise.resolve(null) : fetch(apiPath("/training/logs")).then((r) => (r.ok ? r.json() : { logs: [] }))
       ]);
       if (!alive) return;
-      setMine(m.programs ?? []);
-      if (l) setOwnLogs(l.logs ?? []);
+      const nextMine = (m.programs ?? []) as UserProgram[];
+      setMine(nextMine);
+      writeSwrCache("programs:mine", nextMine);
+      if (l) {
+        const nextLogs = (l.logs ?? []) as TrainingLog[];
+        setOwnLogs(nextLogs);
+        writeSwrCache("training:logs", nextLogs);
+      }
     }).catch(() => null);
     return () => { alive = false; };
   }, [needLogs]);

@@ -831,11 +831,36 @@ function buildFoodLibraryFilterQuery(filters?: FoodLibraryFilters) {
 /** 食物库总量已超过 2000（内置 + USDA），全量读取的上限放宽到 5000 */
 export const FOOD_LIBRARY_MAX_LIMIT = 5000;
 
+const foodLibraryQueryCache = new Map<string, { items: FoodLibraryItem[]; ts: number }>();
+const foodLibraryCountCache = new Map<string, { count: number; ts: number }>();
+const exercisesQueryCache = new Map<string, { items: Exercise[]; ts: number }>();
+const DICT_CACHE_TTL_MS = 60_000;
+
+export function invalidateFoodLibraryCache() {
+  foodLibraryQueryCache.clear();
+  foodLibraryCountCache.clear();
+}
+
 export function getFoodLibraryItems(filters?: FoodLibraryFilters) {
+  const limitVal = Math.max(1, Math.min(FOOD_LIBRARY_MAX_LIMIT, Math.round(filters?.limit ?? 120)));
+  const offsetVal = Math.max(0, Math.round(filters?.offset ?? 0));
+  const cacheKey = JSON.stringify({
+    q: filters?.q?.trim() ?? "",
+    category: filters?.category ?? "全部",
+    calibration: filters?.calibration ?? "all",
+    quality: filters?.quality ?? "all",
+    limit: limitVal,
+    offset: offsetVal
+  });
+  const cached = foodLibraryQueryCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < DICT_CACHE_TTL_MS) {
+    return cached.items;
+  }
+
   const db = getDb();
   const { where, params } = buildFoodLibraryFilterQuery(filters);
-  params.limit = Math.max(1, Math.min(FOOD_LIBRARY_MAX_LIMIT, Math.round(filters?.limit ?? 120)));
-  params.offset = Math.max(0, Math.round(filters?.offset ?? 0));
+  params.limit = limitVal;
+  params.offset = offsetVal;
   // 有搜索词时：完全匹配 > 前缀匹配 > 别名完全匹配 > 其他；同档内内置/自定义优先于 USDA 扩展
   const searchRank = params.qExact !== undefined
     ? `CASE
@@ -870,10 +895,24 @@ export function getFoodLibraryItems(filters?: FoodLibraryFilters) {
     LIMIT @limit OFFSET @offset
   `).all(params) as FoodLibraryRow[];
 
-  return rows.map(foodLibraryRowToItem);
+  const items = rows.map(foodLibraryRowToItem);
+  if (foodLibraryQueryCache.size > 100) foodLibraryQueryCache.clear();
+  foodLibraryQueryCache.set(cacheKey, { items, ts: Date.now() });
+  return items;
 }
 
 export function countFoodLibraryItems(filters?: FoodLibraryFilters) {
+  const cacheKey = JSON.stringify({
+    q: filters?.q?.trim() ?? "",
+    category: filters?.category ?? "全部",
+    calibration: filters?.calibration ?? "all",
+    quality: filters?.quality ?? "all"
+  });
+  const cached = foodLibraryCountCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < DICT_CACHE_TTL_MS) {
+    return cached.count;
+  }
+
   const db = getDb();
   const { where, params } = buildFoodLibraryFilterQuery(filters);
   const row = db.prepare(`
@@ -882,7 +921,10 @@ export function countFoodLibraryItems(filters?: FoodLibraryFilters) {
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
   `).get(params) as { total: number } | undefined;
 
-  return row?.total ?? 0;
+  const count = row?.total ?? 0;
+  if (foodLibraryCountCache.size > 100) foodLibraryCountCache.clear();
+  foodLibraryCountCache.set(cacheKey, { count, ts: Date.now() });
+  return count;
 }
 
 export function getFoodLibraryItemById(id: number) {
@@ -930,6 +972,7 @@ export function createFoodLibraryItem(input: FoodLibraryInput) {
     updated_at: now
   });
 
+  invalidateFoodLibraryCache();
   return getFoodLibraryItemById(Number(result.lastInsertRowid));
 }
 
@@ -968,12 +1011,14 @@ export function updateFoodLibraryItem(id: number, input: FoodLibraryInput) {
   });
 
   if (result.changes === 0) return null;
+  invalidateFoodLibraryCache();
   return getFoodLibraryItemById(id);
 }
 
 export function deleteFoodLibraryItem(id: number) {
   const db = getDb();
   const result = db.prepare("DELETE FROM food_library WHERE id = ?").run(id);
+  invalidateFoodLibraryCache();
   return result.changes > 0;
 }
 
@@ -1236,6 +1281,17 @@ export function getExercises(filters?: {
   equipment?: string;
   q?: string;
 }) {
+  const cacheKey = JSON.stringify({
+    muscle_group: filters?.muscle_group ?? "",
+    training_type: filters?.training_type ?? "",
+    equipment: filters?.equipment ?? "",
+    q: filters?.q?.trim() ?? ""
+  });
+  const cached = exercisesQueryCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < DICT_CACHE_TTL_MS) {
+    return cached.items;
+  }
+
   const db = getDb();
   const where: string[] = [];
   const params: Record<string, string> = {};
@@ -1286,7 +1342,9 @@ export function getExercises(filters?: {
       id ASC
   `;
 
-  return db.prepare(sql).all(params) as Exercise[];
+  const items = db.prepare(sql).all(params) as Exercise[];
+  exercisesQueryCache.set(cacheKey, { items, ts: Date.now() });
+  return items;
 }
 
 export function getQuotaSummary(userId: number): QuotaSummary {

@@ -12,6 +12,7 @@ import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
 import { countTrainingSessions, formatVolumeKg } from "@/lib/shared/trainingStats";
@@ -53,9 +54,9 @@ const weeklyTargetMuscles = ["胸", "背", "肩", "腿", "臀", "核心"];
 
 export default function TrainingPage() {
   const [form, setForm] = useState<FormState>(defaultForm);
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [logs, setLogs] = useState<TrainingLog[]>([]);
-  const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
+  const [exercises, setExercises] = useState<Exercise[]>(() => readSwrCacheInitial<Exercise[]>("exercises:all", []));
+  const [logs, setLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
+  const [templates, setTemplates] = useState<TrainingTemplate[]>(() => readSwrCacheInitial<TrainingTemplate[]>("training:templates", []));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -113,6 +114,13 @@ export default function TrainingPage() {
   }, [timerRemaining, timerRunning]);
 
   async function loadData() {
+    const cachedEx = readSwrCache<Exercise[]>("exercises:all");
+    const cachedLogs = readSwrCache<TrainingLog[]>("training:logs");
+    const cachedTemplates = readSwrCache<TrainingTemplate[]>("training:templates");
+    if (cachedEx) setExercises(cachedEx);
+    if (cachedLogs) setLogs(cachedLogs);
+    if (cachedTemplates) setTemplates(cachedTemplates);
+
     const [exerciseResponse, logsResponse, templateResponse] = await Promise.all([
       fetch(apiPath("/exercises")),
       fetch(apiPath("/training/logs")),
@@ -121,9 +129,15 @@ export default function TrainingPage() {
     const exerciseData = await exerciseResponse.json();
     const logsData = await logsResponse.json();
     const templateData = await templateResponse.json();
-    setExercises(exerciseData.exercises ?? []);
-    setLogs(logsData.logs ?? []);
-    setTemplates(templateData.templates ?? []);
+    const nextEx = (exerciseData.exercises ?? []) as Exercise[];
+    const nextLogs = (logsData.logs ?? []) as TrainingLog[];
+    const nextTemplates = (templateData.templates ?? []) as TrainingTemplate[];
+    setExercises(nextEx);
+    setLogs(nextLogs);
+    setTemplates(nextTemplates);
+    writeSwrCache("exercises:all", nextEx);
+    writeSwrCache("training:logs", nextLogs);
+    writeSwrCache("training:templates", nextTemplates);
 
     const planDraft = readTrainingPlanDraft();
     if (planDraft) {

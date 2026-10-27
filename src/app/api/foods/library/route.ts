@@ -25,12 +25,18 @@ export function GET(request: NextRequest) {
       const all = getFoodLibraryItems({ ...filters, limit: FOOD_LIBRARY_MAX_LIMIT, offset: 0 }).filter((food) => food.health_level === health);
       const start = Math.max(0, Math.round(filters.offset));
       const size = Math.max(1, Math.min(500, Math.round(filters.limit)));
-      return NextResponse.json({ foods: all.slice(start, start + size), total: all.length });
+      return NextResponse.json(
+        { foods: all.slice(start, start + size), total: all.length },
+        { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=300" } }
+      );
     }
     const foods = getFoodLibraryItems(filters);
     const total = countFoodLibraryItems(filters);
 
-    return NextResponse.json({ foods, total });
+    return NextResponse.json(
+      { foods, total },
+      { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=300" } }
+    );
   } catch (error) {
     return jsonFromError(error, "食物库加载失败");
   }

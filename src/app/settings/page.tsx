@@ -6,6 +6,7 @@ import { ChevronRight, Palette, Plus, Save, Trash2, LogOut } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
+import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
 import { SETTINGS_LIMITS, validateSettingsInput } from "@/lib/shared/limits";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
@@ -15,10 +16,10 @@ import { activityLevels, trainingExperiences } from "@/lib/shared/types";
 const goals: GoalType[] = ["减脂", "维持", "增肌"];
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [weightLogs, setWeightLogs] = useState<WeightLog[]>([]);
+  const [settings, setSettings] = useState<UserSettings | null>(() => readSwrCacheInitial<UserSettings | null>("user:settings", null));
+  const [weightLogs, setWeightLogs] = useState<WeightLog[]>(() => readSwrCacheInitial<WeightLog[]>("weight:logs", []));
   const [weightDate, setWeightDate] = useState(todayLocalDate());
-  const [weightValue, setWeightValue] = useState(0);
+  const [weightValue, setWeightValue] = useState(() => Number(readSwrCacheInitial<UserSettings | null>("user:settings", null)?.weight_kg ?? 0));
   const [deletingWeightDate, setDeletingWeightDate] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -31,22 +32,36 @@ export default function SettingsPage() {
   }, []);
 
   async function loadSettings() {
+    const cached = readSwrCache<UserSettings>("user:settings");
+    if (cached) {
+      setSettings(cached);
+      setWeightValue(Number(cached.weight_kg ?? 0));
+    }
     try {
       const response = await fetch(apiPath("/settings"));
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "设置加载失败");
       setSettings(data.settings);
       setWeightValue(Number(data.settings?.weight_kg ?? 0));
+      writeSwrCache("user:settings", data.settings);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "设置加载失败");
+      if (!cached) {
+        setError(loadError instanceof Error ? loadError.message : "设置加载失败");
+      }
     }
   }
 
   async function loadWeightLogs() {
+    const cached = readSwrCache<WeightLog[]>("weight:logs");
+    if (cached) setWeightLogs(cached);
     try {
       const response = await fetch(apiPath("/weight/logs?limit=14"));
       const data = await response.json();
-      if (response.ok) setWeightLogs(data.logs ?? []);
+      if (response.ok) {
+        const nextLogs = (data.logs ?? []) as WeightLog[];
+        setWeightLogs(nextLogs);
+        writeSwrCache("weight:logs", nextLogs);
+      }
     } catch {
       // 设置页主表单优先可用；体重列表失败时不阻断页面。
     }
@@ -76,6 +91,7 @@ export default function SettingsPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败");
       setSettings(data.settings);
+      writeSwrCache("user:settings", data.settings);
       setMessage("设置已保存，当前体重已同步到今天的体重趋势。");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "保存失败");

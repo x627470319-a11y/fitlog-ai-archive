@@ -18,7 +18,10 @@ export function GET(request: NextRequest) {
       q: searchParams.get("q") || undefined
     });
 
-    return NextResponse.json({ exercises });
+    return NextResponse.json(
+      { exercises },
+      { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=300" } }
+    );
   } catch (error) {
     return jsonFromError(error, "动作库加载失败");
   }

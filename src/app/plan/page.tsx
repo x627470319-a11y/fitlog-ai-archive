@@ -7,15 +7,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { hasSwrCacheInitial, readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
 import type { QuotaSummary, TrainingPlan, TrainingPlanDay, TrainingPlanDraft, TrainingPlanExercise } from "@/lib/shared/types";
 
 export default function PlanPage() {
   const router = useRouter();
-  const [plan, setPlan] = useState<TrainingPlan | null>(null);
-  const [quota, setQuota] = useState<QuotaSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [plan, setPlan] = useState<TrainingPlan | null>(() => readSwrCacheInitial<TrainingPlan | null>("training:plan", null));
+  const [quota, setQuota] = useState<QuotaSummary | null>(() => readSwrCacheInitial<QuotaSummary | null>("food:quota", null));
+  const [loading, setLoading] = useState(() => !hasSwrCacheInitial("training:plan"));
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -43,7 +44,15 @@ export default function PlanPage() {
   }, []);
 
   async function loadPlan() {
-    setLoading(true);
+    const cachedPlan = readSwrCache<TrainingPlan>("training:plan");
+    const cachedQuota = readSwrCache<QuotaSummary>("food:quota");
+    if (cachedPlan) {
+      setPlan(cachedPlan);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    if (cachedQuota) setQuota(cachedQuota);
     setError("");
 
     try {
@@ -57,9 +66,13 @@ export default function PlanPage() {
       if (!response.ok) throw new Error(data.error || "训练计划生成失败");
       setPlan(data.plan);
       setQuota(data.quota ?? null);
+      writeSwrCache("training:plan", data.plan);
+      if (data.quota) writeSwrCache("food:quota", data.quota);
       setMessage(data.refreshed_due_to_settings_change ? "检测到目标、训练天数或伤病限制已变化，已按最新资料刷新本地规则计划。" : "");
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "训练计划生成失败");
+      if (!cachedPlan) {
+        setError(loadError instanceof Error ? loadError.message : "训练计划生成失败");
+      }
     } finally {
       setLoading(false);
     }
@@ -81,6 +94,8 @@ export default function PlanPage() {
       if (!response.ok) throw new Error(data.error || "训练计划生成失败");
       setPlan(data.plan);
       setQuota(data.quota ?? null);
+      writeSwrCache("training:plan", data.plan);
+      if (data.quota) writeSwrCache("food:quota", data.quota);
       setMessage(data.notice ?? (data.plan?.used_fallback ? "AI 暂不可用，已使用本地规则生成训练计划。" : "智能训练计划已更新。"));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "训练计划生成失败");

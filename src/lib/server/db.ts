@@ -15,6 +15,7 @@ type DbGlobal = typeof globalThis & {
 
 const globalForDb = globalThis as DbGlobal;
 const migrationMarkerPath = path.join(DATA_DIR, ".multiuser-migrated");
+const seedMarkerPath = path.join(DATA_DIR, ".db-seed-v4");
 
 export function getDb() {
   if (!globalForDb.fitlogDb) {
@@ -22,6 +23,10 @@ export function getDb() {
     backupBeforeMultiuserMigration();
     const db = new Database(DB_PATH);
     db.pragma("journal_mode = WAL");
+    db.pragma("synchronous = NORMAL");
+    db.pragma("temp_store = MEMORY");
+    db.pragma("cache_size = -20000");
+    db.pragma("mmap_size = 268435456");
     db.pragma("foreign_keys = ON");
     initializeDb(db);
     markMultiuserMigrationComplete();
@@ -377,6 +382,9 @@ function initializeDb(db: Database.Database) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_food_logs_user_date ON food_logs(user_id, date);
+    CREATE INDEX IF NOT EXISTS idx_food_items_log_id ON food_items(food_log_id);
+    CREATE INDEX IF NOT EXISTS idx_food_library_source_cat ON food_library(source, category);
+    CREATE INDEX IF NOT EXISTS idx_exercises_muscle_group ON exercises(muscle_group, id);
     CREATE INDEX IF NOT EXISTS idx_favorite_foods_user_used ON favorite_foods(user_id, times_used DESC, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_food_library_category ON food_library(category, name);
     CREATE INDEX IF NOT EXISTS idx_food_library_name ON food_library(name);
@@ -414,14 +422,33 @@ function initializeDb(db: Database.Database) {
   ensureColumn(db, "food_library", "sugar_per_100g", "REAL");
   ensureColumn(db, "food_library", "sodium_mg_per_100g", "REAL");
   ensureColumn(db, "food_library", "source_ref", "TEXT NOT NULL DEFAULT ''");
-  backfillUserSettingsQuestionnaire(db);
   seedAiSettings(db);
-  seedFoodLibrary(db);
-  seedUsdaFoods(db);
-  seedExercises(db);
-  backfillExerciseDemoMedia(db);
-  refreshBuiltinDemoMedia(db);
-  initializeProgramTables(db);
+  const foodCount = (db.prepare("SELECT COUNT(*) as c FROM food_library").get() as { c: number }).c;
+  const exerciseCount = (db.prepare("SELECT COUNT(*) as c FROM exercises").get() as { c: number }).c;
+  const hasProgramsTable = Boolean(
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'programs'").get()
+  );
+  const expectedMinFoodCount = foodLibrarySeed.length + (usdaFoodData.foods?.length ?? 0) - 50;
+  const alreadySeeded =
+    fs.existsSync(seedMarkerPath) &&
+    foodCount >= expectedMinFoodCount &&
+    exerciseCount >= exerciseSeed.length &&
+    hasProgramsTable;
+
+  if (!alreadySeeded) {
+    backfillUserSettingsQuestionnaire(db);
+    seedFoodLibrary(db);
+    seedUsdaFoods(db);
+    seedExercises(db);
+    backfillExerciseDemoMedia(db);
+    refreshBuiltinDemoMedia(db);
+    initializeProgramTables(db);
+    try {
+      fs.writeFileSync(seedMarkerPath, new Date().toISOString());
+    } catch {
+      // ignore read-only fs errors
+    }
+  }
 }
 
 function seedFoodLibrary(db: Database.Database) {
