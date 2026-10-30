@@ -2970,3 +2970,35 @@ html .gym-page .mgym-drawer-close {
   font-weight: 800;
   cursor: pointer;
 }
+
+/* Log button while the venue layout is still loading */
+html .gym-page .mgym-complete-cta:disabled,
+html .gym-page .mgym-early-log-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  box-shadow: none;
+}
+html .gym-page .mgym-spin {
+  animation: mgym-spin 0.9s linear infinite;
+}
+@keyframes mgym-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .gym-page .mgym-spin { animation: none; }
+}
+
+/* Muscle drawer: catalog suggestions when the venue has no matching equipment */
+.mnav-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mnav-action-card.is-fallback {
+  border-style: dashed;
+}
+.mnav-action-add-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ea580c;
+}

@@ -17,6 +17,7 @@ import {
   GYM_MUSCLE_FILTERS,
   GYM_SUB_MUSCLES,
   actionMatchesMuscleFilter,
+  normalizeEquipmentCategory,
   resolveSubMuscle,
 } from "./catalog";
 import type { GymAction, GymEquipment, GymMachine, GymMuscleFilterId } from "./demo";
@@ -49,6 +50,7 @@ export function MuscleNavigator({
   collapsed = false,
   onToggleCollapsed,
   autoCollapseOnPick = true,
+  fallbackMachines,
 }: {
   machines: readonly (GymMachine | GymEquipment)[];
   selectedMuscle: GymMuscleFilterId;
@@ -64,6 +66,8 @@ export function MuscleNavigator({
   collapsed?: boolean;
   onToggleCollapsed?: (next: boolean) => void;
   autoCollapseOnPick?: boolean;
+  /** Full equipment catalog: used to suggest exercises when the venue has nothing for this muscle. */
+  fallbackMachines?: readonly (GymMachine | GymEquipment)[];
 }) {
   const [inputMode, setInputMode] = useState<"map" | "text">(defaultInputMode);
   const [bodySide, setBodySide] = useState<"front" | "back">(() =>
@@ -153,6 +157,40 @@ export function MuscleNavigator({
         return 0;
       });
   }, [allMachineActions, selectedMuscle, selectedSubMuscle]);
+
+  // Suggestions from the catalog when the venue has no equipment for this muscle.
+  // Bodyweight / free-weight moves first since they need little or no extra equipment.
+  const fallbackActions = useMemo(() => {
+    if (matchedActions.length > 0 || !fallbackMachines?.length || selectedMuscle === "all") return [];
+    const placedIds = new Set(machines.map((m) => m.id));
+    const rank = (eq?: string) => {
+      const cat = normalizeEquipmentCategory(eq);
+      return cat === "bodyweight" ? 0 : cat === "free" ? 1 : cat === "cable" ? 2 : 3;
+    };
+    const list: MatchedGymActionItem[] = [];
+    const seenNames = new Set<string>();
+    for (const m of fallbackMachines) {
+      if (placedIds.has(m.id)) continue;
+      for (const a of m.actions) {
+        if (!actionMatchesMuscleFilter(a, selectedMuscle, selectedSubMuscle)) continue;
+        if (seenNames.has(a.name)) continue;
+        seenNames.add(a.name);
+        const sub = resolveSubMuscle(a.name, a.muscleGroup, a.trainingType ?? (a.timed ? "有氧运动" : undefined));
+        list.push({
+          machineId: m.id,
+          machineName: m.name,
+          action: a,
+          subMuscleId: sub.subMuscleId,
+          subMuscleLabel: sub.subMuscleLabel,
+          category: sub.category,
+          hasVideo: Boolean(hasVideoForAction?.(a.name)),
+        });
+      }
+    }
+    return list
+      .sort((x, y) => rank(x.action.equipment) - rank(y.action.equipment) || Number(Boolean(y.hasVideo)) - Number(Boolean(x.hasVideo)))
+      .slice(0, 6);
+  }, [matchedActions.length, fallbackMachines, machines, selectedMuscle, selectedSubMuscle, hasVideoForAction]);
 
   // Unique matched machines
   const matchedMachines = useMemo(() => {
@@ -890,9 +928,35 @@ export function MuscleNavigator({
                 );
               })}
             </div>
+          ) : fallbackActions.length > 0 ? (
+            <div className="mnav-fallback" data-testid="gym-muscle-fallback">
+              <p className="mnav-empty-hint">
+                你的场馆里还没有练这个部位的器械。可以先用下面的自重 / 哑铃动作，点选后会自动把对应器械加进场馆。
+              </p>
+              <div className="mnav-action-cards-grid">
+                {fallbackActions.map((item) => (
+                  <button
+                    key={`fb:${item.machineId}:${item.action.id}`}
+                    type="button"
+                    data-testid={`gym-muscle-fallback-pill-${item.action.id}`}
+                    className="mnav-action-card is-fallback"
+                    onClick={() => handlePickActionCard(item)}
+                  >
+                    <div className="mnav-action-card-top">
+                      <span className="mnav-action-sub-badge">{item.subMuscleLabel}</span>
+                      <span className="mnav-action-add-badge">+ 自动添加</span>
+                    </div>
+                    <strong className="mnav-action-card-name">{item.action.name}</strong>
+                    <span className="mnav-action-card-machine">
+                      <Dumbbell size={11} /> {item.machineName}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
-            <p className="mnav-empty-hint">
-              当前场馆暂未摆放该细分部位的器材，可点顶部「⚙️ 布置 → 器材库」添加对应器械。
+            <p className="mnav-empty-hint" data-testid="gym-muscle-empty">
+              当前场馆和器材库都没有练这个细分部位的动作，可以换一个细分部位，或进入 3D 场馆点「布置 → 器材库」添加器械。
             </p>
           )}
         </div>

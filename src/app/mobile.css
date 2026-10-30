@@ -1701,3 +1701,85 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Fix: /plan compact exercise rows. Older global rules (`.plan-exercise-row div {display:grid}`
+   and the mobile `.plan-exercise-row .mini-action {width:100%}`) squeezed the name column to ~0px. */
+.plan-exercise-row.is-single-line {
+  display: flex;
+  grid-template-columns: none;
+}
+.plan-exercise-row.is-single-line > .plan-exercise-inline-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.plan-exercise-row.is-single-line > .mini-action.is-compact-btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Fix: /training compact rest timer. The dark `.rest-timer` theme made the label invisible on the light bar,
+   and the auto-fit grid collapsed the preset buttons into one vertical column. */
+.training-compact-form .rest-timer.is-compact-bar .rest-timer-head {
+  width: 100%;
+  align-items: center;
+}
+.training-compact-form .rest-timer.is-compact-bar .rest-timer-inline-title span {
+  display: inline;
+  color: var(--muted, #6b5e50);
+  font-size: 12.5px;
+}
+.training-compact-form .rest-timer.is-compact-bar .rest-timer-inline-title strong {
+  display: inline;
+  margin-top: 0;
+  font-size: 16px;
+}
+.training-compact-form .rest-timer.is-compact-bar .timer-status {
+  min-height: 22px;
+  padding: 2px 8px;
+  background: #f3ece2;
+  color: #6b5e50;
+}
+.training-compact-form .rest-timer.is-compact-bar .timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-timer-btn,
+.training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn {
+  height: auto;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border: 1px solid #e2d6c5;
+  background: #ffffff;
+  color: var(--ink, #1e1812);
+  box-shadow: none;
+}
+
+/* Fix: MyProgramToday header (/plan, /training). Badges (flex-shrink:0) sat in the same row as the
+   h2, crushing the title into a ~20px vertical strip on phones. Stack them and let badges wrap. */
+.my-program-today-head > .my-program-today-title {
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+.my-program-today-title > .my-program-today-badges {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.my-program-today-title > h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.my-program-today-head > .mini-action {
+  flex-shrink: 0;
+  width: auto;
+}

@@ -173,6 +173,8 @@ export function GymPrototype() {
   const [minimalWeight, setMinimalWeight] = useState<number>(20);
   const [minimalReps, setMinimalReps] = useState<number>(10);
   const [minimalStepIdx, setMinimalStepIdx] = useState<number>(0);
+  /** Exercises the user picked from the muscle drawer that are not part of today's steps. */
+  const [customMinimalSteps, setCustomMinimalSteps] = useState<MinimalStepItem[]>([]);
   const [workoutTimer, setWorkoutTimer] = useState<{
     date: string;
     startedAt: number | null;
@@ -1002,7 +1004,7 @@ export function GymPrototype() {
 
   const activePresetInfo = library.presets.find(p => p.slot === library.activeSlot);
 
-  const minimalSteps: MinimalStepItem[] = useMemo(() => {
+  const baseMinimalSteps: MinimalStepItem[] = useMemo(() => {
     if (activeDay && activeDay.exercises.length > 0) {
       return activeDay.exercises.map((ex, idx) => {
         const pm = findPlacedMachineForExercise(ex, machines, library.catalog);
@@ -1064,9 +1066,21 @@ export function GymPrototype() {
     ];
   }, [activeDay, machines, library.catalog, records, getTodaySetsForExercise]);
 
+  const minimalSteps: MinimalStepItem[] = useMemo(() => {
+    const baseNames = new Set(baseMinimalSteps.map(s => s.name));
+    const extras = customMinimalSteps
+      .filter(s => !baseNames.has(s.name))
+      .map(s => ({ ...s, doneSets: records.filter(r => r.actionName === s.name).length }));
+    return [...baseMinimalSteps, ...extras];
+  }, [baseMinimalSteps, customMinimalSteps, records]);
+
   if (minimalMode) {
     const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
-    const targetMachine = machines.find(m => m.id === curStep?.machineId) ?? machines[0];
+    const targetMachine: GymMachine | undefined =
+      machines.find(m => m.id === curStep?.machineId)
+      ?? machines.find(m => baseId(m.id) === curStep?.machineId)
+      ?? machines[0];
+    const minimalReady = !library.loading && !library.error && Boolean(targetMachine);
     return (
       <div className="page-stack gym-page is-minimal-mode" data-motion={animate}>
         <MinimalGymView
@@ -1094,6 +1108,8 @@ export function GymPrototype() {
           reps={minimalReps}
           onChangeWeight={setMinimalWeight}
           onChangeReps={setMinimalReps}
+          ready={minimalReady}
+          fallbackMachines={library.catalog}
           onCompleteSet={() => {
             if (targetMachine) {
               const progEx = activeDay?.exercises[minimalStepIdx] ?? null;
@@ -1138,14 +1154,44 @@ export function GymPrototype() {
           }}
           onSelectSubMuscle={setSelectedSubMuscle}
           onPickMachineAction={(machineId, actionId, actionName) => {
-            if (!machines.some(m => m.id === machineId)) {
+            const placed = machines.find(m => m.id === machineId) ?? machines.find(m => baseId(m.id) === machineId);
+            const source: GymEquipment | undefined = placed ?? catalogById.get(machineId);
+            const action = source?.actions.find(a => a.id === actionId);
+            const name = actionName || action?.name || "";
+            if (placed) {
+              setSelectedId(placed.id);
+              setFocusId(placed.id);
+            } else {
+              // Not in the venue yet: add it (addMachine selects the new instance).
               addMachine(machineId);
             }
-            setSelectedId(machineId);
-            setFocusId(machineId);
-            pickAction(machineId, actionId);
-            const foundIdx = minimalSteps.findIndex(s => s.name === actionName);
-            if (foundIdx >= 0) setMinimalStepIdx(foundIdx);
+            pickAction(placed?.id ?? machineId, actionId);
+            if (!name) return;
+            const foundIdx = minimalSteps.findIndex(st => st.name === name);
+            if (foundIdx >= 0) {
+              setMinimalStepIdx(foundIdx);
+              setMinimalWeight(minimalSteps[foundIdx].defaultWeight);
+              setMinimalReps(minimalSteps[foundIdx].defaultReps);
+              return;
+            }
+            const sub = action ? resolveSubMuscle(action.name, action.muscleGroup, action.trainingType ?? (action.timed ? "有氧运动" : undefined)) : null;
+            const newStep: MinimalStepItem = {
+              id: `custom-${placed?.id ?? machineId}-${actionId}`,
+              name,
+              machineId: placed?.id ?? machineId,
+              machineName: source?.name ?? "",
+              muscleBadge: sub ? `${sub.category} · ${sub.subMuscleLabel}` : (action?.muscleGroup || "自选动作"),
+              targetSets: 3,
+              doneSets: records.filter(r => r.actionName === name).length,
+              targetReps: "8-12",
+              defaultWeight: action?.mode === "load" ? 20 : 0,
+              defaultReps: 10,
+              coachNote: action?.steps || "",
+            };
+            setCustomMinimalSteps(prev => prev.some(st => st.name === name) ? prev : [...prev, newStep]);
+            setMinimalStepIdx(minimalSteps.length);
+            setMinimalWeight(newStep.defaultWeight);
+            setMinimalReps(newStep.defaultReps);
           }}
           defaultDrawerOpen={minimalDrawerDefault}
         />
@@ -1501,6 +1547,7 @@ export function GymPrototype() {
         activeActionId={effectiveActionId}
         programActionIdsByMachine={programActionIdsByMachine}
         hasVideoForAction={(name) => resolveCoachVideo(name) !== null}
+        fallbackMachines={machines.length > 0 ? library.catalog : undefined}
         onSelectMuscle={(m) => {
           setSelectedMuscle(m);
           setSelectedSubMuscle("all");
@@ -1531,11 +1578,13 @@ export function GymPrototype() {
           }
         }}
         onPickMachineAction={(machineId, actionId) => {
-          if (!machines.some(m => m.id === machineId)) {
+          const placed = machines.find(m => m.id === machineId);
+          if (!placed) {
             addMachine(machineId);
+          } else {
+            setSelectedId(machineId);
+            setFocusId(machineId);
           }
-          setSelectedId(machineId);
-          setFocusId(machineId);
           pickAction(machineId, actionId);
         }}
         collapsed={muscleNavCollapsed}

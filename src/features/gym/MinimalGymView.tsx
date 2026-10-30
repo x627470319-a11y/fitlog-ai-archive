@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Dumbbell,
+  Loader2,
   Play,
   Plus,
   Sparkles,
@@ -63,6 +64,10 @@ export type MinimalGymViewProps = {
   onPickMachineAction: (machineId: string, actionId: string, actionName: string) => void;
   defaultDrawerOpen?: boolean;
   defaultVideoExpanded?: boolean;
+  /** False while the venue layout is still loading: the log button is disabled instead of silently ignoring taps. */
+  ready?: boolean;
+  /** Equipment catalog used to suggest exercises when the venue has nothing for a muscle. */
+  fallbackMachines?: readonly (GymMachine | GymEquipment)[];
 };
 
 export function MinimalGymView({
@@ -96,7 +101,13 @@ export function MinimalGymView({
   onPickMachineAction,
   defaultDrawerOpen = false,
   defaultVideoExpanded = false,
+  ready = true,
+  fallbackMachines,
 }: MinimalGymViewProps) {
+  const navMuscle: GymMuscleFilterId = selectedMuscle === "all" ? "背" : selectedMuscle;
+  const navSubMuscle = selectedMuscle === "all" && selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle;
+  const findAction = (mId: string, aId: string) =>
+    (machines.find((m) => m.id === mId) ?? fallbackMachines?.find((m) => m.id === mId))?.actions.find((a) => a.id === aId);
   const [drawerOpen, setDrawerOpen] = useState(defaultDrawerOpen);
   const [videoExpanded, setVideoExpanded] = useState(defaultVideoExpanded);
   const [foldRightTab, setFoldRightTab] = useState<"video" | "muscle" | "3d">("video");
@@ -285,6 +296,7 @@ export function MinimalGymView({
                 type="button"
                 className="mgym-early-log-btn"
                 onClick={onCompleteSet}
+                disabled={!ready}
               >
                 <Check size={15} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({weight}kg × {reps}次)
               </button>
@@ -295,9 +307,20 @@ export function MinimalGymView({
               className="mgym-complete-cta"
               data-testid="mgym-complete-cta"
               onClick={onCompleteSet}
+              disabled={!ready}
+              aria-busy={!ready}
             >
-              <Check size={20} strokeWidth={2.8} />
-              <span>完成第 {nextSetNum} 组 ({weight}kg × {reps}次)</span>
+              {ready ? (
+                <>
+                  <Check size={20} strokeWidth={2.8} />
+                  <span>完成第 {nextSetNum} 组 ({weight}kg × {reps}次)</span>
+                </>
+              ) : (
+                <>
+                  <Loader2 size={20} strokeWidth={2.6} className="mgym-spin" />
+                  <span>场馆加载中…</span>
+                </>
+              )}
             </button>
           )}
 
@@ -403,15 +426,15 @@ export function MinimalGymView({
               <div className="mgym-fold-quick-muscle">
                 <MuscleNavigator
                   machines={machines}
-                  selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
-                  selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                  selectedMuscle={navMuscle}
+                  selectedSubMuscle={navSubMuscle}
+                fallbackMachines={fallbackMachines}
                   activeMachineId={activeMachineId}
                   activeActionId={activeActionId}
                   onSelectMuscle={onSelectMuscle}
                   onSelectSubMuscle={onSelectSubMuscle}
                   onPickMachineAction={(mId, aId) => {
-                    const mac = machines.find((m) => m.id === mId);
-                    const act = mac?.actions.find((a) => a.id === aId);
+                    const act = findAction(mId, aId);
                     onPickMachineAction(mId, aId, act?.name ?? "");
                   }}
                   collapsed={false}
@@ -423,15 +446,15 @@ export function MinimalGymView({
             <div className="mgym-fold-right-stack">
               <MuscleNavigator
                 machines={machines}
-                selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
-                selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                selectedMuscle={navMuscle}
+                selectedSubMuscle={navSubMuscle}
+                fallbackMachines={fallbackMachines}
                 activeMachineId={activeMachineId}
                 activeActionId={activeActionId}
                 onSelectMuscle={onSelectMuscle}
                 onSelectSubMuscle={onSelectSubMuscle}
                 onPickMachineAction={(mId, aId) => {
-                  const mac = machines.find((m) => m.id === mId);
-                  const act = mac?.actions.find((a) => a.id === aId);
+                  const act = findAction(mId, aId);
                   onPickMachineAction(mId, aId, act?.name ?? "");
                 }}
                 collapsed={false}
@@ -463,15 +486,15 @@ export function MinimalGymView({
             <div className="mgym-drawer-body">
               <MuscleNavigator
                 machines={machines}
-                selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
-                selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                selectedMuscle={navMuscle}
+                selectedSubMuscle={navSubMuscle}
+                fallbackMachines={fallbackMachines}
                 activeMachineId={activeMachineId}
                 activeActionId={activeActionId}
                 onSelectMuscle={onSelectMuscle}
                 onSelectSubMuscle={onSelectSubMuscle}
                 onPickMachineAction={(mId, aId) => {
-                  const mac = machines.find((m) => m.id === mId);
-                  const act = mac?.actions.find((a) => a.id === aId);
+                  const act = findAction(mId, aId);
                   onPickMachineAction(mId, aId, act?.name ?? "");
                   setDrawerOpen(false);
                 }}
