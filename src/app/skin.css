@@ -80,17 +80,6 @@ h3 {
   color: var(--text);
 }
 
-.welcome-hero h1.welcome-wordmark {
-  display: flex;
-  margin: 0;
-  color: var(--on-block);
-  line-height: 0;
-}
-
-.welcome-wordmark .wordmark {
-  --wm-h: clamp(46px, 11vw, 72px) !important;
-}
-
 @media (max-width: 560px) {
   .wordmark-latin-desktop .wordmark-latin {
     display: none;
@@ -760,12 +749,6 @@ input[type="radio"] {
 
 .theme-settings {
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* 欢迎页大图：始终深色遮罩 + 浅色字 */
-.welcome-hero {
-  --block: #15110e;
-  --on-block: #ffffff;
 }
 
 /* 训练馆外框面板：跟随皮肤圆角 + 配色高亮色；3D 场景、2D 地图本体不改 */
