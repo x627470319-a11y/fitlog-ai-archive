@@ -3,7 +3,18 @@ import type { DetailedKind } from "./equipmentKinds";
 export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | "mat" | "pullup" | DetailedKind;
 /** How a set of this action is logged: load = 重量×次数, reps = 徒手次数（不填重量）, hold = 保持秒数, timed = 时长分钟. */
 export type GymLogMode = "load" | "reps" | "hold" | "timed";
-export type GymAction = { id: string; name: string; image?: string; timed: boolean; mode: GymLogMode; steps: string };
+export type GymMuscleFilterId = "all" | "胸" | "背" | "臀腿" | "肩" | "手臂" | "核心" | "有氧";
+export type GymAction = {
+  id: string;
+  name: string;
+  image?: string;
+  timed: boolean;
+  mode: GymLogMode;
+  steps: string;
+  muscleGroup?: string;
+  equipment?: string;
+  trainingType?: string;
+};
 export type GymEquipment = { id: string; kind: MachineKind; name: string; note: string; size: { width: number; height: number; depth: number }; actions: GymAction[] };
 /** A piece of equipment resolved onto the shared grid (world metres, room centred at 0,0). */
 export type GymMachine = GymEquipment & {

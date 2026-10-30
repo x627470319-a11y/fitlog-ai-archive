@@ -1,0 +1,487 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Box,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Dumbbell,
+  Play,
+  Plus,
+  Sparkles,
+  Timer,
+  X,
+} from "lucide-react";
+import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
+import { resolveCoachVideo } from "@/lib/shared/coachVideo";
+import { MuscleNavigator } from "./MuscleNavigator";
+import type { GymEquipment, GymMachine, GymMuscleFilterId } from "./demo";
+
+export type MinimalStepItem = {
+  id: string;
+  name: string;
+  machineId: string;
+  machineName: string;
+  muscleBadge: string;
+  targetSets: number;
+  doneSets: number;
+  targetReps: string;
+  defaultWeight: number;
+  defaultReps: number;
+  coachNote?: string;
+};
+
+export type MinimalGymViewProps = {
+  dayTitle: string;
+  programTitle?: string;
+  workoutElapsedSec: number;
+  workoutRunning: boolean;
+  workoutPaused: boolean;
+  onToggleWorkoutTimer: () => void;
+  onSwitchToFullVenue: (targetView?: "3d" | "2d" | "list") => void;
+  steps: MinimalStepItem[];
+  activeStepIndex: number;
+  onSelectStep: (idx: number) => void;
+  weight: number;
+  reps: number;
+  onChangeWeight: (next: number) => void;
+  onChangeReps: (next: number) => void;
+  onCompleteSet: () => void;
+  restTimer: { until: number; total: number; label: string } | null;
+  restRemaining: number;
+  onAdjustRest: (deltaSec: number) => void;
+  onSkipRest: () => void;
+  completedSetsLog: Array<{ setNum: number; weight: number; reps: number; timeLabel: string; exerciseName: string }>;
+  machines: readonly (GymMachine | GymEquipment)[];
+  selectedMuscle: GymMuscleFilterId;
+  selectedSubMuscle: string;
+  activeMachineId: string | null;
+  activeActionId: string;
+  onSelectMuscle: (m: GymMuscleFilterId) => void;
+  onSelectSubMuscle: (sub: string) => void;
+  onPickMachineAction: (machineId: string, actionId: string, actionName: string) => void;
+  defaultDrawerOpen?: boolean;
+  defaultVideoExpanded?: boolean;
+};
+
+export function MinimalGymView({
+  dayTitle,
+  programTitle,
+  workoutElapsedSec,
+  workoutRunning,
+  workoutPaused,
+  onToggleWorkoutTimer,
+  onSwitchToFullVenue,
+  steps,
+  activeStepIndex,
+  onSelectStep,
+  weight,
+  reps,
+  onChangeWeight,
+  onChangeReps,
+  onCompleteSet,
+  restTimer,
+  restRemaining,
+  onAdjustRest,
+  onSkipRest,
+  completedSetsLog,
+  machines,
+  selectedMuscle,
+  selectedSubMuscle,
+  activeMachineId,
+  activeActionId,
+  onSelectMuscle,
+  onSelectSubMuscle,
+  onPickMachineAction,
+  defaultDrawerOpen = false,
+  defaultVideoExpanded = false,
+}: MinimalGymViewProps) {
+  const [drawerOpen, setDrawerOpen] = useState(defaultDrawerOpen);
+  const [videoExpanded, setVideoExpanded] = useState(defaultVideoExpanded);
+  const [foldRightTab, setFoldRightTab] = useState<"video" | "muscle" | "3d">("video");
+
+  const currentStep = steps[activeStepIndex] ?? steps[0] ?? {
+    id: "row-1",
+    name: "单臂器械划船",
+    machineId: "row",
+    machineName: "坐姿划船机",
+    muscleBadge: "背 · 背阔肌",
+    targetSets: 3,
+    doneSets: 0,
+    targetReps: "8-12",
+    defaultWeight: 20,
+    defaultReps: 10,
+    coachNote: "沉肩肘贴体侧向后拉至下腹侧，顶峰收缩1秒",
+  };
+
+  const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
+  const currentCoachVideo = resolveCoachVideo(currentStep.name) ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
+  const isResting = Boolean(restTimer && restRemaining > 0);
+  const mm = String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0");
+  const ss = String(workoutElapsedSec % 60).padStart(2, "0");
+  const restMm = String(Math.floor(restRemaining / 60)).padStart(2, "0");
+  const restSs = String(restRemaining % 60).padStart(2, "0");
+
+  return (
+    <div className="mgym-shell" data-testid="minimal-gym-view">
+      {/* Top 1-line ultra-clean status bar */}
+      <header className="mgym-topbar" data-testid="mgym-topbar">
+        <div className="mgym-topbar-left">
+          <span className="mgym-day-badge">🔥 今日 · {dayTitle}</span>
+          {programTitle ? <small className="mgym-prog-sub">{programTitle}</small> : null}
+        </div>
+        <div className="mgym-topbar-right">
+          <button
+            type="button"
+            className={`mgym-timer-pill${workoutRunning && !workoutPaused ? " is-running" : ""}`}
+            data-testid="mgym-timer-pill"
+            onClick={onToggleWorkoutTimer}
+          >
+            <Timer size={13} />
+            <span>⏱ {workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
+          </button>
+          <button
+            type="button"
+            className="mgym-venue-btn"
+            data-testid="mgym-switch-full-venue"
+            onClick={() => onSwitchToFullVenue("3d")}
+            title="切换到完整 3D/2D 场馆模式"
+          >
+            🏢 3D场馆
+          </button>
+        </div>
+      </header>
+
+      {/* Row 2: Clean horizontal action step pills */}
+      <nav className="mgym-steps-bar" aria-label="今日计划动作切换" data-testid="mgym-steps-bar">
+        {steps.map((st, idx) => {
+          const isCurrent = idx === activeStepIndex;
+          const isDone = st.doneSets >= st.targetSets;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              data-testid={`mgym-step-pill-${idx}`}
+              className={`mgym-step-chip${isCurrent ? " is-current" : ""}${isDone ? " is-done" : ""}`}
+              onClick={() => onSelectStep(idx)}
+            >
+              <span className="mgym-step-dot">{isDone ? "✓" : isCurrent ? "●" : "○"}</span>
+              <span className="mgym-step-label">{st.name}</span>
+              <small className="mgym-step-count">
+                {st.doneSets}/{st.targetSets}
+              </small>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`mgym-step-chip is-add${drawerOpen ? " is-open" : ""}`}
+          data-testid="mgym-open-muscle-drawer"
+          onClick={() => setDrawerOpen((v) => !v)}
+        >
+          <Plus size={13} />
+          <span>换动作/选部位</span>
+        </button>
+      </nav>
+
+      {/* Main Responsive Split Grid:
+          - On Straight Mobile (390px): 1 clean vertical column
+          - On Foldable Expanded (717px+): 52% Left Logging Column + 48% Right Permanent Coach Video & Muscle Map Column */}
+      <div className="mgym-main-grid">
+        {/* Left Column: Core 1-Screen Set Logger */}
+        <section className="mgym-logger-card" data-testid="mgym-logger-card">
+          <div className="mgym-exercise-head">
+            <div>
+              <div className="mgym-exercise-tags">
+                <span className="mgym-tag-muscle">🎯 {currentStep.muscleBadge}</span>
+                <span className="mgym-tag-machine">📍 {currentStep.machineName}</span>
+              </div>
+              <h2 className="mgym-exercise-title">{currentStep.name}</h2>
+            </div>
+            <div className="mgym-set-progress-badge">
+              <span>第 {nextSetNum} / {currentStep.targetSets} 组</span>
+              <small>目标 {currentStep.targetReps} 次</small>
+            </div>
+          </div>
+
+          {currentStep.coachNote ? (
+            <p className="mgym-coach-cue">💡 要点：{currentStep.coachNote}</p>
+          ) : null}
+
+          {/* Giant thumb-friendly Weight & Reps Dials */}
+          <div className="mgym-dials-grid">
+            <div className="mgym-dial-box" data-testid="mgym-dial-weight">
+              <span className="mgym-dial-label">本组重量 (KG)</span>
+              <div className="mgym-dial-value-row">
+                <button
+                  type="button"
+                  className="mgym-dial-step"
+                  onClick={() => onChangeWeight(Math.max(0, Number((weight - 2.5).toFixed(1))))}
+                >
+                  -2.5
+                </button>
+                <strong className="mgym-dial-number">{weight}</strong>
+                <button
+                  type="button"
+                  className="mgym-dial-step is-plus"
+                  onClick={() => onChangeWeight(Number((weight + 2.5).toFixed(1)))}
+                >
+                  +2.5
+                </button>
+              </div>
+              <small className="mgym-dial-sub">上次训练：20 kg × 10</small>
+            </div>
+
+            <div className="mgym-dial-box" data-testid="mgym-dial-reps">
+              <span className="mgym-dial-label">完成次数 (次)</span>
+              <div className="mgym-dial-value-row">
+                <button
+                  type="button"
+                  className="mgym-dial-step"
+                  onClick={() => onChangeReps(Math.max(1, reps - 1))}
+                >
+                  -1
+                </button>
+                <strong className="mgym-dial-number">{reps}</strong>
+                <button
+                  type="button"
+                  className="mgym-dial-step is-plus"
+                  onClick={() => onChangeReps(reps + 1)}
+                >
+                  +1
+                </button>
+              </div>
+              <small className="mgym-dial-sub">目标区间：{currentStep.targetReps} 次</small>
+            </div>
+          </div>
+
+          {/* Primary Action Button OR Inline Rest Countdown Bar */}
+          {isResting ? (
+            <div className="mgym-rest-transformed" data-testid="mgym-rest-transformed">
+              <div className="mgym-rest-bar-main">
+                <div className="mgym-rest-clock">
+                  <span className="mgym-rest-icon">⏳</span>
+                  <div>
+                    <strong>组间休息 {restMm}:{restSs}</strong>
+                    <small>下一组：第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 · {weight}kg × {reps}次</small>
+                  </div>
+                </div>
+                <div className="mgym-rest-btns">
+                  <button type="button" onClick={() => onAdjustRest(-15)}>-15s</button>
+                  <button type="button" onClick={() => onAdjustRest(30)}>+30s</button>
+                  <button type="button" className="is-skip" onClick={onSkipRest}>跳过</button>
+                </div>
+              </div>
+              <div className="mgym-rest-progress">
+                <div
+                  className="mgym-rest-progress-fill"
+                  style={{
+                    width: `${Math.min(100, Math.max(8, (restRemaining / (restTimer?.total || 120)) * 100))}%`,
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className="mgym-early-log-btn"
+                onClick={onCompleteSet}
+              >
+                <Check size={15} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({weight}kg × {reps}次)
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="mgym-complete-cta"
+              data-testid="mgym-complete-cta"
+              onClick={onCompleteSet}
+            >
+              <Check size={20} strokeWidth={2.8} />
+              <span>完成第 {nextSetNum} 组 ({weight}kg × {reps}次)</span>
+            </button>
+          )}
+
+          {/* Completed Sets Strip */}
+          <div className="mgym-completed-strip" data-testid="mgym-completed-strip">
+            <div className="mgym-completed-head">
+              <span>今日已完成组数 ({completedSetsLog.length} 组)</span>
+              <small>点按即记入训练日志</small>
+            </div>
+            {completedSetsLog.length > 0 ? (
+              <div className="mgym-completed-pills">
+                {completedSetsLog.map((item, idx) => (
+                  <span key={idx} className="mgym-completed-pill">
+                    <b>✓ 第{item.setNum}组</b> {item.weight}kg × {item.reps}次
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="mgym-completed-pills">
+                <span className="mgym-completed-pill is-placeholder">
+                  尚未记组 · 点击上方橙色大按钮一键打卡第 1 组
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Mobile-only 1-line collapsible coach video card (hidden on foldable where right pane is permanent) */}
+          <div className="mgym-mobile-video-drawer" data-testid="mgym-mobile-video-drawer">
+            <button
+              type="button"
+              className="mgym-video-summary-bar"
+              data-testid="mgym-video-toggle"
+              onClick={() => setVideoExpanded((v) => !v)}
+            >
+              <div className="mgym-video-summary-left">
+                <span className="mgym-video-badge">🎬 名师 A 实拍示范</span>
+                <strong>{currentStep.name} · 38秒标准轨迹</strong>
+              </div>
+              <span className="mgym-video-expand-cta">
+                {videoExpanded ? (
+                  <>收起视频 <ChevronUp size={14} /></>
+                ) : (
+                  <>▶ 点击展开视频</>
+                )}
+              </span>
+            </button>
+            {videoExpanded ? (
+              <div className="mgym-mobile-video-body">
+                {currentCoachVideo ? (
+                  <CoachVideoPlayer
+                    video={currentCoachVideo}
+                    compact={true}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        {/* Right Column (Visible side-by-side on Foldable 717px+ inner screen!):
+            Permanent Coach Demo Video + Quick Muscle Map & 3D Venue Switch */}
+        <aside className="mgym-fold-right-pane" data-testid="mgym-fold-right-pane">
+          <div className="mgym-fold-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={foldRightTab === "video"}
+              className={foldRightTab === "video" ? "is-active" : ""}
+              onClick={() => setFoldRightTab("video")}
+            >
+              🎬 名师实拍示范 + 肌肉速选
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={foldRightTab === "muscle"}
+              className={foldRightTab === "muscle" ? "is-active" : ""}
+              onClick={() => setFoldRightTab("muscle")}
+            >
+              🧍 2D 全身肌肉图
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={foldRightTab === "3d"}
+              className={foldRightTab === "3d" ? "is-active" : ""}
+              onClick={() => onSwitchToFullVenue("3d")}
+            >
+              🏢 展开 3D 场馆
+            </button>
+          </div>
+
+          {foldRightTab === "video" ? (
+            <div className="mgym-fold-right-stack">
+              <div className="mgym-fold-video-card">
+                {currentCoachVideo ? (
+                  <CoachVideoPlayer
+                    video={currentCoachVideo}
+                    compact={true}
+                  />
+                ) : null}
+              </div>
+              <div className="mgym-fold-quick-muscle">
+                <MuscleNavigator
+                  machines={machines}
+                  selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
+                  selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                  activeMachineId={activeMachineId}
+                  activeActionId={activeActionId}
+                  onSelectMuscle={onSelectMuscle}
+                  onSelectSubMuscle={onSelectSubMuscle}
+                  onPickMachineAction={(mId, aId) => {
+                    const mac = machines.find((m) => m.id === mId);
+                    const act = mac?.actions.find((a) => a.id === aId);
+                    onPickMachineAction(mId, aId, act?.name ?? "");
+                  }}
+                  collapsed={false}
+                  autoCollapseOnPick={false}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="mgym-fold-right-stack">
+              <MuscleNavigator
+                machines={machines}
+                selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
+                selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                activeMachineId={activeMachineId}
+                activeActionId={activeActionId}
+                onSelectMuscle={onSelectMuscle}
+                onSelectSubMuscle={onSelectSubMuscle}
+                onPickMachineAction={(mId, aId) => {
+                  const mac = machines.find((m) => m.id === mId);
+                  const act = mac?.actions.find((a) => a.id === aId);
+                  onPickMachineAction(mId, aId, act?.name ?? "");
+                }}
+                collapsed={false}
+                autoCollapseOnPick={false}
+              />
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Bottom Sheet / Modal Drawer for Screen C: "[+ 换动作 / 按部位选]" */}
+      {drawerOpen ? (
+        <div className="mgym-drawer-backdrop" data-testid="mgym-muscle-drawer">
+          <div className="mgym-drawer-sheet">
+            <div className="mgym-drawer-head">
+              <div>
+                <strong>🎯 按肌肉部位换动作 / 找器械</strong>
+                <small>选大肌群 → 细分小肌群 → 点动作立即返回记组</small>
+              </div>
+              <button
+                type="button"
+                className="mgym-drawer-close"
+                data-testid="mgym-drawer-close"
+                onClick={() => setDrawerOpen(false)}
+              >
+                <X size={16} /> 关闭
+              </button>
+            </div>
+            <div className="mgym-drawer-body">
+              <MuscleNavigator
+                machines={machines}
+                selectedMuscle={selectedMuscle === "all" ? "背" : selectedMuscle}
+                selectedSubMuscle={selectedSubMuscle === "all" ? "back-lats" : selectedSubMuscle}
+                activeMachineId={activeMachineId}
+                activeActionId={activeActionId}
+                onSelectMuscle={onSelectMuscle}
+                onSelectSubMuscle={onSelectSubMuscle}
+                onPickMachineAction={(mId, aId) => {
+                  const mac = machines.find((m) => m.id === mId);
+                  const act = mac?.actions.find((a) => a.id === aId);
+                  onPickMachineAction(mId, aId, act?.name ?? "");
+                  setDrawerOpen(false);
+                }}
+                collapsed={false}
+                autoCollapseOnPick={false}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

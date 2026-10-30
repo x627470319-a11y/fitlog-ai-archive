@@ -5,14 +5,24 @@ import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ChevronLeft, Search } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronLeft, Dumbbell, Search } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import type { Exercise } from "@/lib/shared/types";
-import { equipmentTypes, muscleGroups, trainingTypes } from "@/lib/shared/types";
+import { equipmentTypes, trainingTypes } from "@/lib/shared/types";
+import {
+  EXERCISE_EQUIPMENT_CATEGORIES,
+  GYM_MUSCLE_FILTERS,
+  GYM_SUB_MUSCLES,
+  normalizeEquipmentCategory,
+  resolveExerciseGymMachine,
+  resolveSubMuscle,
+  type EquipmentCategoryId,
+} from "@/features/gym/catalog";
+import type { GymMuscleFilterId } from "@/features/gym/demo";
 
 const PAGE_SIZE = 12;
 
@@ -41,22 +51,24 @@ const trainingMethods = [
 
 export default function ExercisesPage() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [muscle, setMuscle] = useState("");
+  const [muscleCat, setMuscleCat] = useState<GymMuscleFilterId>("all");
+  const [subMuscleId, setSubMuscleId] = useState<string>("all");
+  const [equipCat, setEquipCat] = useState<EquipmentCategoryId>("all");
   const [trainingType, setTrainingType] = useState("");
   const [equipment, setEquipment] = useState("");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // QA #28: show 12 at a time (page was 33k px tall on phones); details are folded per card.
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  // Mobile #7: "回到顶部" once the list is two screens down.
   const [showTop, setShowTop] = useState(false);
+
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 2);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -64,12 +76,11 @@ export default function ExercisesPage() {
 
   const params = useMemo(() => {
     const nextParams = new URLSearchParams();
-    if (muscle) nextParams.set("muscle_group", muscle);
     if (trainingType) nextParams.set("training_type", trainingType);
     if (equipment) nextParams.set("equipment", equipment);
     if (debouncedQuery) nextParams.set("q", debouncedQuery);
     return nextParams.toString();
-  }, [equipment, muscle, debouncedQuery, trainingType]);
+  }, [equipment, debouncedQuery, trainingType]);
 
   useEffect(() => {
     let active = true;
@@ -95,28 +106,122 @@ export default function ExercisesPage() {
     };
   }, [params]);
 
+  const filteredExercises = useMemo(() => {
+    return exercises.filter((ex) => {
+      const sub = resolveSubMuscle(ex.name, ex.muscle_group, ex.training_type);
+      if (muscleCat !== "all" && sub.category !== muscleCat) return false;
+      if (muscleCat !== "all" && subMuscleId !== "all" && sub.subMuscleId !== subMuscleId) {
+        return false;
+      }
+      if (equipCat !== "all" && normalizeEquipmentCategory(ex.equipment) !== equipCat) {
+        return false;
+      }
+      return true;
+    });
+  }, [exercises, muscleCat, subMuscleId, equipCat]);
+
+  const subMuscleDefs = useMemo(() => {
+    if (muscleCat === "all") return [];
+    return GYM_SUB_MUSCLES[muscleCat] ?? [];
+  }, [muscleCat]);
+
   return (
     <div className="page-stack">
-      {/* Mobile #7: back link, sticky search + muscle chips, other filters scroll away, tips folded. */}
       <Link className="theme-back page-back-link" href="/training">
         <ChevronLeft size={18} />
         训练记录
       </Link>
-      <PageHeader title="动作库" description="按部位、类型和器械筛选常用动作" />
+      <PageHeader title="动作库" description="先按目标肌群（及细分小肌群）筛选，再联动匹配器械" />
 
       <section className="food-library-tools food-search-sticky">
         <div className="search-box">
           <Search size={18} />
-          <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索动作、肌群或提示" aria-label="搜索动作" />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索动作、肌群、器械或提示"
+            aria-label="搜索动作"
+          />
         </div>
-        <div className="chip-scroller" role="group" aria-label="肌肉群">
-          {["", ...muscleGroups].map((group) => (
-            <button key={group || "all"} type="button" className="filter-chip" aria-pressed={muscle === group} onClick={() => setMuscle(group)}>
-              {group || "全部"}
+
+        {/* 第一维：目标肌群分类 Tab */}
+        <div
+          className="chip-scroller"
+          role="group"
+          aria-label="目标肌群分类"
+          data-testid="exercises-muscle-tabs"
+        >
+          {GYM_MUSCLE_FILTERS.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              data-testid={`exercises-muscle-tab-${group.id}`}
+              className="filter-chip"
+              aria-pressed={muscleCat === group.id}
+              onClick={() => {
+                setMuscleCat(group.id);
+                setSubMuscleId("all");
+                setVisible(PAGE_SIZE);
+              }}
+            >
+              {group.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 细分小肌群联动条（当选中某一大肌群时自动弹出） */}
+        {muscleCat !== "all" && subMuscleDefs.length > 0 ? (
+          <div
+            className="chip-scroller exercise-submuscle-scroller"
+            role="group"
+            aria-label="精细小肌群"
+            data-testid="exercises-submuscle-tabs"
+          >
+            {subMuscleDefs.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                data-testid={`exercises-submuscle-tab-${sub.id}`}
+                className="filter-chip is-submuscle"
+                aria-pressed={subMuscleId === sub.id}
+                onClick={() => {
+                  setSubMuscleId(sub.id);
+                  setVisible(PAGE_SIZE);
+                }}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {/* 第二维：器械类型联动行 */}
+        <div
+          className="chip-scroller exercise-equip-scroller"
+          role="group"
+          aria-label="器械大类筛选"
+          data-testid="exercises-equipment-tabs"
+        >
+          {EXERCISE_EQUIPMENT_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              data-testid={`exercises-equip-tab-${cat.id}`}
+              className="filter-chip is-equip-cat"
+              aria-pressed={equipCat === cat.id}
+              onClick={() => {
+                setEquipCat(cat.id);
+                setVisible(PAGE_SIZE);
+              }}
+            >
+              {cat.label}
             </button>
           ))}
         </div>
       </section>
+
       <div className="filter-select-row">
         <select value={trainingType} onChange={(event) => setTrainingType(event.target.value)} aria-label="训练类型">
           <option value="">全部类型</option>
@@ -126,8 +231,8 @@ export default function ExercisesPage() {
             </option>
           ))}
         </select>
-        <select value={equipment} onChange={(event) => setEquipment(event.target.value)} aria-label="器械">
-          <option value="">全部器械</option>
+        <select value={equipment} onChange={(event) => setEquipment(event.target.value)} aria-label="具体器械">
+          <option value="">全部具体器械</option>
           {equipmentTypes.map((item) => (
             <option key={item} value={item}>
               {item}
@@ -136,8 +241,7 @@ export default function ExercisesPage() {
         </select>
       </div>
 
-      {/* QA2 #14: the method cards are browsing tips, not results — hide them while searching or filtering. */}
-      {!query.trim() && !muscle && !trainingType && !equipment ? (
+      {!query.trim() && muscleCat === "all" && equipCat === "all" && !trainingType && !equipment ? (
         <details className="panel training-method-fold">
           <summary>训练方式建议（{trainingMethods.length}）</summary>
           <section className="training-method-grid" aria-label="训练方式建议">
@@ -151,21 +255,23 @@ export default function ExercisesPage() {
           </section>
         </details>
       ) : !loading ? (
-        <p className="exercise-result-count" aria-live="polite">找到 {exercises.length} 个动作</p>
+        <p className="exercise-result-count" aria-live="polite" data-testid="exercises-result-count">
+          找到 {filteredExercises.length} 个匹配动作
+        </p>
       ) : null}
 
       {error ? <ErrorBlock message={error} /> : null}
       {loading ? <LoadingBlock label="正在读取动作库..." /> : null}
 
       <section className="exercise-grid">
-        {!loading && exercises.length
-          ? exercises.slice(0, visible).map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} />)
+        {!loading && filteredExercises.length
+          ? filteredExercises.slice(0, visible).map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} />)
           : !loading && <p className="empty-text panel">没有匹配的动作</p>}
       </section>
-      {!loading && exercises.length > visible ? (
+      {!loading && filteredExercises.length > visible ? (
         <div className="food-library-more">
           <button className="button secondary" type="button" onClick={() => setVisible((value) => value + PAGE_SIZE)}>
-            显示更多（还有 {exercises.length - visible} 个动作）
+            显示更多（还有 {filteredExercises.length - visible} 个动作）
           </button>
         </div>
       ) : null}
@@ -181,10 +287,22 @@ export default function ExercisesPage() {
 
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
   const coachVideo = resolveCoachVideo(exercise.name, exercise.demo_media_url);
+  const subMeta = resolveSubMuscle(exercise.name, exercise.muscle_group, exercise.training_type);
+  const gymMachine = resolveExerciseGymMachine(exercise);
+  const gymHref = `/training/gym?machine=${encodeURIComponent(gymMachine.machineId)}&action=${encodeURIComponent(String(exercise.id))}`;
+
   return (
-    <article className="exercise-card">
+    <article className="exercise-card" data-testid={`exercise-card-${exercise.id}`}>
       <div className="exercise-head">
         <div>
+          <div className="exercise-dual-badges">
+            <span className="exercise-muscle-badge" data-testid="exercise-muscle-badge">
+              🎯 {subMeta.category} · {subMeta.subMuscleLabel}
+            </span>
+            <span className="exercise-machine-badge" data-testid="exercise-machine-badge">
+              <Dumbbell size={12} /> {gymMachine.machineName}
+            </span>
+          </div>
           <h2>{exercise.name}</h2>
           <p>{exercise.muscle_group} · {exercise.equipment} · {exercise.training_type}</p>
         </div>
@@ -196,6 +314,15 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <span>{exercise.suggested_reps}</span>
         <span>{exercise.secondary_muscles}</span>
       </div>
+
+      <Link
+        href={gymHref}
+        className="exercise-goto-gym-link"
+        data-testid={`exercise-goto-gym-${exercise.id}`}
+      >
+        <span>去训练馆「{gymMachine.machineName}」开练</span>
+        <ArrowRight size={14} />
+      </Link>
 
       {coachVideo ? (
         <div className="exercise-media">

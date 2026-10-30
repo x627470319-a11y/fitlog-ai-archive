@@ -42,6 +42,7 @@ export function CoachVideoPlayer({
   const [theaterOpen, setTheaterOpen] = useState(false);
   const [muted, setMuted] = useState(true);
   const [speed, setSpeed] = useState<1 | 0.75 | 0.5>(1);
+  const [collapsed, setCollapsed] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const theaterVideoRef = useRef<HTMLVideoElement | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -254,7 +255,7 @@ export function CoachVideoPlayer({
 
   return (
     <div
-      className={`cvp-card${compact ? " is-compact" : ""}${fitMode === "original" ? " is-original-ratio" : ""}${isLandscape ? " is-landscape" : ""}${isStandardDemo ? " is-standard-demo" : ""}`}
+      className={`cvp-card${compact ? " is-compact" : ""}${collapsed ? " is-collapsed" : ""}${fitMode === "original" ? " is-original-ratio" : ""}${isLandscape ? " is-landscape" : ""}${isStandardDemo ? " is-standard-demo" : ""}`}
       data-testid="coach-video-player"
       data-fit-mode={fitMode}
       data-source-type={activeVideo.sourceType}
@@ -267,75 +268,87 @@ export function CoachVideoPlayer({
           >
             <Play size={11} fill="currentColor" />{" "}
             {isStandardDemo
-              ? `${activeVideo.badgeLabel} · ${activeVideo.durationSec}秒示范`
-              : `名师 A 实拍 · 原声教学 · ${activeVideo.durationSec}秒完整版`}
+              ? `${activeVideo.badgeLabel} · ${activeVideo.durationSec}s`
+              : `名师实拍 · ${activeVideo.durationSec}s`}
           </span>
           <strong className="cvp-title">{activeVideo.title}</strong>
+          <div className="cvp-head-actions">
+            <button
+              type="button"
+              className="cvp-collapse-btn"
+              data-testid="cvp-collapse-toggle"
+              onClick={() => setCollapsed((v) => !v)}
+            >
+              {collapsed ? "展开视频 ▾" : "收起 ▴"}
+            </button>
+          </div>
         </div>
 
-        <div className="cvp-tabs" role="tablist" aria-label="示范模式切换">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "mp4"}
-            data-testid="cvp-tab-mp4"
-            className={`cvp-tab${mode === "mp4" ? " is-active" : ""}`}
-            onClick={() => setMode("mp4")}
-          >
-            <Film size={12} /> 完整视频 ({activeVideo.durationSec}s)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "loop"}
-            data-testid="cvp-tab-loop"
-            className={`cvp-tab${mode === "loop" ? " is-active" : ""}`}
-            onClick={() => setMode("loop")}
-          >
-            <Repeat size={12} /> 循环动图
-          </button>
-          {cardUrl ? (
+        {!collapsed ? (
+          <div className="cvp-tabs" role="tablist" aria-label="示范模式切换">
             <button
               type="button"
               role="tab"
-              aria-selected={mode === "card"}
-              data-testid="cvp-tab-card"
-              className={`cvp-tab${mode === "card" ? " is-active" : ""}`}
-              onClick={() => setMode("card")}
+              aria-selected={mode === "mp4"}
+              data-testid="cvp-tab-mp4"
+              className={`cvp-tab${mode === "mp4" ? " is-active" : ""}`}
+              onClick={() => setMode("mp4")}
             >
-              <ImageIcon size={12} /> 步骤图解
+              <Film size={12} /> 完整视频
             </button>
-          ) : null}
-          {tierRegressionVideo ? (
             <button
               type="button"
               role="tab"
-              aria-selected={mode === "regression"}
-              data-testid="cvp-tab-regression"
-              className={`cvp-tab${mode === "regression" ? " is-active" : ""}`}
-              onClick={() => setMode("regression")}
+              aria-selected={mode === "loop"}
+              data-testid="cvp-tab-loop"
+              className={`cvp-tab${mode === "loop" ? " is-active" : ""}`}
+              onClick={() => setMode("loop")}
             >
-              退阶：{tierRegressionVideo.title} ({tierRegressionVideo.durationSec}s)
+              <Repeat size={12} /> 动图
             </button>
-          ) : null}
-          {hasCoachATwin ? (
-            <button
-              type="button"
-              data-testid="cvp-tab-source-toggle"
-              className={`cvp-tab${preferStandard ? " is-active" : ""}`}
-              onClick={() => {
-                setMode("mp4");
-                setPreferStandard((prev) => !prev);
-              }}
-              title="内测专属：在名师真人实拍与 3D 肌群标准示范之间切换"
-            >
-              {preferStandard ? "👤 切回名师实拍" : "🧬 3D 标准示范"}
-            </button>
-          ) : null}
-        </div>
+            {cardUrl ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "card"}
+                data-testid="cvp-tab-card"
+                className={`cvp-tab${mode === "card" ? " is-active" : ""}`}
+                onClick={() => setMode("card")}
+              >
+                <ImageIcon size={12} /> 图解
+              </button>
+            ) : null}
+            {tierRegressionVideo ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "regression"}
+                data-testid="cvp-tab-regression"
+                className={`cvp-tab${mode === "regression" ? " is-active" : ""}`}
+                onClick={() => setMode("regression")}
+              >
+                退阶：{tierRegressionVideo.title}
+              </button>
+            ) : null}
+            {hasCoachATwin ? (
+              <button
+                type="button"
+                data-testid="cvp-tab-source-toggle"
+                className={`cvp-tab${preferStandard ? " is-active" : ""}`}
+                onClick={() => {
+                  setMode("mp4");
+                  setPreferStandard((prev) => !prev);
+                }}
+                title="内测专属：在名师真人实拍与 3D 肌群标准示范之间切换"
+              >
+                {preferStandard ? "👤 切回实拍" : "🧬 3D示范"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      {tierAvailableVideos && tierAvailableVideos.length > 1 && onSelectVideo ? (
+      {!collapsed && tierAvailableVideos && tierAvailableVideos.length > 1 && onSelectVideo ? (
         <div className="cvp-switch-row" role="group" aria-label="本器械动作视频切换">
           <span className="cvp-switch-label">{switchRowLabel}</span>
           {tierAvailableVideos.map((v) => (
@@ -349,116 +362,99 @@ export function CoachVideoPlayer({
                 onSelectVideo(v);
               }}
             >
-              {v.title} ({v.durationSec}s{v.sourceType === "standard-demo" ? " · 标准" : ""})
+              {v.title} ({v.durationSec}s)
             </button>
           ))}
         </div>
       ) : null}
 
-      <div className="cvp-stage" data-testid="coach-video-stage">
-        {mode === "mp4" || mode === "regression" ? (
-          <>
-            <button
-              type="button"
-              className="cvp-stage-expand-pill"
-              data-testid="coach-video-stage-expand"
-              onClick={openTheaterModal}
-              title={`点击放大查看不裁切 ${activeVideo.aspect} 原视频尺寸`}
-            >
-              <Maximize2 size={11} /> {isLandscape ? "点击全屏看原尺寸横屏" : "点击全屏看原尺寸竖屏"}
-            </button>
-            <video
-              key={mp4Src}
-              ref={videoRef}
-              src={mp4Src}
-              poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
-              className="cvp-video"
-              data-testid="coach-video-element"
-              controls
-              playsInline
-              autoPlay
-              loop
-              muted={hasSpokenAudio ? muted : true}
-              preload="metadata"
-              onClick={(e) => {
-                // Clicking the video frame above the bottom native control bar opens the uncropped fullscreen theater modal
-                const rect = e.currentTarget.getBoundingClientRect();
-                const clickY = e.clientY - rect.top;
-                if (clickY < rect.height - 44) {
-                  e.preventDefault();
-                  openTheaterModal();
-                }
-              }}
-            />
-          </>
-        ) : mode === "loop" ? (
-          <div className="cvp-media-box" onClick={openTheaterModal} style={{ cursor: "zoom-in" }}>
-            <ExerciseMedia url={activeVideo.gifUrl} alt={`${activeVideo.title} 循环动图`} eager />
-          </div>
-        ) : cardUrl ? (
-          <div className="cvp-media-box is-card">
-            <ExerciseMedia url={cardUrl} alt={`${activeVideo.title} 步骤分解图解`} eager />
-          </div>
-        ) : null}
-      </div>
-
-      <div className="cvp-footer">
-        <p className="cvp-summary">{activeVideo.summary}</p>
-        {mode === "mp4" || mode === "regression" ? (
-          <div className="cvp-controls">
-            {hasSpokenAudio ? (
-              <button
-                type="button"
-                className={`cvp-ctrl-btn${!muted ? " is-unmuted" : ""}`}
-                data-testid="coach-video-mute-toggle"
-                onClick={toggleMute}
-              >
-                {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                {muted ? "原声讲解" : "讲解播放中"}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="cvp-ctrl-btn"
-              data-testid="coach-video-speed"
-              onClick={cycleSpeed}
-              title="切换慢放倍速观察动作细节"
-            >
-              {speed === 1 ? "1.0x 常速" : `${speed}x 慢放`}
-            </button>
-            <button
-              type="button"
-              className={`cvp-ctrl-btn${fitMode === "original" ? " is-active-mode" : ""}`}
-              data-testid="coach-video-fit-toggle"
-              onClick={() => setFitMode((prev) => (prev === "card" ? "original" : "card"))}
-              title="切换卡片紧凑显示或展开原尺寸比例"
-            >
-              {fitMode === "card" ? <Smartphone size={13} /> : <Minimize2 size={13} />}
-              {fitMode === "card" ? (isLandscape ? "原尺寸横屏" : "原尺寸竖屏") : "紧凑高度"}
-            </button>
-            <button
-              type="button"
-              className="cvp-ctrl-btn is-highlight"
-              data-testid="coach-video-fullscreen"
-              onClick={openTheaterModal}
-              title={`全屏弹出不裁切 ${activeVideo.aspect} 原视频尺寸`}
-            >
-              <Maximize2 size={13} /> 全屏播放
-            </button>
-            {onExpandModal ? (
-              <button
-                type="button"
-                className="cvp-ctrl-btn"
-                data-testid="coach-video-sheet-btn"
-                onClick={onExpandModal}
-                title="打开动作图文详解抽屉"
-              >
-                <BookOpen size={13} /> 图文要点
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      {!collapsed ? (
+        <div className="cvp-stage" data-testid="coach-video-stage">
+          {mode === "mp4" || mode === "regression" ? (
+            <>
+              <video
+                key={mp4Src}
+                ref={videoRef}
+                src={mp4Src}
+                poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
+                className="cvp-video"
+                data-testid="coach-video-element"
+                controls
+                playsInline
+                autoPlay
+                loop
+                muted={hasSpokenAudio ? muted : true}
+                preload="metadata"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const clickY = e.clientY - rect.top;
+                  if (clickY < rect.height - 44) {
+                    e.preventDefault();
+                    openTheaterModal();
+                  }
+                }}
+              />
+              {/* Compact Floating Stage Control Bar (replaces the cluttered 5-button second footer row) */}
+              <div className="cvp-stage-floating-bar">
+                {hasSpokenAudio ? (
+                  <button
+                    type="button"
+                    className={`cvp-float-pill${!muted ? " is-active" : ""}`}
+                    data-testid="coach-video-mute-toggle"
+                    onClick={toggleMute}
+                  >
+                    {muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                    {muted ? "原声" : "有声"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="cvp-float-pill"
+                  data-testid="coach-video-speed"
+                  onClick={cycleSpeed}
+                >
+                  {speed}x
+                </button>
+                <button
+                  type="button"
+                  className={`cvp-float-pill${fitMode === "original" ? " is-active" : ""}`}
+                  data-testid="coach-video-fit-toggle"
+                  onClick={() => setFitMode((prev) => (prev === "card" ? "original" : "card"))}
+                >
+                  {fitMode === "card" ? <Smartphone size={12} /> : <Minimize2 size={12} />}
+                  {fitMode === "card" ? (isLandscape ? "横屏" : "竖屏") : "紧凑"}
+                </button>
+                {onExpandModal ? (
+                  <button
+                    type="button"
+                    className="cvp-float-pill"
+                    data-testid="coach-video-sheet-btn"
+                    onClick={onExpandModal}
+                  >
+                    <BookOpen size={12} /> 要点
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="cvp-float-pill is-active"
+                  data-testid="coach-video-fullscreen"
+                  onClick={openTheaterModal}
+                >
+                  <Maximize2 size={12} /> 全屏
+                </button>
+              </div>
+            </>
+          ) : mode === "loop" ? (
+            <div className="cvp-media-box" onClick={openTheaterModal} style={{ cursor: "zoom-in" }}>
+              <ExerciseMedia url={activeVideo.gifUrl} alt={`${activeVideo.title} 循环动图`} eager />
+            </div>
+          ) : cardUrl ? (
+            <div className="cvp-media-box is-card">
+              <ExerciseMedia url={cardUrl} alt={`${activeVideo.title} 步骤分解图解`} eager />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {theaterModal}
     </div>
   );

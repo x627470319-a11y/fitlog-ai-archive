@@ -18,7 +18,10 @@ import type { TrainingLog } from "@/lib/shared/types";
 import { checkProgramsAccess } from "@/features/programs/access";
 import { weekdayIndex } from "@/features/programs/MyProgramToday";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
-import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymMachine } from "./demo";
+import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymMachine, type GymMuscleFilterId } from "./demo";
+import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
+import { MuscleNavigator } from "./MuscleNavigator";
+import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
 import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
 import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
 import { gymAsset, ZONE_LABELS } from "./assets";
@@ -156,6 +159,33 @@ export function GymPrototype() {
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
+  const [selectedMuscle, setSelectedMuscle] = useState<GymMuscleFilterId>("all");
+  const [selectedSubMuscle, setSelectedSubMuscle] = useState<string>("all");
+  const [muscleNavCollapsed, setMuscleNavCollapsed] = useState<boolean>(false);
+  const [minimalMode, setMinimalMode] = useState<boolean>(true);
+  const setLayoutModePersisted = useCallback((nextMinimal: boolean) => {
+    setMinimalMode(nextMinimal);
+    try {
+      window.localStorage.setItem("fitlog_gym_layout_mode_v1", nextMinimal ? "minimal" : "full");
+    } catch { /* ignore */ }
+  }, []);
+  const [minimalDrawerDefault, setMinimalDrawerDefault] = useState<boolean>(false);
+  const [minimalWeight, setMinimalWeight] = useState<number>(20);
+  const [minimalReps, setMinimalReps] = useState<number>(10);
+  const [minimalStepIdx, setMinimalStepIdx] = useState<number>(0);
+  const [workoutTimer, setWorkoutTimer] = useState<{
+    date: string;
+    startedAt: number | null;
+    accumulatedSec: number;
+    paused: boolean;
+  }>(() => ({
+    date: todayLocalDate(),
+    startedAt: null,
+    accumulatedSec: 0,
+    paused: false,
+  }));
+  const [workoutElapsedSec, setWorkoutElapsedSec] = useState<number>(0);
+  const deepLinkTargetRef = useRef<{ machine?: string | null; action?: string | null; muscle?: string | null } | null>(null);
   const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
   const [restTimer, setRestTimer] = useState<{
     until: number;
@@ -182,9 +212,45 @@ export function GymPrototype() {
         setFilterMode("steps");
         initialProgramModeRef.current = true;
       }
+      const layoutParam = sp.get("layout");
+      if (layoutParam === "minimal") {
+        setMinimalMode(true);
+      } else if (layoutParam === "full") {
+        setMinimalMode(false);
+      } else if (sp.get("machine") || sp.get("action") || sp.get("view")) {
+        // Deep links from /exercises (or explicit view) target the full venue.
+        setMinimalMode(false);
+      } else if (window.localStorage.getItem("fitlog_gym_layout_mode_v1") === "full") {
+        setMinimalMode(false);
+      }
+      if (sp.get("drawer") === "1") {
+        setMinimalDrawerDefault(true);
+      }
       const viewParam = sp.get("view");
       if (viewParam === "list" || viewParam === "2d" || viewParam === "3d") {
         setView(viewParam);
+      }
+      const machineParam = sp.get("machine");
+      const actionParam = sp.get("action");
+      const muscleParam = sp.get("muscle");
+      if (machineParam || actionParam || muscleParam) {
+        deepLinkTargetRef.current = { machine: machineParam, action: actionParam, muscle: muscleParam };
+      }
+      if (muscleParam && ["胸", "背", "肩", "臀腿", "手臂", "核心", "有氧"].includes(muscleParam)) {
+        setSelectedMuscle(muscleParam as GymMuscleFilterId);
+        setMuscleNavCollapsed(false);
+      }
+      const savedWorkoutRaw = window.localStorage.getItem("fitlog_active_workout_start_v1");
+      if (savedWorkoutRaw) {
+        const parsed = JSON.parse(savedWorkoutRaw);
+        if (parsed && parsed.date === todayLocalDate()) {
+          setWorkoutTimer({
+            date: parsed.date,
+            startedAt: typeof parsed.startedAt === "number" ? parsed.startedAt : null,
+            accumulatedSec: typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec : 0,
+            paused: Boolean(parsed.paused),
+          });
+        }
       }
     } catch { /* ignore */ }
   }, []);
@@ -325,6 +391,70 @@ export function GymPrototype() {
     return 20;
   }, [trainingLogs]);
 
+  const getTodaySetsForActionName = useCallback((actionName: string) => {
+    return trainingLogs
+      .filter(l => l.date === todayStr && l.exercise_name === actionName)
+      .reduce((sum, l) => sum + Math.max(1, l.sets || 1), 0);
+  }, [trainingLogs, todayStr]);
+
+  const ensureWorkoutSessionStarted = useCallback(() => {
+    setWorkoutTimer(prev => {
+      const today = todayLocalDate();
+      if (prev.date === today && prev.startedAt !== null && !prev.paused) {
+        return prev;
+      }
+      const next = {
+        date: today,
+        startedAt: Date.now(),
+        accumulatedSec: prev.date === today ? prev.accumulatedSec : 0,
+        paused: false,
+      };
+      try {
+        window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(next));
+      } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  const toggleWorkoutSessionPause = useCallback(() => {
+    setWorkoutTimer(prev => {
+      const today = todayLocalDate();
+      if (prev.startedAt === null && prev.accumulatedSec === 0) {
+        const started = { date: today, startedAt: Date.now(), accumulatedSec: 0, paused: false };
+        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(started)); } catch { /* ignore */ }
+        return started;
+      }
+      if (prev.paused) {
+        const resumed = { ...prev, date: today, startedAt: Date.now(), paused: false };
+        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(resumed)); } catch { /* ignore */ }
+        return resumed;
+      }
+      const extra = prev.startedAt ? Math.max(0, Math.floor((Date.now() - prev.startedAt) / 1000)) : 0;
+      const pausedState = {
+        date: today,
+        startedAt: null,
+        accumulatedSec: prev.accumulatedSec + extra,
+        paused: true,
+      };
+      try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(pausedState)); } catch { /* ignore */ }
+      return pausedState;
+    });
+  }, []);
+
+  useEffect(() => {
+    const computeElapsed = () => {
+      const extra =
+        !workoutTimer.paused && workoutTimer.startedAt
+          ? Math.max(0, Math.floor((Date.now() - workoutTimer.startedAt) / 1000))
+          : 0;
+      setWorkoutElapsedSec(workoutTimer.accumulatedSec + extra);
+    };
+    computeElapsed();
+    if (workoutTimer.paused || !workoutTimer.startedAt) return;
+    const id = window.setInterval(computeElapsed, 1000);
+    return () => window.clearInterval(id);
+  }, [workoutTimer]);
+
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReducedMotion(query.matches);
@@ -365,6 +495,30 @@ export function GymPrototype() {
   const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
   const [demoSheetTarget, setDemoSheetTarget] = useState<ExerciseDemoTarget | null>(null);
+
+
+  // Auto-select machine & action when entering from /exercises with ?machine=...&action=...
+  useEffect(() => {
+    if (!deepLinkTargetRef.current || library.loading || !machines.length) return;
+    const { machine: mParam, action: aParam } = deepLinkTargetRef.current;
+    deepLinkTargetRef.current = null;
+    if (!mParam && !aParam) return;
+    let targetMachine = mParam
+      ? machines.find(m => m.id === mParam || baseId(m.id) === mParam)
+      : undefined;
+    if (!targetMachine && aParam) {
+      targetMachine = machines.find(m => m.actions.some(a => a.id === aParam || a.name === aParam));
+    }
+    if (targetMachine) {
+      setSelectedId(targetMachine.id);
+      setFocusId(targetMachine.id);
+      if (aParam) {
+        const act = targetMachine.actions.find(a => a.id === aParam || a.name === aParam);
+        if (act) pickAction(targetMachine.id, act.id);
+      }
+      setMuscleNavCollapsed(true);
+    }
+  }, [library.loading, machines, pickAction]);
 
   // Auto-focus first program exercise when entering with ?mode=program
   useEffect(() => {
@@ -615,16 +769,34 @@ export function GymPrototype() {
     });
   }, []);
 
+  const muscleMatchedMachineIds = useMemo(() => {
+    if (selectedMuscle === "all") return null;
+    const set = new Set<string>();
+    for (const m of machines) {
+      if (m.actions.some(a => actionMatchesMuscleFilter(a, selectedMuscle, selectedSubMuscle))) {
+        set.add(m.id);
+      }
+    }
+    return set;
+  }, [machines, selectedMuscle, selectedSubMuscle]);
+
   const highlightIds = useMemo(() => {
+    if (muscleMatchedMachineIds) return muscleMatchedMachineIds;
     if (filterMode === "all" || !activeProgram) return null;
     return programEquipmentInfo.placedIds;
-  }, [filterMode, activeProgram, programEquipmentInfo.placedIds]);
+  }, [muscleMatchedMachineIds, filterMode, activeProgram, programEquipmentInfo.placedIds]);
 
   const displayedMachines = useMemo(() => {
-    if (filterMode === "all" || !highlightIds) return machines;
-    const filtered = machines.filter(m => highlightIds.has(m.id));
-    return filtered.length ? filtered : machines;
-  }, [machines, filterMode, highlightIds]);
+    let list = machines;
+    if (muscleMatchedMachineIds) {
+      const byMuscle = list.filter(m => muscleMatchedMachineIds.has(m.id));
+      if (byMuscle.length) list = byMuscle;
+    } else if (filterMode !== "all" && activeProgram) {
+      const byProg = list.filter(m => programEquipmentInfo.placedIds.has(m.id));
+      if (byProg.length) list = byProg;
+    }
+    return list;
+  }, [machines, muscleMatchedMachineIds, filterMode, activeProgram, programEquipmentInfo.placedIds]);
 
   // Match the currently selected machine & action to the active day's exercises (or another day in activeProgram)
   const activeStepContext = useMemo(() => {
@@ -716,6 +888,24 @@ export function GymPrototype() {
     };
   }, [activeProgram, activeDay, selected, selectedDemo, editing, activeStepContext, machines, library.catalog, room, getTodaySetsForExercise]);
 
+  const programActionIdsByMachine = useMemo(() => {
+    const map = new globalThis.Map<string, Set<string>>();
+    if (!activeProgram) return map;
+    const exList = activeProgram.data.days.flatMap(d => d.exercises);
+    for (const m of machines) {
+      const set = new Set<string>();
+      for (const ex of exList) {
+        for (const a of m.actions) {
+          if ((ex.exercise_id !== null && String(ex.exercise_id) === a.id) || ex.exercise_name === a.name || ex.display_name === a.name) {
+            set.add(a.id);
+          }
+        }
+      }
+      if (set.size > 0) map.set(m.id, set);
+    }
+    return map;
+  }, [activeProgram, machines]);
+
   // Set of action IDs and names on the selected machine that belong to activeProgram
   const programActionIdsOnSelected = useMemo(() => {
     const set = new Set<string>();
@@ -743,6 +933,7 @@ export function GymPrototype() {
     progEx?: UserProgramExercise | null;
   }) => {
     const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
+    ensureWorkoutSessionStarted();
     addRecord({
       machineId: machine.id,
       machineName: machine.name,
@@ -797,7 +988,7 @@ export function GymPrototype() {
       return true;
     }
     return false;
-  }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise]);
+  }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise, ensureWorkoutSessionStarted]);
 
   const sceneState = useMemo(
     () => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing, highlightIds, routePath }),
@@ -810,6 +1001,157 @@ export function GymPrototype() {
   }, [activeDay, getTodaySetsForExercise]);
 
   const activePresetInfo = library.presets.find(p => p.slot === library.activeSlot);
+
+  const minimalSteps: MinimalStepItem[] = useMemo(() => {
+    if (activeDay && activeDay.exercises.length > 0) {
+      return activeDay.exercises.map((ex, idx) => {
+        const pm = findPlacedMachineForExercise(ex, machines, library.catalog);
+        return {
+          id: ex.uid || String(idx),
+          name: ex.display_name || ex.exercise_name,
+          machineId: pm?.id ?? "row",
+          machineName: pm?.name ?? "坐姿划船机",
+          muscleBadge: activeDay.focus || pm?.name || "今日训练",
+          targetSets: ex.sets || 3,
+          doneSets: getTodaySetsForExercise(ex),
+          targetReps: String(ex.reps || "8-12"),
+          defaultWeight: ex.weight_kg || 20,
+          defaultReps: 10,
+          coachNote: ex.note || "",
+        };
+      });
+    }
+    return [
+      {
+        id: "step-row-single",
+        name: "单臂器械划船",
+        machineId: "row",
+        machineName: "坐姿划船机",
+        muscleBadge: "背 · 背阔肌",
+        targetSets: 3,
+        doneSets: records.filter(r => r.actionName === "单臂器械划船").length,
+        targetReps: "8-12",
+        defaultWeight: 20,
+        defaultReps: 10,
+        coachNote: "沉肩肘贴体侧向后拉至下腹侧，顶峰收缩1秒",
+      },
+      {
+        id: "step-row-wide",
+        name: "开肘坐姿划船",
+        machineId: "row",
+        machineName: "坐姿划船机",
+        muscleBadge: "背 · 上背厚度",
+        targetSets: 3,
+        doneSets: records.filter(r => r.actionName === "开肘坐姿划船").length,
+        targetReps: "10-12",
+        defaultWeight: 25,
+        defaultReps: 10,
+        coachNote: "大臂外展45-60度，挤压上背中缝与斜方肌中下束",
+      },
+      {
+        id: "step-lat-pull",
+        name: "高位下拉",
+        machineId: "lat",
+        machineName: "高位下拉机",
+        muscleBadge: "背 · 背阔肌宽度",
+        targetSets: 4,
+        doneSets: records.filter(r => r.actionName === "高位下拉").length,
+        targetReps: "8-12",
+        defaultWeight: 35,
+        defaultReps: 10,
+        coachNote: "挺胸微后仰，意念用手肘往裤兜方向下拉",
+      },
+    ];
+  }, [activeDay, machines, library.catalog, records, getTodaySetsForExercise]);
+
+  if (minimalMode) {
+    const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
+    const targetMachine = machines.find(m => m.id === curStep?.machineId) ?? machines[0];
+    return (
+      <div className="page-stack gym-page is-minimal-mode" data-motion={animate}>
+        <MinimalGymView
+          dayTitle={activeDay ? activeDay.title.replace(/^Day\s*\d+\s*[·•]?\s*/i, "") : "自由训练"}
+          programTitle={activeProgram?.title ?? "未加入训练计划"}
+          workoutElapsedSec={workoutElapsedSec}
+          workoutRunning={Boolean(workoutTimer.startedAt && !workoutTimer.paused)}
+          workoutPaused={workoutTimer.paused}
+          onToggleWorkoutTimer={toggleWorkoutSessionPause}
+          onSwitchToFullVenue={(targetView) => {
+            setLayoutModePersisted(false);
+            if (targetView) switchView(targetView);
+          }}
+          steps={minimalSteps}
+          activeStepIndex={minimalStepIdx}
+          onSelectStep={(idx) => {
+            setMinimalStepIdx(idx);
+            const st = minimalSteps[idx];
+            if (st) {
+              setMinimalWeight(st.defaultWeight);
+              setMinimalReps(st.defaultReps);
+            }
+          }}
+          weight={minimalWeight}
+          reps={minimalReps}
+          onChangeWeight={setMinimalWeight}
+          onChangeReps={setMinimalReps}
+          onCompleteSet={() => {
+            if (targetMachine) {
+              const progEx = activeDay?.exercises[minimalStepIdx] ?? null;
+              logRealTrainingSet({
+                machine: targetMachine,
+                actionId: effectiveActionId || "1",
+                actionName: curStep.name,
+                mode: "load",
+                weight: minimalWeight,
+                reps: minimalReps,
+                minutes: 0,
+                seconds: 0,
+                progEx,
+              });
+            }
+          }}
+          restTimer={restTimer}
+          restRemaining={restRemaining}
+          onAdjustRest={(deltaSec) => {
+            setRestTimer(prev => prev ? {
+              ...prev,
+              until: prev.until + deltaSec * 1000,
+              total: Math.max(15, prev.total + deltaSec),
+            } : null);
+          }}
+          onSkipRest={() => setRestTimer(null)}
+          completedSetsLog={records.map((r, i) => ({
+            setNum: i + 1,
+            weight: r.weight || 20,
+            reps: r.reps || 10,
+            timeLabel: "刚刚",
+            exerciseName: r.actionName,
+          }))}
+          machines={machines.length > 0 ? machines : library.catalog}
+          selectedMuscle={selectedMuscle}
+          selectedSubMuscle={selectedSubMuscle}
+          activeMachineId={activeId}
+          activeActionId={effectiveActionId}
+          onSelectMuscle={(m) => {
+            setSelectedMuscle(m);
+            setSelectedSubMuscle("all");
+          }}
+          onSelectSubMuscle={setSelectedSubMuscle}
+          onPickMachineAction={(machineId, actionId, actionName) => {
+            if (!machines.some(m => m.id === machineId)) {
+              addMachine(machineId);
+            }
+            setSelectedId(machineId);
+            setFocusId(machineId);
+            pickAction(machineId, actionId);
+            const foundIdx = minimalSteps.findIndex(s => s.name === actionName);
+            if (foundIdx >= 0) setMinimalStepIdx(foundIdx);
+          }}
+          defaultDrawerOpen={minimalDrawerDefault}
+        />
+      </div>
+    );
+  }
 
   return <div className="page-stack gym-page" data-motion={animate}>
     <header className="gym-compact-header" data-testid="gym-compact-header">
@@ -826,7 +1168,37 @@ export function GymPrototype() {
         >
           📍 场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"} ▾
         </button>
+        <button
+          type="button"
+          className={`gym-workout-timer-pill${workoutTimer.startedAt && !workoutTimer.paused ? " is-running" : workoutTimer.paused ? " is-paused" : ""}`}
+          data-testid="gym-workout-session-timer"
+          onClick={toggleWorkoutSessionPause}
+          title={workoutTimer.startedAt || workoutElapsedSec > 0 ? "点击暂停/继续今日训练总计时" : "点击开始记录今日训练总时长（打卡第1组也会自动开表）"}
+        >
+          <Timer size={13} />
+          {workoutTimer.startedAt || workoutElapsedSec > 0
+            ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0")}:${String(workoutElapsedSec % 60).padStart(2, "0")}`
+            : "开始计时"}
+        </button>
         <div className="gym-view-mode-switch" role="group" aria-label="场馆展示模式" data-testid="gym-view-mode-switch">
+          <button
+            type="button"
+            data-testid="gym-toggle-minimal-layout"
+            aria-pressed={minimalMode}
+            onClick={() => setLayoutModePersisted(!minimalMode)}
+            title="切换「极简记组模式」与「完整场馆模式」"
+          >
+            ✨ 极简
+          </button>
+          <button
+            type="button"
+            data-testid="gym-view-muscle"
+            aria-pressed={!muscleNavCollapsed}
+            onClick={() => setMuscleNavCollapsed(v => !v)}
+            title="展开或收起 2D 肌肉部位选择器"
+          >
+            🎯 部位
+          </button>
           <button
             type="button"
             data-testid="gym-view-3d"
@@ -877,6 +1249,7 @@ export function GymPrototype() {
         </button>
       </div>
     </header>
+
 
     {showBeginnerGuide ? (
       <section className="gym-beginner-guide" data-testid="gym-beginner-guide" aria-label="3D 训练馆新手快速上手引导">
@@ -1095,30 +1468,7 @@ export function GymPrototype() {
           </div>
         ) : null}
 
-        {restTimer && restRemaining > 0 ? (
-          <div className="gym-rest-banner" role="status" data-testid="gym-rest-timer">
-            <Timer size={16} />
-            <span>
-              组间休息倒计时：<b>{Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}</b>（{restTimer.label}）
-              {restTimer.finishedExerciseSets && restTimer.nextEx ? (
-                <em className="gym-rest-tag">本动作已满组 · 结束后前往「{restTimer.nextEx.display_name}」</em>
-              ) : null}
-            </span>
-            <button type="button" onClick={() => setRestTimer(prev => prev ? { ...prev, until: prev.until + 15000 } : null)}>+15秒</button>
-            <button
-              type="button"
-              data-testid="gym-rest-finish-now"
-              onClick={() => {
-                const snap = restTimer;
-                setRestTimer(null);
-                if (snap) triggerRestFinishedFeedback(snap);
-              }}
-            >
-              到点提醒/下一组
-            </button>
-            <button type="button" onClick={() => setRestTimer(null)}>跳过</button>
-          </div>
-        ) : null}
+
 
         {restDoneNotice ? (
           <div className="gym-rest-done-banner" role="status" data-testid="gym-rest-done-banner">
@@ -1140,6 +1490,58 @@ export function GymPrototype() {
           </div>
         ) : null}
       </section>
+    ) : null}
+
+    {!library.loading && !library.error && (machines.length > 0 || library.catalog.length > 0) ? (
+      <MuscleNavigator
+        machines={machines.length > 0 ? machines : library.catalog}
+        selectedMuscle={selectedMuscle}
+        selectedSubMuscle={selectedSubMuscle}
+        activeMachineId={activeId}
+        activeActionId={effectiveActionId}
+        programActionIdsByMachine={programActionIdsByMachine}
+        hasVideoForAction={(name) => resolveCoachVideo(name) !== null}
+        onSelectMuscle={(m) => {
+          setSelectedMuscle(m);
+          setSelectedSubMuscle("all");
+          if (m !== "all") {
+            const firstMatch = machines.find(mac =>
+              mac.actions.some(a => actionMatchesMuscleFilter(a, m, "all"))
+            );
+            if (firstMatch) {
+              setSelectedId(firstMatch.id);
+              setFocusId(firstMatch.id);
+              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, m, "all"));
+              if (act) pickAction(firstMatch.id, act.id);
+            }
+          }
+        }}
+        onSelectSubMuscle={(sub) => {
+          setSelectedSubMuscle(sub);
+          if (selectedMuscle !== "all") {
+            const firstMatch = machines.find(mac =>
+              mac.actions.some(a => actionMatchesMuscleFilter(a, selectedMuscle, sub))
+            );
+            if (firstMatch) {
+              setSelectedId(firstMatch.id);
+              setFocusId(firstMatch.id);
+              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, selectedMuscle, sub));
+              if (act) pickAction(firstMatch.id, act.id);
+            }
+          }
+        }}
+        onPickMachineAction={(machineId, actionId) => {
+          if (!machines.some(m => m.id === machineId)) {
+            addMachine(machineId);
+          }
+          setSelectedId(machineId);
+          setFocusId(machineId);
+          pickAction(machineId, actionId);
+        }}
+        collapsed={muscleNavCollapsed}
+        onToggleCollapsed={setMuscleNavCollapsed}
+        autoCollapseOnPick={true}
+      />
     ) : null}
 
     <section className="gym-workspace" aria-label="训练馆体验样机">
@@ -1403,6 +1805,25 @@ export function GymPrototype() {
           onSelectStep={handleSelectProgramStep}
           onSwitchDay={setActiveDayIndex}
           onOpenDemoSheet={setDemoSheetTarget}
+          selectedMuscle={selectedMuscle}
+          selectedSubMuscle={selectedSubMuscle}
+          getTodaySetsByName={getTodaySetsForActionName}
+          restTimer={restTimer}
+          restRemaining={restRemaining}
+          onAdjustRest={(deltaSec) =>
+            setRestTimer(prev => {
+              if (!prev) return null;
+              const nextUntil = Math.max(Date.now() + 1000, prev.until + deltaSec * 1000);
+              const nextTotal = Math.max(prev.total, Math.ceil((nextUntil - Date.now()) / 1000));
+              return { ...prev, until: nextUntil, total: nextTotal };
+            })
+          }
+          onSkipRest={() => setRestTimer(null)}
+          onFinishRestNow={() => {
+            const snap = restTimer;
+            setRestTimer(null);
+            if (snap) triggerRestFinishedFeedback(snap);
+          }}
         /> : null}
       </div> : null}
     </section>
@@ -1435,7 +1856,8 @@ type StepContext = {
 
 function MachinePanel({
   viewMode, actionId, onPickAction, demoName, machine, showCoach, records, onAdd, onRemove, editing, onNudge, onRotate,
-  programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep, onSwitchDay, onOpenDemoSheet
+  programActionIds, stepContext, getTodaySets, getLastWeight, onLogRealSet, onSelectStep, onSwitchDay, onOpenDemoSheet,
+  selectedMuscle, selectedSubMuscle, getTodaySetsByName, restTimer, restRemaining, onAdjustRest, onSkipRest, onFinishRestNow
 }: {
   viewMode: "2d" | "3d" | "list";
   actionId: string;
@@ -1467,10 +1889,23 @@ function MachinePanel({
   onSelectStep: (ex: UserProgramExercise) => void;
   onSwitchDay: (dayIndex: number) => void;
   onOpenDemoSheet: (target: ExerciseDemoTarget) => void;
+  selectedMuscle: GymMuscleFilterId;
+  selectedSubMuscle: string;
+  getTodaySetsByName: (actionName: string) => number;
+  restTimer: { until: number; total: number; label: string; nextEx?: UserProgramExercise | null; finishedExerciseSets?: boolean } | null;
+  restRemaining: number;
+  onAdjustRest: (deltaSec: number) => void;
+  onSkipRest: () => void;
+  onFinishRestNow: () => void;
 }) {
   const setActionId = (id: string) => onPickAction(machine.id, id);
   const sortedActions = useMemo(() => {
     return [...machine.actions].sort((a, b) => {
+      if (selectedMuscle !== "all") {
+        const ma = Number(actionMatchesMuscleFilter(a, selectedMuscle, selectedSubMuscle));
+        const mb = Number(actionMatchesMuscleFilter(b, selectedMuscle, selectedSubMuscle));
+        if (ma !== mb) return mb - ma;
+      }
       const pa = Number(programActionIds.has(a.id));
       const pb = Number(programActionIds.has(b.id));
       if (pa !== pb) return pb - pa;
@@ -1478,7 +1913,8 @@ function MachinePanel({
       const cb = Number(resolveCoachVideo(b.name) !== null);
       return cb - ca;
     });
-  }, [machine.actions, programActionIds]);
+  }, [machine.actions, programActionIds, selectedMuscle, selectedSubMuscle]);
+
   const action = machine.actions.find(item => item.id === actionId) ?? sortedActions[0] ?? machine.actions[0];
   const progEx = stepContext?.ex ?? null;
   const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg)));
@@ -1543,24 +1979,17 @@ function MachinePanel({
     });
   }
 
-  const count = records.filter(record => record.machineId === machine.id && record.actionId === action.id).length;
   const mode = action.mode ?? (action.timed ? "timed" : "load");
   const demo = demoSpec(demoName);
-  const doneSetsToday = progEx ? getTodaySets(progEx) : 0;
+  const doneSetsToday = progEx ? getTodaySets(progEx) : getTodaySetsByName(action.name);
+  const nextSetNum = progEx ? Math.min(doneSetsToday + 1, progEx.sets) : doneSetsToday + 1;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (records.length >= 200) { setMessage("本页演示已达 200 组，请清空后继续体验。"); return; }
-    const w = mode === "load" ? Number(weight) : 0, r = Number(reps), m = Number(minutes), sec = Number(seconds);
-    const validReps = Number.isInteger(r) && r >= 1 && r <= 500;
-    const invalid = mode === "timed" ? !Number.isFinite(m) || m <= 0 || m > 600
-      : mode === "hold" ? !Number.isInteger(sec) || sec < 1 || sec > 3600
-      : mode === "reps" ? !validReps
-      : !Number.isFinite(w) || w < 0 || w > 1000 || !validReps;
-    if (invalid) { setMessage("请填写有效的演示数值。"); return; }
-    onAdd({ machineId: machine.id, machineName: machine.name, timed: mode === "timed", mode, actionId: action.id, actionName: action.name, weight: w, reps: mode === "load" || mode === "reps" ? r : 0, minutes: mode === "timed" ? m : 0, seconds: mode === "hold" ? sec : 0 });
-    setMessage(`已试记「${action.name}」一组，仅保留在本页。`);
-  }
+  const doseSummaryText = useMemo(() => {
+    if (mode === "load") return `${weight}kg × ${reps}次`;
+    if (mode === "timed") return `${minutes}分钟`;
+    if (mode === "hold") return `${seconds}秒`;
+    return `徒手 × ${reps}次`;
+  }, [mode, weight, reps, minutes, seconds]);
 
   async function handleQuickLogProgramSet() {
     if (loggingSet) return;
@@ -1582,12 +2011,14 @@ function MachinePanel({
         progEx
       });
       if (ok) {
-        const nextSetNo = doneSetsToday + 1;
-        const targetSets = progEx?.sets ?? 3;
+        const loggedNo = doneSetsToday + 1;
+        const targetSets = progEx?.sets ?? 0;
         setMessage(
-          nextSetNo >= targetSets && stepContext?.nextEx
-            ? `已完成「${progEx?.display_name ?? action.name}」全部 ${targetSets} 组并同步至训练记录！可点下方进入下一动作。`
-            : `已记入训练日志：第 ${nextSetNo}/${targetSets} 组（${mode === "load" ? `${w}kg × ${r}次` : `${r}次`}）。`
+          targetSets > 0 && loggedNo >= targetSets && stepContext?.nextEx
+            ? `已完成「${progEx?.display_name ?? action.name}」全部 ${targetSets} 组并记入训练日志！可切下一动作。`
+            : targetSets > 0
+              ? `已记入第 ${loggedNo}/${targetSets} 组（${doseSummaryText}）· 组间休息已开启`
+              : `已记入第 ${loggedNo} 组（${doseSummaryText}）· 组间休息已开启`
         );
       } else {
         setMessage("记入训练日志失败，请稍后重试。");
@@ -1595,6 +2026,11 @@ function MachinePanel({
     } finally {
       setLoggingSet(false);
     }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void handleQuickLogProgramSet();
   }
 
   const recordFieldsNode = (
@@ -1614,6 +2050,80 @@ function MachinePanel({
     </div>
   );
 
+  // Unified primary check-in + inline rest timer block
+  const restProgressPct = restTimer && restRemaining > 0
+    ? Math.max(4, Math.min(100, Math.round((restRemaining / Math.max(1, restTimer.total)) * 100)))
+    : 0;
+
+  const checkInAndRestNode = (
+    <div className="gym-checkin-fusion-wrap">
+      {restTimer && restRemaining > 0 ? (
+        <div className="gym-inline-rest-bar" role="status" data-testid="gym-rest-timer">
+          <div className="gym-inline-rest-top">
+            <span className="gym-inline-rest-time">
+              <Timer size={15} />
+              ⏳ 组间休息 <b>{String(Math.floor(restRemaining / 60)).padStart(2, "0")}:{String(restRemaining % 60).padStart(2, "0")}</b>
+            </span>
+            <div className="gym-inline-rest-btns">
+              <button
+                type="button"
+                data-testid="gym-rest-minus-15"
+                onClick={() => onAdjustRest(-15)}
+              >
+                -15s
+              </button>
+              <button
+                type="button"
+                data-testid="gym-rest-plus-30"
+                onClick={() => onAdjustRest(30)}
+              >
+                +30s
+              </button>
+              <button
+                type="button"
+                className="is-skip"
+                data-testid="gym-rest-finish-now"
+                onClick={onFinishRestNow}
+              >
+                跳过休息
+              </button>
+            </div>
+          </div>
+          <div className="gym-inline-rest-progress" aria-hidden="true">
+            <span style={{ width: `${restProgressPct}%` }} />
+          </div>
+          <button
+            type="button"
+            className="gym-prog-log-btn is-during-rest"
+            data-testid="gym-prog-log-set"
+            disabled={loggingSet}
+            onClick={handleQuickLogProgramSet}
+          >
+            <Check size={14} />
+            {loggingSet
+              ? "记入中…"
+              : `提前完成第 ${nextSetNum} 组 · ${doseSummaryText}`}
+          </button>
+        </div>
+      ) : (
+        <div className="gym-prog-btn-row">
+          <button
+            type="button"
+            className="gym-prog-log-btn"
+            data-testid="gym-prog-log-set"
+            disabled={loggingSet}
+            onClick={handleQuickLogProgramSet}
+          >
+            <Check size={16} />
+            {loggingSet
+              ? "记入中…"
+              : `✓ 完成第 ${nextSetNum} 组 · ${doseSummaryText}`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return <aside className={`gym-detail${viewMode === "list" ? " is-list-mode" : ""}`} aria-label="器械动作面板">
     <div className="gym-detail-heading">
       <div className="gym-detail-title-group">
@@ -1621,7 +2131,7 @@ function MachinePanel({
         <span>{machine.note}</span>
       </div>
       <button type="button" className="gym-remove-button is-compact" onClick={onRemove} title="从场馆移除该器材">
-        <Trash2 size={13}/>移除
+        <Trash2 size={13}/>移除器械
       </button>
     </div>
 
@@ -1637,23 +2147,47 @@ function MachinePanel({
       <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>
     </div>
 
-    {/* 动作选择胶囊条置顶：一点即切 */}
+    {/* 动作选择胶囊条置顶：带部位/子肌群标签，一点即切 */}
     <fieldset className="gym-actions is-top-pills">
       <legend>训练动作 ({machine.actions.length})</legend>
       <div className="gym-actions-pill-row">
-        {sortedActions.map(item => (
-          <label key={item.id} className={action.id === item.id ? "is-selected" : ""}>
-            <input type="radio" name={`gym-action-${machine.id}`} value={item.id} checked={action.id === item.id} onChange={() => { setActionId(item.id); setShowTeaching(false); setMessage(""); }} />
-            <span>
-              {item.name}
-              {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划</em> : null}
-            </span>
-          </label>
-        ))}
+        {sortedActions.map(item => {
+          const subMeta = resolveSubMuscle(
+            item.name,
+            item.muscleGroup,
+            item.trainingType ?? (item.timed ? "有氧运动" : undefined),
+          );
+          const matchesMuscle =
+            selectedMuscle !== "all" &&
+            actionMatchesMuscleFilter(item, selectedMuscle, selectedSubMuscle);
+          return (
+            <label
+              key={item.id}
+              className={`${action.id === item.id ? "is-selected" : ""}${matchesMuscle ? " is-muscle-match" : ""}`}
+            >
+              <input
+                type="radio"
+                name={`gym-action-${machine.id}`}
+                value={item.id}
+                checked={action.id === item.id}
+                onChange={() => {
+                  setActionId(item.id);
+                  setShowTeaching(false);
+                  setMessage("");
+                }}
+              />
+              <span>
+                <i className="gym-action-muscle-tag">{subMeta.subMuscleLabel}</i>
+                {item.name}
+                {programActionIds.has(item.id) ? <em className="gym-action-prog-tag">计划</em> : null}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </fieldset>
 
-    {/* 记组与计划跟练顶置区：重量/次数 + 完成第X组按钮置顶在视频上方 */}
+    {/* 记组与计划跟练顶置区：重量/次数 + 完成第X组（原地变身休息倒计时）置顶在视频上方 */}
     <form className="gym-record-form is-top-priority" onSubmit={submit}>
       {stepContext && progEx ? (
         <div className="gym-prog-card" data-testid="gym-prog-card">
@@ -1676,30 +2210,16 @@ function MachinePanel({
 
           <div className="gym-prog-card-body">
             <h4>{progEx.display_name}</h4>
-            <p className="gym-prog-card-dose">目标：{doseLabel(progEx)} · 休 {progEx.rest_seconds}s</p>
+            <p className="gym-prog-card-dose">
+              目标 {progEx.sets}组 × {progEx.reps}次 · 休 {progEx.rest_seconds}s
+            </p>
           </div>
 
           {/* 紧凑参数与一键记组栏（置顶在视频前） */}
           <div className="gym-quick-log-strip">
             {recordFieldsNode}
             <div className="gym-prog-card-actions">
-              <div className="gym-prog-btn-row">
-                <button
-                  type="button"
-                  className="gym-prog-log-btn"
-                  data-testid="gym-prog-log-set"
-                  disabled={loggingSet}
-                  onClick={handleQuickLogProgramSet}
-                >
-                  <Check size={15} />
-                  {loggingSet
-                    ? "记入中…"
-                    : `完成第 ${Math.min(doneSetsToday + 1, progEx.sets)} 组 · 记入训练日志 (${mode === "load" ? `${weight}kg×${reps}` : `${reps}次`})`}
-                </button>
-                <button type="submit" className="gym-primary is-mini-demo" title="仅在本页试记，不写入训练日志">
-                  试记({count})
-                </button>
-              </div>
+              {checkInAndRestNode}
               {stepContext.nextEx ? (
                 <button
                   type="button"
@@ -1729,18 +2249,26 @@ function MachinePanel({
             </div>
           ) : null}
 
-          {progEx.note ? (
-            <details className="gym-prog-note-fold">
-              <summary>💡 计划动作备注与进阶提示 ▾</summary>
-              <p className="gym-prog-card-note">{progEx.note}</p>
+          {(progEx.note || action.steps || doseLabel(progEx)) ? (
+            <details className="gym-prog-note-fold" data-testid="gym-prog-note-fold">
+              <summary>💡 训练法则与动作要领（点击展开）▾</summary>
+              <div className="gym-prog-card-note">
+                <p><strong>建议法则：</strong>{doseLabel(progEx)}（组间休息 {progEx.rest_seconds} 秒）</p>
+                {progEx.note ? <p><strong>计划提示：</strong>{progEx.note}</p> : null}
+                {action.steps ? <p><strong>标准要领：</strong>{action.steps}</p> : null}
+              </div>
             </details>
           ) : null}
         </div>
       ) : (
         <>
           <div className="gym-standalone-log-bar">
+            <div className="gym-standalone-head">
+              <strong>{action.name}</strong>
+              <span className="gym-standalone-sets">今日已练 {doneSetsToday} 组</span>
+            </div>
             {recordFieldsNode}
-            <button type="submit" className="gym-primary">试记一组 ({count})</button>
+            {checkInAndRestNode}
           </div>
           {message ? <p className="gym-feedback is-compact" role="status">{message}</p> : null}
           {activeCoachVideo ? (
@@ -1776,19 +2304,16 @@ function MachinePanel({
               ))}
             </div>
           ) : null}
+          {action.steps ? (
+            <details className="gym-prog-note-fold" data-testid="gym-standalone-note-fold">
+              <summary>💡 动作要领与防伤步骤分解（点击展开）▾</summary>
+              <div className="gym-prog-card-note">
+                <p>{action.steps}</p>
+              </div>
+            </details>
+          ) : null}
         </>
       )}
-
-      <button type="button" className="gym-teaching-button is-compact-fold" aria-expanded={showTeaching} aria-controls="gym-teaching" onClick={() => setShowTeaching(value => !value)}>
-        <PlayCircle size={15} />
-        {showTeaching ? "收起动作要领与分解图卡 ▴" : "💡 动作要领与防伤步骤分解（点击展开）▾"}
-      </button>
     </form>
-
-    {showTeaching ? <section className="gym-teaching" id="gym-teaching" aria-label="教学资料">
-      <div><strong>{action.name}</strong><button type="button" aria-label="关闭教学" onClick={() => setShowTeaching(false)}><X size={16} /></button></div>
-      {action.steps ? <p>{action.steps}</p> : null}
-      {action.image ? <><ExerciseMedia url={action.image} alt={`${action.name}步骤分解图卡`} sizesAttr="(min-width: 1024px) 360px, 92vw" /><p>标准器械步骤分解图卡。</p></> : <p>此动作暂无附加步骤图卡。</p>}
-    </section> : null}
   </aside>;
 }
