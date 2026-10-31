@@ -3002,3 +3002,19 @@ html .gym-page .mgym-spin {
   font-weight: 800;
   color: #ea580c;
 }
+
+/* Bodyweight / hold / timed moves: no weight dial, the amount dial spans the row. */
+html .gym-page .mgym-dials-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+html .gym-page .mgym-bodyweight-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(24, 184, 117, 0.14);
+  color: #0f8a56;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 1px;
+}

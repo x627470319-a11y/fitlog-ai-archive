@@ -17,7 +17,24 @@ export function formatTrainingAmount(mode: TrainingLogMode, log: { sets: number;
   switch (mode) {
     case "timed": return log.duration_minutes > 0 ? `${log.duration_minutes} 分钟` : `${log.sets} 组`;
     case "hold": return `${log.sets} 组 × ${log.reps} 秒${minutes}`;
-    case "reps": return `${log.sets} 组 × ${log.reps} 次 · 徒手${log.weight_kg > 0 ? ` +${log.weight_kg} kg` : ""}${minutes}`;
-    default: return `${log.sets} 组 × ${log.reps} 次 · ${log.weight_kg} kg${minutes}`;
+    case "reps": return `${log.sets} 组 · ${formatSetLoad(log.weight_kg, log.reps, "reps")}${minutes}`;
+    default: return log.weight_kg > 0
+      ? `${log.sets} 组 × ${log.reps} 次 · ${log.weight_kg} kg${minutes}`
+      : `${log.sets} 组 · ${formatSetLoad(0, log.reps, "reps")}${minutes}`;
+  }
+}
+
+/**
+ * One set's dose for cards, buttons and history pills.
+ * Bodyweight sets are stored with weight 0 but read as「自重 × 15 次」instead of「0kg × 15次」;
+ * a weighted bodyweight move (e.g. 负重引体) reads「自重 +10 kg × 8 次」.
+ */
+export function formatSetLoad(weightKg: number, amount: number, mode: TrainingLogMode = "load"): string {
+  const w = Number(weightKg) || 0;
+  switch (mode) {
+    case "hold": return `${amount} 秒`;
+    case "timed": return `${amount} 分钟`;
+    case "reps": return w > 0 ? `自重 +${w} kg × ${amount} 次` : `自重 × ${amount} 次`;
+    default: return w > 0 ? `${w} kg × ${amount} 次` : `自重 × ${amount} 次`;
   }
 }

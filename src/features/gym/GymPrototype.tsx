@@ -18,7 +18,8 @@ import type { TrainingLog } from "@/lib/shared/types";
 import { checkProgramsAccess } from "@/features/programs/access";
 import { weekdayIndex } from "@/features/programs/MyProgramToday";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
-import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymMachine, type GymMuscleFilterId } from "./demo";
+import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
+import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
@@ -67,6 +68,52 @@ function findPlacedMachineForExercise(ex: UserProgramExercise, machines: GymMach
       a.name === ex.display_name
     )
   );
+}
+
+/** Log mode (load / reps / hold / timed) of a program exercise, read from the exercise data (equipment 自重 → reps). */
+function findActionModeForExercise(ex: UserProgramExercise, machines: readonly GymMachine[], catalog: readonly GymEquipment[]): GymLogMode {
+  const match = (a: GymEquipment["actions"][number]) =>
+    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) || a.name === ex.exercise_name || a.name === ex.display_name;
+  const action = machines.flatMap(m => m.actions).find(match) ?? catalog.flatMap(m => m.actions).find(match);
+  if (!action) return "load";
+  return action.mode ?? (action.timed ? "timed" : "load");
+}
+
+/** The library action (name, muscle group, equipment) behind a program exercise: placed machines first, then the catalog. */
+function findActionForExercise(ex: UserProgramExercise, machines: readonly GymMachine[], catalog: readonly GymEquipment[]) {
+  const match = (a: GymEquipment["actions"][number]) =>
+    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) || a.name === ex.exercise_name || a.name === ex.display_name;
+  return machines.flatMap(m => m.actions).find(match) ?? catalog.flatMap(m => m.actions).find(match);
+}
+
+/** Label for a move that has no placed station: bodyweight / hold moves are 自重 · 徒手, anything else 自选器械. */
+function fallbackStationName(mode: GymLogMode) {
+  return mode === "load" ? "自选器械" : "自重 · 徒手";
+}
+
+/** "上次训练" text from the user's real logs (newest first). Prior days first, else today's latest set; null when never logged. */
+function lastSetTextFromLogs(logs: readonly TrainingLog[], names: readonly string[], mode: GymLogMode, today: string): string | null {
+  const wanted = new Set(names.filter(Boolean));
+  const mine = logs.filter(l => wanted.has(l.exercise_name));
+  if (mine.length === 0) return null;
+  const amountOf = (l: TrainingLog) => (mode === "timed" ? l.duration_minutes || l.reps : l.reps);
+  const prior = mine.find(l => l.date < today);
+  const pick = prior ?? mine[0];
+  const amount = amountOf(pick);
+  if (!amount || amount <= 0) return null;
+  const text = formatSetLoad(mode === "load" ? pick.weight_kg : (mode === "reps" ? pick.weight_kg : 0), amount, mode);
+  return prior ? `上次训练：${text}` : `上一组：${text}`;
+}
+
+/** Stand-in station for a bodyweight move whose station is not in the catalog (only id/name/kind/actions are read). */
+function bodyweightStation(name: string): GymEquipment {
+  return { id: "bodyweight", kind: "mat", name: name || "自重 · 徒手", note: "", size: { width: 0, height: 0, depth: 0 }, actions: [] };
+}
+
+function defaultAmountForMode(mode: GymLogMode, programReps?: number | null): number {
+  if (mode === "hold") return programReps && programReps >= 10 ? programReps : 30;
+  if (mode === "timed") return programReps && programReps > 0 ? programReps : 5;
+  return 10;
 }
 
 function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): string | undefined {
@@ -924,7 +971,7 @@ export function GymPrototype() {
   }, [activeProgram, activeDay, selected]);
 
   const logRealTrainingSet = useCallback(async (payload: {
-    machine: GymMachine;
+    machine: GymEquipment;
     actionId: string;
     actionName: string;
     mode: "load" | "reps" | "timed" | "hold";
@@ -933,8 +980,13 @@ export function GymPrototype() {
     minutes: number;
     seconds: number;
     progEx?: UserProgramExercise | null;
+    /** Muscle group from the exercise data (e.g. 胸 for 俯卧撑); falls back to the action on the machine, then the zone. */
+    muscleGroup?: string | null;
   }) => {
     const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
+    const machineAction = machine.actions.find(a => a.id === actionId && a.name === actionName)
+      ?? machine.actions.find(a => a.name === actionName || (progEx && a.name === progEx.exercise_name));
+    const muscleGroup = payload.muscleGroup || machineAction?.muscleGroup || ZONE_LABELS[gymAsset(machine.kind).zone] || "全身";
     ensureWorkoutSessionStarted();
     addRecord({
       machineId: machine.id,
@@ -954,7 +1006,7 @@ export function GymPrototype() {
       body: JSON.stringify({
         date: todayLocalDate(),
         training_type: mode === "timed" ? "有氧运动" : "力量训练",
-        muscle_group: ZONE_LABELS[gymAsset(machine.kind).zone] || "全身",
+        muscle_group: muscleGroup,
         exercise_name: progEx?.exercise_name || actionName,
         sets: 1,
         reps: mode === "load" || mode === "reps" ? reps : mode === "hold" ? seconds : 0,
@@ -1008,17 +1060,24 @@ export function GymPrototype() {
     if (activeDay && activeDay.exercises.length > 0) {
       return activeDay.exercises.map((ex, idx) => {
         const pm = findPlacedMachineForExercise(ex, machines, library.catalog);
+        const mode = findActionModeForExercise(ex, machines, library.catalog);
+        // Not placed in the venue: use the exercise's own station from the catalog, else 自重 · 徒手 — never another machine.
+        const station = pm ?? findEquipmentForProgramExercise(ex, library.catalog);
+        const action = findActionForExercise(ex, machines, library.catalog);
         return {
           id: ex.uid || String(idx),
           name: ex.display_name || ex.exercise_name,
-          machineId: pm?.id ?? "row",
-          machineName: pm?.name ?? "坐姿划船机",
+          machineId: station?.id ?? (mode === "load" ? "row" : "bodyweight"),
+          machineName: station?.name ?? fallbackStationName(mode),
+          muscleGroup: action?.muscleGroup || null,
+          lastSetText: lastSetTextFromLogs(trainingLogs, [ex.exercise_name, ex.display_name], mode, todayStr),
           muscleBadge: activeDay.focus || pm?.name || "今日训练",
           targetSets: ex.sets || 3,
           doneSets: getTodaySetsForExercise(ex),
           targetReps: String(ex.reps || "8-12"),
-          defaultWeight: ex.weight_kg || 20,
-          defaultReps: 10,
+          mode,
+          defaultWeight: mode === "load" ? getLastWeightForAction(ex.exercise_name, ex.weight_kg) : 0,
+          defaultReps: defaultAmountForMode(mode, ex.reps),
           coachNote: ex.note || "",
         };
       });
@@ -1064,21 +1123,29 @@ export function GymPrototype() {
         coachNote: "挺胸微后仰，意念用手肘往裤兜方向下拉",
       },
     ];
-  }, [activeDay, machines, library.catalog, records, getTodaySetsForExercise]);
+  }, [activeDay, machines, library.catalog, records, getTodaySetsForExercise, getLastWeightForAction, trainingLogs, todayStr]);
 
   const minimalSteps: MinimalStepItem[] = useMemo(() => {
     const baseNames = new Set(baseMinimalSteps.map(s => s.name));
     const extras = customMinimalSteps
       .filter(s => !baseNames.has(s.name))
-      .map(s => ({ ...s, doneSets: records.filter(r => r.actionName === s.name).length }));
+      .map(s => ({
+        ...s,
+        doneSets: records.filter(r => r.actionName === s.name).length,
+        lastSetText: lastSetTextFromLogs(trainingLogs, [s.name], s.mode ?? "load", todayStr),
+      }));
     return [...baseMinimalSteps, ...extras];
-  }, [baseMinimalSteps, customMinimalSteps, records]);
+  }, [baseMinimalSteps, customMinimalSteps, records, trainingLogs, todayStr]);
 
   if (minimalMode) {
     const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
-    const targetMachine: GymMachine | undefined =
+    // The step's own station: placed instance, else the catalog entry, else a bodyweight pseudo-station.
+    // (Falling back to machines[0] made 俯卧撑 log as 坐姿划船机 / 固定器械.)
+    const targetMachine: GymEquipment | undefined =
       machines.find(m => m.id === curStep?.machineId)
       ?? machines.find(m => baseId(m.id) === curStep?.machineId)
+      ?? (curStep ? catalogById.get(curStep.machineId) : undefined)
+      ?? (curStep && (curStep.mode ?? "load") !== "load" ? bodyweightStation(curStep.machineName) : undefined)
       ?? machines[0];
     const minimalReady = !library.loading && !library.error && Boolean(targetMachine);
     return (
@@ -1113,16 +1180,19 @@ export function GymPrototype() {
           onCompleteSet={() => {
             if (targetMachine) {
               const progEx = activeDay?.exercises[minimalStepIdx] ?? null;
+              const mode = curStep.mode ?? "load";
               logRealTrainingSet({
                 machine: targetMachine,
                 actionId: effectiveActionId || "1",
                 actionName: curStep.name,
-                mode: "load",
-                weight: minimalWeight,
+                mode,
+                // Bodyweight / hold / timed sets are stored with weight 0.
+                weight: mode === "load" ? minimalWeight : 0,
                 reps: minimalReps,
-                minutes: 0,
-                seconds: 0,
+                minutes: mode === "timed" ? minimalReps : 0,
+                seconds: mode === "hold" ? minimalReps : 0,
                 progEx,
+                muscleGroup: curStep.muscleGroup,
               });
             }
           }}
@@ -1138,8 +1208,9 @@ export function GymPrototype() {
           onSkipRest={() => setRestTimer(null)}
           completedSetsLog={records.map((r, i) => ({
             setNum: i + 1,
-            weight: r.weight || 20,
-            reps: r.reps || 10,
+            mode: r.mode,
+            weight: r.weight,
+            reps: r.mode === "hold" ? r.seconds : r.mode === "timed" ? r.minutes : r.reps,
             timeLabel: "刚刚",
             exerciseName: r.actionName,
           }))}
@@ -1175,17 +1246,20 @@ export function GymPrototype() {
               return;
             }
             const sub = action ? resolveSubMuscle(action.name, action.muscleGroup, action.trainingType ?? (action.timed ? "有氧运动" : undefined)) : null;
+            const newMode: GymLogMode = action ? (action.mode ?? (action.timed ? "timed" : "load")) : "load";
             const newStep: MinimalStepItem = {
               id: `custom-${placed?.id ?? machineId}-${actionId}`,
               name,
               machineId: placed?.id ?? machineId,
-              machineName: source?.name ?? "",
+              machineName: source?.name ?? fallbackStationName(newMode),
+              muscleGroup: action?.muscleGroup || null,
               muscleBadge: sub ? `${sub.category} · ${sub.subMuscleLabel}` : (action?.muscleGroup || "自选动作"),
               targetSets: 3,
               doneSets: records.filter(r => r.actionName === name).length,
               targetReps: "8-12",
-              defaultWeight: action?.mode === "load" ? 20 : 0,
-              defaultReps: 10,
+              mode: newMode,
+              defaultWeight: newMode === "load" ? 20 : 0,
+              defaultReps: defaultAmountForMode(newMode),
               coachNote: action?.steps || "",
             };
             setCustomMinimalSteps(prev => prev.some(st => st.name === name) ? prev : [...prev, newStep]);
@@ -1889,8 +1963,8 @@ function formatDemoSet(record: DemoSet) {
   switch (record.mode) {
     case "timed": return `${record.minutes} 分钟`;
     case "hold": return `${record.seconds} 秒`;
-    case "reps": return `徒手 × ${record.reps} 次`;
-    default: return record.timed ? `${record.minutes} 分钟` : `${record.weight} kg × ${record.reps} 次`;
+    case "reps": return formatSetLoad(record.weight, record.reps, "reps");
+    default: return record.timed ? `${record.minutes} 分钟` : formatSetLoad(record.weight, record.reps, "load");
   }
 }
 
@@ -2037,7 +2111,7 @@ function MachinePanel({
     if (mode === "load") return `${weight}kg × ${reps}次`;
     if (mode === "timed") return `${minutes}分钟`;
     if (mode === "hold") return `${seconds}秒`;
-    return `徒手 × ${reps}次`;
+    return formatSetLoad(0, Number(reps) || 0, "reps");
   }, [mode, weight, reps, minutes, seconds]);
 
   async function handleQuickLogProgramSet() {

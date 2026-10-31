@@ -17,7 +17,8 @@ import {
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { MuscleNavigator } from "./MuscleNavigator";
-import type { GymEquipment, GymMachine, GymMuscleFilterId } from "./demo";
+import { formatSetLoad } from "@/lib/shared/trainingMode";
+import type { GymEquipment, GymLogMode, GymMachine, GymMuscleFilterId } from "./demo";
 
 export type MinimalStepItem = {
   id: string;
@@ -28,9 +29,15 @@ export type MinimalStepItem = {
   targetSets: number;
   doneSets: number;
   targetReps: string;
+  /** From the exercise data (equipment 自重 → "reps"): only "load" moves show the weight dial. Defaults to "load". */
+  mode?: GymLogMode;
   defaultWeight: number;
   defaultReps: number;
   coachNote?: string;
+  /** Muscle group from the exercise data, used when logging (e.g. 胸 for 俯卧撑). */
+  muscleGroup?: string | null;
+  /** The user's real last logged set, e.g. "上次训练：自重 × 12 次"; hidden when null. */
+  lastSetText?: string | null;
 };
 
 export type MinimalGymViewProps = {
@@ -53,7 +60,7 @@ export type MinimalGymViewProps = {
   restRemaining: number;
   onAdjustRest: (deltaSec: number) => void;
   onSkipRest: () => void;
-  completedSetsLog: Array<{ setNum: number; weight: number; reps: number; timeLabel: string; exerciseName: string }>;
+  completedSetsLog: Array<{ setNum: number; mode?: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string }>;
   machines: readonly (GymMachine | GymEquipment)[];
   selectedMuscle: GymMuscleFilterId;
   selectedSubMuscle: string;
@@ -125,6 +132,13 @@ export function MinimalGymView({
     defaultReps: 10,
     coachNote: "沉肩肘贴体侧向后拉至下腹侧，顶峰收缩1秒",
   };
+
+  const logMode: GymLogMode = currentStep.mode ?? "load";
+  const showWeight = logMode === "load";
+  const amountUnit = logMode === "hold" ? "秒" : logMode === "timed" ? "分钟" : "次";
+  const amountStep = logMode === "hold" ? 5 : 1;
+  const amountLabel = logMode === "hold" ? "保持时长 (秒)" : logMode === "timed" ? "时长 (分钟)" : "完成次数 (次)";
+  const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
   const currentCoachVideo = resolveCoachVideo(currentStep.name) ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
@@ -212,7 +226,7 @@ export function MinimalGymView({
             </div>
             <div className="mgym-set-progress-badge">
               <span>第 {nextSetNum} / {currentStep.targetSets} 组</span>
-              <small>目标 {currentStep.targetReps} 次</small>
+              <small>目标 {currentStep.targetReps} {amountUnit}</small>
             </div>
           </div>
 
@@ -221,7 +235,8 @@ export function MinimalGymView({
           ) : null}
 
           {/* Giant thumb-friendly Weight & Reps Dials */}
-          <div className="mgym-dials-grid">
+          <div className={`mgym-dials-grid${showWeight ? "" : " is-single"}`} data-log-mode={logMode}>
+            {showWeight ? (
             <div className="mgym-dial-box" data-testid="mgym-dial-weight">
               <span className="mgym-dial-label">本组重量 (KG)</span>
               <div className="mgym-dial-value-row">
@@ -241,29 +256,40 @@ export function MinimalGymView({
                   +2.5
                 </button>
               </div>
-              <small className="mgym-dial-sub">上次训练：20 kg × 10</small>
+              {currentStep.lastSetText ? (
+                <small className="mgym-dial-sub" data-testid="mgym-last-set">{currentStep.lastSetText}</small>
+              ) : null}
             </div>
+            ) : null}
 
             <div className="mgym-dial-box" data-testid="mgym-dial-reps">
-              <span className="mgym-dial-label">完成次数 (次)</span>
+              <span className="mgym-dial-label">
+                {logMode === "reps" ? <span className="mgym-bodyweight-tag" data-testid="mgym-bodyweight-tag">自重</span> : null}
+                {amountLabel}
+              </span>
               <div className="mgym-dial-value-row">
                 <button
                   type="button"
                   className="mgym-dial-step"
-                  onClick={() => onChangeReps(Math.max(1, reps - 1))}
+                  onClick={() => onChangeReps(Math.max(1, reps - amountStep))}
                 >
-                  -1
+                  -{amountStep}
                 </button>
                 <strong className="mgym-dial-number">{reps}</strong>
                 <button
                   type="button"
                   className="mgym-dial-step is-plus"
-                  onClick={() => onChangeReps(reps + 1)}
+                  onClick={() => onChangeReps(reps + amountStep)}
                 >
-                  +1
+                  +{amountStep}
                 </button>
               </div>
-              <small className="mgym-dial-sub">目标区间：{currentStep.targetReps} 次</small>
+              <small className="mgym-dial-sub">
+                {showWeight ? `目标区间：${currentStep.targetReps} 次` : logMode === "reps" ? `自重动作 · 无需记重量 · 目标 ${currentStep.targetReps} 次` : `目标 ${currentStep.targetReps} ${amountUnit}`}
+              </small>
+              {!showWeight && currentStep.lastSetText ? (
+                <small className="mgym-dial-sub" data-testid="mgym-last-set">{currentStep.lastSetText}</small>
+              ) : null}
             </div>
           </div>
 
@@ -275,7 +301,7 @@ export function MinimalGymView({
                   <span className="mgym-rest-icon">⏳</span>
                   <div>
                     <strong>组间休息 {restMm}:{restSs}</strong>
-                    <small>下一组：第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 · {weight}kg × {reps}次</small>
+                    <small>下一组：第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 · {doseText}</small>
                   </div>
                 </div>
                 <div className="mgym-rest-btns">
@@ -298,7 +324,7 @@ export function MinimalGymView({
                 onClick={onCompleteSet}
                 disabled={!ready}
               >
-                <Check size={15} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({weight}kg × {reps}次)
+                <Check size={15} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({doseText})
               </button>
             </div>
           ) : (
@@ -313,7 +339,7 @@ export function MinimalGymView({
               {ready ? (
                 <>
                   <Check size={20} strokeWidth={2.8} />
-                  <span>完成第 {nextSetNum} 组 ({weight}kg × {reps}次)</span>
+                  <span>完成第 {nextSetNum} 组 ({doseText})</span>
                 </>
               ) : (
                 <>
@@ -334,7 +360,7 @@ export function MinimalGymView({
               <div className="mgym-completed-pills">
                 {completedSetsLog.map((item, idx) => (
                   <span key={idx} className="mgym-completed-pill">
-                    <b>✓ 第{item.setNum}组</b> {item.weight}kg × {item.reps}次
+                    <b>✓ 第{item.setNum}组</b> {formatSetLoad(item.weight, item.reps, item.mode ?? "load")}
                   </span>
                 ))}
               </div>
