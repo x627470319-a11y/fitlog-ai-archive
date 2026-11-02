@@ -1,10 +1,11 @@
 import { getDb } from "@/lib/server/db";
 import { getSettings, saveSettings } from "@/lib/server/repository";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
-import { buildOnboardingTip } from "@/lib/shared/coachAdvice";
+import { buildOnboardingTip, tipFrequencyConflicts } from "@/lib/shared/coachAdvice";
 import {
   ONBOARDING_PROGRAMS,
   buildOnboardingAiContext,
+  programDaysPerWeek,
   normalizeOnboardingAnswers,
   onboardingGoalToGoalType,
   recommendPrograms,
@@ -38,8 +39,10 @@ export async function completeOnboarding(userId: number, rawAnswers: Record<stri
   const { slugs, reasons } = recommendPrograms(answers);
   const primary = slugs[0];
   const info = ONBOARDING_PROGRAMS[primary];
-  const fallback = buildOnboardingTip({ goal: answers.goal, experience: answers.experience, days_per_week: answers.days_per_week, constraints: answers.constraints, target_protein: targets.target_protein });
-  const ai = await generateOnboardingTip(buildOnboardingAiContext(answers, info.title, targets.target_calories, targets.target_protein), fallback);
+  const planDays = programDaysPerWeek(primary);
+  const fallback = buildOnboardingTip({ goal: answers.goal, experience: answers.experience, days_per_week: answers.days_per_week, constraints: answers.constraints, target_protein: targets.target_protein, program_days_per_week: planDays });
+  const allowedDays = [planDays ?? answers.days_per_week, answers.days_per_week];
+  const ai = await generateOnboardingTip(buildOnboardingAiContext(answers, info.title, targets.target_calories, targets.target_protein, planDays), fallback, (tip) => !tipFrequencyConflicts(tip, allowedDays));
 
   const current = getSettings(userId);
   saveSettings(userId, {

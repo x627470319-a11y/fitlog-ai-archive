@@ -49,3 +49,7 @@
 .fm-root .fm-ghost{color:#fff !important;background:#1e1e22 !important}
 .fm-root .fm-close svg,.fm-root .fm-ghost svg{color:inherit;stroke:currentColor}
 .fm-root .fm-b{color:#fff !important;background:#26262b !important}
+
+/* Slow networks: show a loading hint instead of a blank white panel until the demo has a frame. */
+.fm-demo{position:relative}
+.fm-demo-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a8a90;font-size:14px;background:#f4f4f6;pointer-events:none}

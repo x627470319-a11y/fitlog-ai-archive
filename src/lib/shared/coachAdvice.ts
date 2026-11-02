@@ -386,11 +386,22 @@ function cleanText(value: unknown, fallback: string, maxLength: number) {
 }
 
 /** Rule-based one-liner for the onboarding result page (fallback when the model is unavailable). */
-export function buildOnboardingTip(input: { goal: string; experience: string; days_per_week: number; constraints: string[]; target_protein: number }): string {
+export function buildOnboardingTip(input: { goal: string; experience: string; days_per_week: number; constraints: string[]; target_protein: number; program_days_per_week?: number | null }): string {
   const protein = Math.round(input.target_protein / 5) * 5;
   const avoid = input.constraints.length ? `，${input.constraints.join("/")}不适的动作先降重量或换替代动作` : "";
-  if (input.goal === "减脂") return `先把每周 ${input.days_per_week} 次训练稳定下来，比少吃更重要；每天蛋白吃到约 ${protein}g${avoid}。`;
-  if (input.goal === "增肌") return `${input.experience === "新手" ? "前 4 周先练标准动作" : "每周在主项上加一点重量或次数"}，每餐一掌心蛋白，全天约 ${protein}g${avoid}。`;
-  if (input.goal === "变强壮") return `主项每次只比上次多一点点，动作变形就停；睡够 7 小时比多练一组更有用${avoid}。`;
-  return `每周 ${input.days_per_week} 次、每次练到微微出汗就够，坚持比强度重要${avoid}。`;
+  // Frequency always follows the recommended program, so the tip never contradicts the plan card.
+  const planDays = input.program_days_per_week || input.days_per_week;
+  const fewer = input.days_per_week < planDays
+    ? `计划按每周 ${planDays} 练设计，你每周练 ${input.days_per_week} 次就按训练日顺序往下排，不用补练；`
+    : "";
+  if (input.goal === "减脂") return `${fewer}先把每周 ${fewer ? input.days_per_week : planDays} 次训练稳定下来，比少吃更重要；每天蛋白吃到约 ${protein}g${avoid}。`;
+  if (input.goal === "增肌") return `${fewer}${input.experience === "新手" ? "前 4 周先练标准动作" : "每周在主项上加一点重量或次数"}，每餐一掌心蛋白，全天约 ${protein}g${avoid}。`;
+  if (input.goal === "变强壮") return `${fewer}主项每次只比上次多一点点，动作变形就停；睡够 7 小时比多练一组更有用${avoid}。`;
+  return `${fewer || `每周 ${planDays} 次、`}每次练到微微出汗就够，坚持比强度重要${avoid}。`;
+}
+
+/** True when a free-text tip names a weekly frequency other than the allowed ones (plan days / user days). */
+export function tipFrequencyConflicts(tip: string, allowed: number[]): boolean {
+  const nums = [...tip.matchAll(/每周\s*(\d+)\s*[次练天]/g)].map((m) => Number(m[1]));
+  return nums.some((n) => !allowed.includes(n));
 }

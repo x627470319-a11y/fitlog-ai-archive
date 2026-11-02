@@ -1075,6 +1075,7 @@ export function GymPrototype() {
         return {
           id: ex.uid || String(idx),
           name: ex.display_name || ex.exercise_name,
+          exerciseName: ex.exercise_name,
           machineId: station?.id ?? (mode === "load" ? "row" : "bodyweight"),
           machineName: station?.name ?? fallbackStationName(mode),
           muscleGroup: action?.muscleGroup || null,

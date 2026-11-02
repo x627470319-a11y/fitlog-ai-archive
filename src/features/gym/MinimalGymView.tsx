@@ -24,6 +24,8 @@ import type { GymEquipment, GymLogMode, GymMachine, GymMuscleFilterId } from "./
 export type MinimalStepItem = {
   id: string;
   name: string;
+  /** Canonical exercise name (program exercise_name) — media fallback when the display name has no demo. */
+  exerciseName?: string;
   machineId: string;
   machineName: string;
   muscleBadge: string;

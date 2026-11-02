@@ -306,13 +306,13 @@ function extractResponseText(payload: unknown) {
  * One-line tip for the onboarding result page. `context` must already be desensitized
  * (no name/email, bucketed numbers) — see buildOnboardingAiContext.
  */
-export async function generateOnboardingTip(context: Record<string, unknown>, fallback: string): Promise<{ tip: string; usedFallback: boolean; mode: AiMode; model: string }> {
+export async function generateOnboardingTip(context: Record<string, unknown>, fallback: string, accept: (tip: string) => boolean = () => true): Promise<{ tip: string; usedFallback: boolean; mode: AiMode; model: string }> {
   const settings = getAdviceAiSettings();
   if (!settings.api_key || settings.mode === "mock") {
     return { tip: fallback, usedFallback: settings.mode !== "mock", mode: "mock", model: settings.model || "mock" };
   }
   const prompt =
-    "你是燃记 AI · FitLog 的健身教练。用户刚完成入门问卷，下面是脱敏后的概况和系统推荐的计划。请用一句中文（不超过 50 字）给出最重要的第一步建议，具体可执行，避开用户不适部位相关风险，不做医疗诊断。只返回 JSON：{\"tip\":\"\"}";
+    "你是燃记 AI · FitLog 的健身教练。用户刚完成入门问卷，下面是脱敏后的概况和系统推荐的计划。请用一句中文（不超过 50 字）给出最重要的第一步建议，具体可执行，避开用户不适部位相关风险，不做医疗诊断。训练频率以 program_days_per_week（推荐计划的每周练次）为准，不要提出其他频次；若 available_days_per_week 更少，就建议按训练日顺序往下排、不用补练。只返回 JSON：{\"tip\":\"\"}";
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
@@ -344,6 +344,7 @@ export async function generateOnboardingTip(context: Record<string, unknown>, fa
     try { tip = String((JSON.parse(stripJsonFence(text)) as { tip?: unknown }).tip ?? ""); } catch { tip = stripJsonFence(text); }
     tip = tip.replace(/\s+/g, " ").trim().slice(0, 80);
     if (!tip) throw new Error("empty tip");
+    if (!accept(tip)) throw new Error("tip contradicts plan");
     return { tip, usedFallback: false, mode: settings.mode, model: settings.model };
   } catch {
     return { tip: fallback, usedFallback: true, mode: settings.mode, model: settings.model };

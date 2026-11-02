@@ -49,6 +49,13 @@ export const ONBOARDING_PROGRAMS: Record<string, { title: string; meta: string }
   "ranji-fatloss-circuit-3x": { title: "减脂循环 · 每周 3 练", meta: "每次约 50 分钟 · 新手友好" }
 };
 
+/** Sessions per week a library program is designed for (parsed from its title/meta, e.g. "每周 3 练"). */
+export function programDaysPerWeek(slug: string): number | null {
+  const info = ONBOARDING_PROGRAMS[slug];
+  const m = info ? `${info.title} ${info.meta}`.match(/每周\s*(\d)\s*练/) : null;
+  return m ? Number(m[1]) : null;
+}
+
 /** Questionnaire goal → the 3 goal types targetPlanner understands. */
 export function onboardingGoalToGoalType(goal: OnboardingGoal): GoalType {
   if (goal === "减脂") return "减脂";
@@ -125,11 +132,12 @@ export function recommendPrograms(a: OnboardingAnswers): { slugs: string[]; reas
 }
 
 /** Desensitized context for the model: no name/email; numbers bucketed. */
-export function buildOnboardingAiContext(a: OnboardingAnswers, programTitle: string, kcal: number, protein: number) {
+export function buildOnboardingAiContext(a: OnboardingAnswers, programTitle: string, kcal: number, protein: number, programDays: number | null = null) {
   return {
     goal: a.goal,
     experience: a.experience,
-    days_per_week: a.days_per_week,
+    available_days_per_week: a.days_per_week,
+    program_days_per_week: programDays ?? a.days_per_week,
     session_minutes: a.session_minutes,
     location: a.location,
     gender: a.gender,

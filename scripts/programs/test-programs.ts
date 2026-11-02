@@ -14,8 +14,8 @@ import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/se
 import { COACH_VIDEOS, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
-import { ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms } from "@/lib/shared/onboarding";
-import { buildOnboardingTip } from "@/lib/shared/coachAdvice";
+import { ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms, programDaysPerWeek } from "@/lib/shared/onboarding";
+import { buildOnboardingTip, tipFrequencyConflicts } from "@/lib/shared/coachAdvice";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 
 let passed = 0;
@@ -334,5 +334,20 @@ test("onboarding: every answer combo maps to a seeded program; all 9 programs re
   assert.equal(ctx.target_calories_approx % 50, 0);
   assert.ok(buildOnboardingTip({ goal: "减脂", experience: "新手", days_per_week: 3, constraints: ["膝"], target_protein: 151 }).includes("150g"));
   assert.ok(onboardingConstraints.length === 6);
+});
+test("onboarding: tip frequency matches the recommended program (2 days chosen → 3-day plan)", () => {
+  for (const slug of Object.keys(ONBOARDING_PROGRAMS)) assert.ok(programDaysPerWeek(slug), `no days for ${slug}`);
+  assert.equal(programDaysPerWeek("ranji-fullbody-3x"), 3);
+  for (const goal of onboardingGoals) for (const d of onboardingDays) {
+    const a = normalizeOnboardingAnswers({ goal, experience: "新手", days_per_week: d, session_minutes: 50, location: "健身房", age: 30, height_cm: 175, weight_kg: 75 });
+    const plan = programDaysPerWeek(recommendPrograms(a).slugs[0])!;
+    const tip = buildOnboardingTip({ goal, experience: "新手", days_per_week: d, constraints: [], target_protein: 140, program_days_per_week: plan });
+    assert.ok(!tipFrequencyConflicts(tip, [plan, d]), `${goal}/${d}: ${tip}`);
+    if (d < plan) assert.ok(tip.includes(`每周 ${plan} 练`) && tip.includes("不用补练"), tip);
+    const ctx = buildOnboardingAiContext(a, "x", 2000, 140, plan);
+    assert.equal(ctx.program_days_per_week, plan); assert.equal(ctx.available_days_per_week, d);
+  }
+  assert.ok(tipFrequencyConflicts("每周 2 次全身训练", [3]));
+  assert.ok(!tipFrequencyConflicts("每周 3 练，每次 50 分钟", [3, 2]));
 });
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

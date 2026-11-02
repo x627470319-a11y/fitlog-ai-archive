@@ -34,8 +34,8 @@ function fmt(sec: number) {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
 }
 
-function demoFor(name: string) {
-  return resolveStandardDemoVideo(name) ?? resolveCoachVideo(name);
+function demoFor(name: string, exerciseName?: string) {
+  return resolveStandardDemoVideo(name, exerciseName) ?? resolveCoachVideo(name, exerciseName);
 }
 
 function usePrefersReducedMotion() {
@@ -115,7 +115,10 @@ export function FocusTrainingMode(props: Props) {
     if (start != null && end != null && end - start > 110 && start < window.innerHeight * 0.6) onClose();
   };
 
-  const demo = demoFor(step.name);
+  const demo = demoFor(step.name, step.exerciseName);
+  const [demoLoaded, setDemoLoaded] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  useEffect(() => { setDemoLoaded(false); setVideoFailed(false); }, [demo?.mp4Url]);
   const mediaV = `?v=${EXERCISE_MEDIA_VERSION}`;
   const dose = formatSetLoad(showWeight ? weight : 0, reps, mode);
   const sameExerciseNext = step.doneSets < step.targetSets;
@@ -167,7 +170,7 @@ export function FocusTrainingMode(props: Props) {
             ) : null}
             {nextStep ? (
               <div className="fm-next" data-testid="focus-next-exercise">
-                {demoFor(nextStep.name) ? <img src={`${assetPath(demoFor(nextStep.name)!.webpUrl)}${mediaV}`} alt="" /> : <span className="fm-next-ph" />}
+                {demoFor(nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(demoFor(nextStep.name, nextStep.exerciseName)!.webpUrl)}${mediaV}`} alt="" /> : <span className="fm-next-ph" />}
                 <div><small>下一个动作</small><strong>{nextStep.name}</strong>
                   <em>{formatSetLoad((nextStep.mode ?? "load") === "load" ? nextStep.defaultWeight : 0, nextStep.defaultReps, nextStep.mode ?? "load")}</em></div>
               </div>
@@ -180,15 +183,18 @@ export function FocusTrainingMode(props: Props) {
         </div>
       ) : (
         <div className="fm-set" data-testid="focus-set">
-          <div className="fm-demo">
+          <div className="fm-demo" data-loaded={demo ? String(demoLoaded) : undefined}>
             {demo ? (
-              reduced ? (
-                <img src={`${assetPath(demo.webpUrl)}${mediaV}`} alt={`${step.name} 动作演示`} />
+              reduced || videoFailed ? (
+                <img src={`${assetPath(demo.webpUrl)}${mediaV}`} alt={`${step.name} 动作演示`}
+                  onLoad={() => setDemoLoaded(true)} onError={() => setDemoLoaded(true)} />
               ) : (
                 <video key={demo.mp4Url} src={`${assetPath(demo.mp4Url)}${mediaV}`} poster={`${assetPath(demo.webpUrl)}${mediaV}`}
-                  autoPlay muted loop playsInline preload="auto" aria-label={`${step.name} 动作演示`} />
+                  autoPlay muted loop playsInline preload="auto" aria-label={`${step.name} 动作演示`}
+                  onLoadedData={() => setDemoLoaded(true)} onError={() => setVideoFailed(true)} />
               )
             ) : <span className="fm-demo-ph">暂无演示</span>}
+            {demo && !demoLoaded ? <span className="fm-demo-loading" data-testid="focus-demo-loading">演示加载中…</span> : null}
           </div>
           <div className="fm-panel">
             <div className="fm-name">
