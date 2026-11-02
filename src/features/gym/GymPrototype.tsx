@@ -322,7 +322,15 @@ export function GymPrototype() {
     }
 
     checkProgramsAccess().then(async (ok) => {
-      if (!ok) return;
+      if (!ok) {
+        // 无计划权限也要拉今日训练记录：「今日已完成组数」以数据库为准，刷新不清零。
+        const lRes = await fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (!alive || !lRes) return;
+        const nextLogs = (lRes.logs ?? []) as TrainingLog[];
+        setTrainingLogs(nextLogs);
+        writeSwrCache("training:logs", nextLogs);
+        return;
+      }
       const [mRes, lRes] = await Promise.all([
         fetch(apiPath("/programs/mine")).then(r => r.ok ? r.json() : { programs: [] }).catch(() => ({ programs: [] })),
         fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
@@ -1090,7 +1098,7 @@ export function GymPrototype() {
         machineName: "坐姿划船机",
         muscleBadge: "背 · 背阔肌",
         targetSets: 3,
-        doneSets: records.filter(r => r.actionName === "单臂器械划船").length,
+        doneSets: getTodaySetsForActionName("单臂器械划船"),
         targetReps: "8-12",
         defaultWeight: 20,
         defaultReps: 10,
@@ -1103,7 +1111,7 @@ export function GymPrototype() {
         machineName: "坐姿划船机",
         muscleBadge: "背 · 上背厚度",
         targetSets: 3,
-        doneSets: records.filter(r => r.actionName === "开肘坐姿划船").length,
+        doneSets: getTodaySetsForActionName("开肘坐姿划船"),
         targetReps: "10-12",
         defaultWeight: 25,
         defaultReps: 10,
@@ -1116,14 +1124,14 @@ export function GymPrototype() {
         machineName: "高位下拉机",
         muscleBadge: "背 · 背阔肌宽度",
         targetSets: 4,
-        doneSets: records.filter(r => r.actionName === "高位下拉").length,
+        doneSets: getTodaySetsForActionName("高位下拉"),
         targetReps: "8-12",
         defaultWeight: 35,
         defaultReps: 10,
         coachNote: "挺胸微后仰，意念用手肘往裤兜方向下拉",
       },
     ];
-  }, [activeDay, machines, library.catalog, records, getTodaySetsForExercise, getLastWeightForAction, trainingLogs, todayStr]);
+  }, [activeDay, machines, library.catalog, getTodaySetsForActionName, getTodaySetsForExercise, getLastWeightForAction, trainingLogs, todayStr]);
 
   const minimalSteps: MinimalStepItem[] = useMemo(() => {
     const baseNames = new Set(baseMinimalSteps.map(s => s.name));
@@ -1131,11 +1139,38 @@ export function GymPrototype() {
       .filter(s => !baseNames.has(s.name))
       .map(s => ({
         ...s,
-        doneSets: records.filter(r => r.actionName === s.name).length,
+        doneSets: getTodaySetsForActionName(s.name),
         lastSetText: lastSetTextFromLogs(trainingLogs, [s.name], s.mode ?? "load", todayStr),
       }));
     return [...baseMinimalSteps, ...extras];
-  }, [baseMinimalSteps, customMinimalSteps, records, trainingLogs, todayStr]);
+  }, [baseMinimalSteps, customMinimalSteps, getTodaySetsForActionName, trainingLogs, todayStr]);
+
+  // 「今日已完成组数」由数据库中今天的训练记录推导（刷新不清零）。
+  const todayCompletedSetsLog = useMemo(() => {
+    const modeByName = new globalThis.Map<string, GymLogMode>();
+    for (const st of minimalSteps) if (st.mode) modeByName.set(st.name, st.mode);
+    const today = trainingLogs
+      .filter(l => l.date === todayStr)
+      .slice()
+      .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "") || a.id - b.id);
+    const out: Array<{ setNum: number; mode: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string }> = [];
+    for (const l of today) {
+      const mode: GymLogMode = modeByName.get(l.exercise_name)
+        ?? (l.training_type === "有氧运动" || (l.duration_minutes > 0 && !l.reps) ? "timed" : l.weight_kg > 0 ? "load" : "reps");
+      const n = Math.max(1, l.sets || 1);
+      for (let k = 0; k < n; k++) {
+        out.push({
+          setNum: out.length + 1,
+          mode,
+          weight: l.weight_kg,
+          reps: mode === "timed" ? l.duration_minutes : l.reps,
+          timeLabel: (l.created_at || "").slice(11, 16),
+          exerciseName: l.exercise_name,
+        });
+      }
+    }
+    return out;
+  }, [trainingLogs, todayStr, minimalSteps]);
 
   if (minimalMode) {
     const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
@@ -1206,14 +1241,7 @@ export function GymPrototype() {
             } : null);
           }}
           onSkipRest={() => setRestTimer(null)}
-          completedSetsLog={records.map((r, i) => ({
-            setNum: i + 1,
-            mode: r.mode,
-            weight: r.weight,
-            reps: r.mode === "hold" ? r.seconds : r.mode === "timed" ? r.minutes : r.reps,
-            timeLabel: "刚刚",
-            exerciseName: r.actionName,
-          }))}
+          completedSetsLog={todayCompletedSetsLog}
           machines={machines.length > 0 ? machines : library.catalog}
           selectedMuscle={selectedMuscle}
           selectedSubMuscle={selectedSubMuscle}
@@ -1255,7 +1283,7 @@ export function GymPrototype() {
               muscleGroup: action?.muscleGroup || null,
               muscleBadge: sub ? `${sub.category} · ${sub.subMuscleLabel}` : (action?.muscleGroup || "自选动作"),
               targetSets: 3,
-              doneSets: records.filter(r => r.actionName === name).length,
+              doneSets: getTodaySetsForActionName(name),
               targetReps: "8-12",
               mode: newMode,
               defaultWeight: newMode === "load" ? 20 : 0,
