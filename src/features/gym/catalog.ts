@@ -36,6 +36,7 @@ export const GYM_MUSCLE_FILTERS: ReadonlyArray<{
   { id: "手臂", label: "手臂", fullLabel: "手臂", defaultSide: "front", zoomZone: "upper-front" },
   { id: "核心", label: "核心", fullLabel: "核心", defaultSide: "front", zoomZone: "upper-front" },
   { id: "有氧", label: "有氧", fullLabel: "有氧", defaultSide: "front", zoomZone: "full" },
+  { id: "拉伸", label: "热身/拉伸", fullLabel: "热身/拉伸/放松", defaultSide: "front", zoomZone: "full" },
 ];
 
 export const GYM_SUB_MUSCLES: Record<Exclude<GymMuscleFilterId, "all">, ReadonlyArray<SubMuscleDef>> = {
@@ -81,6 +82,12 @@ export const GYM_SUB_MUSCLES: Record<Exclude<GymMuscleFilterId, "all">, Readonly
     { id: "cardio-run-step", parent: "有氧", label: "跑步 / 爬坡燃脂", shortLabel: "跑步/爬坡", anatomicalSide: "both" },
     { id: "cardio-hiit", parent: "有氧", label: "全身爆发 / 划船骑行", shortLabel: "划船/爆发", anatomicalSide: "both" },
   ],
+  "拉伸": [
+    { id: "all", parent: "拉伸", label: "全部热身/拉伸/放松", shortLabel: "全部拉伸", anatomicalSide: "both" },
+    { id: "stretch-warmup", parent: "拉伸", label: "热身 / 关节活动", shortLabel: "热身活动", anatomicalSide: "both" },
+    { id: "stretch-static", parent: "拉伸", label: "静态拉伸 / 训练后放松", shortLabel: "静态拉伸", anatomicalSide: "both" },
+    { id: "stretch-yoga-pilates", parent: "拉伸", label: "瑜伽 / 普拉提", shortLabel: "瑜伽/普拉提", anatomicalSide: "both" },
+  ],
 };
 
 export function resolveSubMuscle(
@@ -92,6 +99,13 @@ export function resolveSubMuscle(
   const name = (actionName ?? "").trim();
   const rawMuscle = (muscleGroup ?? "").trim();
 
+  if (cat === "拉伸") {
+    if (/瑜伽|普拉提|桥式|坐姿前屈|蝴蝶/.test(name)) {
+      return { subMuscleId: "stretch-yoga-pilates", subMuscleLabel: "瑜伽/普拉提", category: "拉伸" };
+    }
+    if (/绕环|旋转|热身|激活/.test(name)) return { subMuscleId: "stretch-warmup", subMuscleLabel: "热身活动", category: "拉伸" };
+    return { subMuscleId: "stretch-static", subMuscleLabel: "静态拉伸", category: "拉伸" };
+  }
   if (cat === "胸") {
     if (/上斜/.test(name)) return { subMuscleId: "chest-upper", subMuscleLabel: "上胸", category: "胸" };
     if (/夹胸|飞鸟|下斜|双杠/.test(name)) return { subMuscleId: "chest-inner-lower", subMuscleLabel: "下胸/中缝", category: "胸" };
@@ -159,6 +173,7 @@ export function normalizeMuscleCategory(
 ): Exclude<GymMuscleFilterId, "all"> {
   const m = (muscleGroup ?? "").trim();
   const t = (trainingType ?? "").trim();
+  if (t === "拉伸" || m === "拉伸") return "拉伸";
   if (t === "有氧运动" || m === "全身" || m === "有氧") return "有氧";
   if (m === "胸" || m === "胸部") return "胸";
   if (m === "背" || m === "背部") return "背";

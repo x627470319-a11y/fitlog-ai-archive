@@ -1,7 +1,7 @@
 /**
  * Shared exercise video metadata:
  * 1) 46 Coach A (名师 A 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
- * 2) 21 Standard Demonstration (标准动作示范 · 肌群高亮 / 标准动作示范) 16:9 HD MP4 videos (11–16s) + WebP/GIF loops
+ * 2) 21 Standard Demonstration（+ 2026-10 新增 热身/拉伸/放松 14 套） (标准动作示范 · 肌群高亮 / 标准动作示范) 16:9 HD MP4 videos (11–16s) + WebP/GIF loops
  * Together covering 100% (87 / 87) of exercises in exerciseSeed.ts and 100% (44 / 44) of 3D gym machines.
  */
 
@@ -26,6 +26,8 @@ export type CoachVideoClip = CoachVideoMeta;
 
 const RAW_COACH_A_VIDEOS: Array<{
   slug: string;
+  /** File name under /exercise-media/coach-a/ when it differs from slug (re-pointed clips). */
+  mediaSlug?: string;
   title: string;
   durationSec: number;
   aliases: string[];
@@ -342,19 +344,16 @@ const RAW_COACH_A_VIDEOS: Array<{
     aliases: ["髋屈肌拉伸", "髂腰肌拉伸"],
     summary: "单膝跪垫、收紧后侧臀大肌保持骨盆后倾再向前推髋，精准拉伸髂腰肌，42 秒完整无裁切示范"
   },
+  // 2026-10 校正：原 coach-a/hamstring-stretch.mp4 实拍为「仰卧交叉抱腿（4 字）」偏臀肌拉伸，与「腘绳肌拉伸」不符，
+  // 动作库暂无对应条目，故「腘绳肌拉伸」改为仅用标准示范（见 RAW_STANDARD_DEMO_VIDEOS）；原视频文件保留未引用。
   {
-    slug: "hamstring-stretch",
-    title: "腘绳肌拉伸",
+    // 原 coach-a/calf-stretch.mp4 实拍内容为「单膝跪姿后抓脚背」= 跪姿股四头肌拉伸，改指向「股四头肌拉伸」。
+    slug: "quad-stretch",
+    mediaSlug: "calf-stretch",
+    title: "股四头肌拉伸",
     durationSec: 42,
-    aliases: ["腘绳肌拉伸", "大腿后侧拉伸", "臀腿拉伸"],
-    summary: "仰卧垫上交叉抱腿向胸口牵引，配合深长呼吸放松大腿后侧与臀部肌群，42 秒完整无裁切示范"
-  },
-  {
-    slug: "calf-stretch",
-    title: "小腿拉伸",
-    durationSec: 42,
-    aliases: ["小腿拉伸", "股四头肌拉伸", "下肢拉伸"],
-    summary: "扶稳器械单膝跪姿后抓脚背向臀部牵拉，深度放松小腿前侧、踝关节与股四头肌，42 秒完整示范"
+    aliases: ["股四头肌拉伸", "跪姿股四头肌拉伸", "大腿前侧拉伸"],
+    summary: "扶稳器械单膝跪姿后抓脚背向臀部牵拉，深度放松股四头肌与髋前侧，42 秒完整示范"
   }
 ];
 
@@ -514,15 +513,128 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     durationSec: 13,
     aliases: ["俄罗斯转体", "坐姿俄罗斯转体", "负重俄罗斯转体"],
     summary: "坐姿屈膝躯干后倾约 45°、收紧腹横肌带动胸廓左右旋转，精准强化腹内外斜肌与核心抗旋转控制，3D 解剖高亮标准示范"
+  },
+  {
+    slug: "hamstring-stretch",
+    title: "腘绳肌拉伸",
+    durationSec: 13,
+    aliases: ["腘绳肌拉伸", "大腿后侧拉伸"],
+    summary: "仰卧单腿伸直上抬、双手扶大腿后侧缓慢牵拉，对侧腿贴地保持骨盆稳定，放松腘绳肌，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "calf-stretch",
+    title: "小腿拉伸",
+    durationSec: 14,
+    aliases: ["小腿拉伸", "下肢拉伸"],
+    summary: "单脚脚跟搭在凳上、膝盖伸直、屈髋手拉脚尖回勾，拉伸小腿后侧腓肠肌与跟腱，3D 解剖肌群高亮标准示范"
+  },
+  // --- 热身 / 拉伸 / 放松（2026-10 新增，3D 肌群高亮动态示范）---
+  {
+    slug: "thoracic-rotation-quadruped",
+    title: "四足胸椎旋转",
+    durationSec: 12,
+    aliases: ["四足胸椎旋转", "四足跪姿胸椎旋转", "跪姿胸椎旋转", "胸椎旋转"],
+    summary: "四足跪姿、一手撑地另一手向天花板打开，眼睛跟随指尖、骨盆不动只转胸椎，激活上背与胸椎灵活度，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "quad-stretch",
+    title: "股四头肌拉伸",
+    durationSec: 13,
+    aliases: ["股四头肌拉伸", "跪姿股四头肌拉伸", "大腿前侧拉伸"],
+    summary: "单膝跪地、同侧手后抓脚背拉向臀部，收紧臀部骨盆微后倾，拉伸股四头肌与髋前侧，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "lying-quad-stretch",
+    title: "俯卧股四头肌拉伸",
+    durationSec: 13,
+    aliases: ["俯卧股四头肌拉伸", "趴姿股四头肌拉伸"],
+    summary: "俯卧、单手抓同侧脚背拉向臀部，髋部贴地不翻转，温和拉伸大腿前侧，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "butterfly-stretch",
+    title: "蝴蝶式拉伸",
+    durationSec: 14,
+    aliases: ["蝴蝶式拉伸", "蝴蝶式", "束角式", "蝴蝶式内收肌拉伸", "坐姿内收肌拉伸"],
+    summary: "坐姿脚掌相对、脚跟拉近、膝盖自然向两侧下沉，挺直背部放松大腿内侧内收肌，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "kneeling-lat-stretch",
+    title: "跪姿背阔肌拉伸",
+    durationSec: 12,
+    aliases: ["跪姿背阔肌拉伸", "跪姿侧向伸展"],
+    summary: "四足跪姿、双手向前并向一侧斜向伸远，臀部后坐，拉长背阔肌与体侧，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "neck-side-stretch",
+    title: "颈侧拉伸",
+    durationSec: 13,
+    aliases: ["颈侧拉伸", "颈部侧屈拉伸", "斜方肌上束拉伸"],
+    summary: "站姿沉肩、头缓慢向一侧倾、同侧手轻扶头部辅助，放松颈侧与斜方肌上束，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "wrist-circles",
+    title: "手腕绕环",
+    durationSec: 13,
+    aliases: ["手腕绕环", "腕关节绕环", "手腕热身"],
+    summary: "手臂前伸或屈肘、双手腕缓慢顺/逆时针绕环，活动腕关节，适合推类训练与平板支撑前热身，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "forearm-stretch",
+    title: "前臂拉伸",
+    durationSec: 12,
+    aliases: ["前臂拉伸", "手腕拉伸", "前臂屈肌拉伸"],
+    summary: "手臂前伸、另一手握住手指向身体方向轻拉，拉伸前臂与腕部，适合握力训练后放松，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "ankle-circles",
+    title: "踝关节绕环",
+    durationSec: 13,
+    aliases: ["踝关节绕环", "脚踝绕环", "踝关节热身"],
+    summary: "坐姿双腿伸直、双脚踝缓慢绕环并勾绷脚尖，活动踝关节，适合跑步与下肢训练前热身，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "seated-forward-bend",
+    title: "坐姿前屈",
+    durationSec: 12,
+    aliases: ["坐姿前屈", "坐位体前屈", "背部伸展式", "坐姿体前屈"],
+    summary: "坐姿双腿并拢伸直、吸气延展脊柱、呼气从髋部折叠双手够向脚尖，拉伸腘绳肌与下背，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "yoga-bridge-pose",
+    title: "瑜伽桥式",
+    durationSec: 14,
+    aliases: ["瑜伽桥式", "桥式", "桥式体式", "Setu Bandhasana"],
+    summary: "仰卧屈膝脚踩地、吸气逐节抬起脊柱与骨盆、手臂配合上举再缓慢落回，伸展髋前侧并激活臀部，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "pilates-hundred",
+    title: "普拉提百次拍击",
+    durationSec: 17,
+    aliases: ["普拉提百次拍击", "百次拍击", "Hundred", "普拉提 Hundred"],
+    summary: "仰卧卷起上背、双腿抬起伸直、手臂贴体侧小幅上下拍动配合 5 吸 5 呼，激活深层核心，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "pilates-single-leg-stretch",
+    title: "普拉提单腿伸展",
+    durationSec: 12,
+    aliases: ["普拉提单腿伸展", "单腿伸展", "Single Leg Stretch"],
+    summary: "仰卧卷起上背、一腿屈膝抱向胸口另一腿前伸，交替换腿保持骨盆稳定，训练核心控制，3D 解剖肌群高亮标准示范"
+  },
+  {
+    slug: "pilates-scissors",
+    title: "普拉提剪刀腿",
+    durationSec: 13,
+    aliases: ["普拉提剪刀腿", "单直腿伸展", "剪刀腿", "Scissors", "Single Straight Leg Stretch"],
+    summary: "仰卧卷起上背、双腿伸直一上一下交替，双手扶上方腿轻拉两次，兼顾核心控制与腘绳肌伸展，3D 解剖肌群高亮标准示范"
   }
 ];
 
 export const COACH_VIDEOS: CoachVideoMeta[] = [
-  ...RAW_COACH_A_VIDEOS.map((item): CoachVideoMeta => ({
+  ...RAW_COACH_A_VIDEOS.map(({ mediaSlug, ...item }): CoachVideoMeta => ({
     ...item,
-    mp4Url: `/exercise-media/coach-a/${item.slug}.mp4`,
-    gifUrl: `/exercise-media/coach-a/${item.slug}.gif`,
-    webpUrl: `/exercise-media/coach-a/${item.slug}.webp`,
+    mp4Url: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.mp4`,
+    gifUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.gif`,
+    webpUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.webp`,
     sourceType: "coach-a",
     badgeLabel: "名师 A 实拍 · 原声教学",
     hasAudio: true,
@@ -549,8 +661,10 @@ export const COACH_VIDEOS: CoachVideoMeta[] = [
  * Regular users (!canViewCoachRealVideo) always see these 3D anatomical muscle-highlight videos,
  * while Internal Beta / Invited users & Admins unlock the 46 Coach A real-person videos.
  */
+const RAW_STANDARD_SLUGS = new Set(RAW_STANDARD_DEMO_VIDEOS.map((item) => item.slug));
+
 export const STANDARD_DEMO_VIDEOS: CoachVideoMeta[] = [
-  ...RAW_COACH_A_VIDEOS.map((item): CoachVideoMeta => ({
+  ...RAW_COACH_A_VIDEOS.filter((item) => !RAW_STANDARD_SLUGS.has(item.slug)).map((item): CoachVideoMeta => ({
     slug: item.slug,
     title: item.title,
     durationSec: 13,

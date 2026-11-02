@@ -117,6 +117,7 @@ export function MuscleNavigator({
       手臂: { actions: 0, machines: 0 },
       核心: { actions: 0, machines: 0 },
       有氧: { actions: 0, machines: 0 },
+      拉伸: { actions: 0, machines: 0 },
     };
     for (const filter of GYM_MUSCLE_FILTERS) {
       if (filter.id === "all") continue;
@@ -803,6 +804,15 @@ export function MuscleNavigator({
                   >
                     <strong>全身心肺 / 有氧</strong>
                     <small>跑步 / 爬楼 / 划船燃脂</small>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="hotspot-front-stretch"
+                    className={`mnav-hotspot-tag${selectedMuscle === "拉伸" ? " is-active" : ""}`}
+                    onClick={() => handleChooseMuscle("拉伸", "all", "front")}
+                  >
+                    <strong>热身 / 拉伸 / 放松</strong>
+                    <small>关节活动 / 静态拉伸 / 瑜伽普拉提</small>
                   </button>
                 </>
               ) : (

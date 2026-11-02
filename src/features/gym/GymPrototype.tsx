@@ -285,7 +285,7 @@ export function GymPrototype() {
       if (machineParam || actionParam || muscleParam) {
         deepLinkTargetRef.current = { machine: machineParam, action: actionParam, muscle: muscleParam };
       }
-      if (muscleParam && ["胸", "背", "肩", "臀腿", "手臂", "核心", "有氧"].includes(muscleParam)) {
+      if (muscleParam && ["胸", "背", "肩", "臀腿", "手臂", "核心", "有氧", "拉伸"].includes(muscleParam)) {
         setSelectedMuscle(muscleParam as GymMuscleFilterId);
         setMuscleNavCollapsed(false);
       }

@@ -3,7 +3,7 @@ import type { DetailedKind } from "./equipmentKinds";
 export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | "mat" | "pullup" | DetailedKind;
 /** How a set of this action is logged: load = 重量×次数, reps = 徒手次数（不填重量）, hold = 保持秒数, timed = 时长分钟. */
 export type GymLogMode = "load" | "reps" | "hold" | "timed";
-export type GymMuscleFilterId = "all" | "胸" | "背" | "臀腿" | "肩" | "手臂" | "核心" | "有氧";
+export type GymMuscleFilterId = "all" | "胸" | "背" | "臀腿" | "肩" | "手臂" | "核心" | "有氧" | "拉伸";
 export type GymAction = {
   id: string;
   name: string;
