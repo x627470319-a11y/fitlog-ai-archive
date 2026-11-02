@@ -182,7 +182,7 @@ export function MinimalGymView({
             }}
           >
             <Timer size={13} />
-            <span>⏱ {workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
+            <span>{workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
           </button>
           <button
             type="button"
@@ -413,7 +413,7 @@ export function MinimalGymView({
             >
               <div className="mgym-video-summary-left">
                 <span className="mgym-video-badge">🎬 名师 A 实拍示范</span>
-                <strong>{currentStep.name} · 38秒标准轨迹</strong>
+                <strong>{currentStep.name}</strong>
               </div>
               <span className="mgym-video-expand-cta">
                 {videoExpanded ? (

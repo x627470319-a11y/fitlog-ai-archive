@@ -1,0 +1,73 @@
+/* Mobile audit Nov 2026: overlap, wrapping and tap-target fixes (loaded last). */
+
+/* Guest "保存记录" icon button: icon was pinned to the left edge of the 40px circle. */
+.topbar-user > a.topbar-guest-upgrade {
+  justify-content: center;
+}
+
+/* Home: macro values ("620 / 1941 kcal") broke over 2-3 lines in the narrow half-width cells. */
+.hero-progress-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.hero-progress-head strong {
+  white-space: nowrap;
+}
+
+/* Home folds: long titles squeezed to 3 lines next to the summary hint. */
+.dashboard-details.compact-fold > summary > span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dashboard-details.compact-fold > summary > small {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+
+/* Gym (minimal) top bar: the right-hand buttons ran over "今日 · 徒手 A" on phones. */
+html body .gym-page .mgym-topbar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+html body .gym-page .mgym-topbar-left {
+  flex: 1 1 150px;
+  overflow: hidden;
+}
+html body .gym-page .mgym-day-badge {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+html body .gym-page .mgym-topbar-right {
+  margin-left: auto;
+}
+
+/* Tap targets >= 40px on touch screens. */
+@media (pointer: coarse), (max-width: 760px) {
+  a.brand,
+  html body .gym-page .mgym-timer-pill,
+  html body .gym-page .mgym-venue-btn,
+  html body .gym-page .mgym-steps-bar > button,
+  html body .gym-page [data-testid="mgym-open-muscle-drawer"],
+  [data-testid="workout-reminder-trigger"],
+  [data-testid="training-guide-reopen"],
+  [data-testid="home-guide-reopen"],
+  .gym-compact-pill,
+  .cvp-tab,
+  [data-testid="cvp-collapse-toggle"],
+  [data-testid="coach-video-speed"],
+  [data-testid="coach-video-fit-toggle"],
+  [data-testid="coach-video-fullscreen"] {
+    min-height: 40px;
+  }
+  html body .gym-page .mgym-dial-step {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .food-row-add {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+}
