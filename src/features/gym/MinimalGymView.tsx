@@ -19,6 +19,9 @@ import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { FocusTrainingMode } from "./FocusTrainingMode";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
+import { useCoachVideoAccess } from "@/features/programs/access";
+import { setsForExercise } from "./completedSets";
+import { demoBadgeLabel } from "./demoBadge";
 import type { GymEquipment, GymLogMode, GymMachine, GymMuscleFilterId } from "./demo";
 
 export type MinimalStepItem = {
@@ -144,7 +147,11 @@ export function MinimalGymView({
   const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
-  const currentCoachVideo = resolveCoachVideo(currentStep.name) ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
+  const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
+  const currentCoachVideo = ownCoachVideo ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const videoBadge = demoBadgeLabel(currentCoachVideo, canViewCoachRealVideo, Boolean(ownCoachVideo));
+  const stepSetsLog = setsForExercise(completedSetsLog, currentStep.name, currentStep.exerciseName);
   const isResting = Boolean(restTimer && restRemaining > 0);
   const mm = String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0");
   const ss = String(workoutElapsedSec % 60).padStart(2, "0");
@@ -383,12 +390,12 @@ export function MinimalGymView({
           {/* Completed Sets Strip */}
           <div className="mgym-completed-strip" data-testid="mgym-completed-strip">
             <div className="mgym-completed-head">
-              <span>今日已完成组数 ({completedSetsLog.length} 组)</span>
+              <span>本动作今日已完成 ({stepSetsLog.length} 组)</span>
               <small>点按即记入训练日志</small>
             </div>
-            {completedSetsLog.length > 0 ? (
+            {stepSetsLog.length > 0 ? (
               <div className="mgym-completed-pills">
-                {completedSetsLog.map((item, idx) => (
+                {stepSetsLog.map((item, idx) => (
                   <span key={idx} className="mgym-completed-pill">
                     <b>✓ 第{item.setNum}组</b> {formatSetLoad(item.weight, item.reps, item.mode ?? "load")}
                   </span>
@@ -412,7 +419,7 @@ export function MinimalGymView({
               onClick={() => setVideoExpanded((v) => !v)}
             >
               <div className="mgym-video-summary-left">
-                <span className="mgym-video-badge">🎬 名师 A 实拍示范</span>
+                {videoBadge ? <span className="mgym-video-badge" data-testid="mgym-video-badge">{videoBadge}</span> : null}
                 <strong>{currentStep.name}</strong>
               </div>
               <span className="mgym-video-expand-cta">

@@ -71,3 +71,60 @@ html body .gym-page .mgym-topbar-right {
     flex-shrink: 0;
   }
 }
+
+/* Part 2: remaining sub-40px tap targets on phones (>=40px). */
+@media (pointer: coarse), (max-width: 760px) {
+  html body .daily-action-buttons .button,
+  html body a.hero-mini-link,
+  html body .my-program-today-head > .mini-action,
+  html body .mini-action,
+  html body .plan-exercise-row .mini-action.is-compact-btn,
+  html body .tiny-timer-btn,
+  html body .tiny-icon-btn,
+  html body .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-timer-btn,
+  html body .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn,
+  html body .cvp-float-pill,
+  html body details > summary,
+  html body a.button.small-btn,
+  html body [data-testid="today-go-gym"] {
+    /* !important: mobile.css sets `.mini-action.is-compact-btn {min-height:32px !important}`
+       and `.hero-merged-panel .daily-action-buttons .button {min-height:38px}` */
+    min-height: 40px !important;
+  }
+  html body .tiny-icon-btn,
+  html body .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn,
+  html body .cvp-float-pill {
+    min-width: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html body a.hero-mini-link,
+  html body .mini-action {
+    display: inline-flex;
+    align-items: center;
+  }
+  html body details > summary {
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* Home fold 「代谢拆解、宏量营养与 AI 额度」: real rule is globals.css
+   `.dashboard-details summary span {display:grid}` inside a flex row with the <small> hint;
+   on <=420px let the hint drop below so the title keeps one line. */
+@media (max-width: 420px) {
+  html body .dashboard-details.compact-fold > summary {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html body .dashboard-details.compact-fold > summary > span {
+    display: block;
+    flex: 1 0 100%;
+    white-space: nowrap;
+  }
+  html body .dashboard-details.compact-fold > summary > small {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+}
