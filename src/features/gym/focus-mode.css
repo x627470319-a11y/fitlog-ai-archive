@@ -44,3 +44,8 @@
   .fm-rest-btns{grid-column:1 / span 2;padding-bottom:4px}
 }
 @media (prefers-reduced-motion:reduce){.fm-ring-arc{transition:none}}
+/* Global theme button rules out-specify the bare classes above; pin the dark-mode colours. */
+.fm-root .fm-close{color:#c9c9cf !important;background:transparent !important}
+.fm-root .fm-ghost{color:#fff !important;background:#1e1e22 !important}
+.fm-root .fm-close svg,.fm-root .fm-ghost svg{color:inherit;stroke:currentColor}
+.fm-root .fm-b{color:#fff !important;background:#26262b !important}
