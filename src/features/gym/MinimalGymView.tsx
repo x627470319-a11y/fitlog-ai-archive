@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
   Check,
@@ -17,6 +17,7 @@ import {
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { MuscleNavigator } from "./MuscleNavigator";
+import { FocusTrainingMode } from "./FocusTrainingMode";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import type { GymEquipment, GymLogMode, GymMachine, GymMuscleFilterId } from "./demo";
 
@@ -148,6 +149,17 @@ export function MinimalGymView({
   const restMm = String(Math.floor(restRemaining / 60)).padStart(2, "0");
   const restSs = String(restRemaining % 60).padStart(2, "0");
 
+  const [focusOpen, setFocusOpen] = useState(false);
+  const nextStepItem = steps[activeStepIndex + 1] ?? null;
+  // In focus mode, when the rest after an exercise's last set ends, advance to the next exercise.
+  const wasResting = useRef(isResting);
+  useEffect(() => {
+    if (focusOpen && wasResting.current && !isResting && currentStep.doneSets >= currentStep.targetSets && nextStepItem) {
+      onSelectStep(activeStepIndex + 1);
+    }
+    wasResting.current = isResting;
+  }, [focusOpen, isResting, currentStep.doneSets, currentStep.targetSets, nextStepItem, activeStepIndex, onSelectStep]);
+
   return (
     <div className="mgym-shell" data-testid="minimal-gym-view">
       {/* Top 1-line ultra-clean status bar */}
@@ -161,10 +173,26 @@ export function MinimalGymView({
             type="button"
             className={`mgym-timer-pill${workoutRunning && !workoutPaused ? " is-running" : ""}`}
             data-testid="mgym-timer-pill"
-            onClick={onToggleWorkoutTimer}
+            onClick={() => {
+              const starting = !(workoutRunning && !workoutPaused);
+              onToggleWorkoutTimer();
+              if (starting) setFocusOpen(true);
+            }}
           >
             <Timer size={13} />
             <span>⏱ {workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
+          </button>
+          <button
+            type="button"
+            className="mgym-venue-btn mgym-focus-btn"
+            data-testid="mgym-open-focus"
+            onClick={() => {
+              if (!workoutRunning || workoutPaused) onToggleWorkoutTimer();
+              setFocusOpen(true);
+            }}
+            title="全屏专注训练：计时 + 动作循环演示"
+          >
+            ⛶ 专注
           </button>
           <button
             type="button"
@@ -490,6 +518,25 @@ export function MinimalGymView({
           )}
         </aside>
       </div>
+
+      {focusOpen ? (
+        <FocusTrainingMode
+          step={currentStep}
+          nextStep={nextStepItem}
+          weight={weight}
+          reps={reps}
+          onChangeWeight={onChangeWeight}
+          onChangeReps={onChangeReps}
+          onCompleteSet={onCompleteSet}
+          ready={ready}
+          restTimer={restTimer}
+          restRemaining={restRemaining}
+          onAdjustRest={onAdjustRest}
+          onSkipRest={onSkipRest}
+          workoutElapsedSec={workoutElapsedSec}
+          onClose={() => setFocusOpen(false)}
+        />
+      ) : null}
 
       {/* Bottom Sheet / Modal Drawer for Screen C: "[+ 换动作 / 按部位选]" */}
       {drawerOpen ? (
