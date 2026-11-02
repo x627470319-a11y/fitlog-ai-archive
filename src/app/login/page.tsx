@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import Link from "next/link";
 import { LogIn, UserRound } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -81,8 +82,7 @@ export default function LoginPage() {
         </label>
         <label>
           <span>密码</span>
-          <input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"

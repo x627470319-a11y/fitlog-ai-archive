@@ -19,7 +19,7 @@ import { checkProgramsAccess } from "@/features/programs/access";
 import { weekdayIndex } from "@/features/programs/MyProgramToday";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
 import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
-import { formatSetLoad } from "@/lib/shared/trainingMode";
+import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
@@ -108,12 +108,6 @@ function lastSetTextFromLogs(logs: readonly TrainingLog[], names: readonly strin
 /** Stand-in station for a bodyweight move whose station is not in the catalog (only id/name/kind/actions are read). */
 function bodyweightStation(name: string): GymEquipment {
   return { id: "bodyweight", kind: "mat", name: name || "自重 · 徒手", note: "", size: { width: 0, height: 0, depth: 0 }, actions: [] };
-}
-
-function defaultAmountForMode(mode: GymLogMode, programReps?: number | null): number {
-  if (mode === "hold") return programReps && programReps >= 10 ? programReps : 30;
-  if (mode === "timed") return programReps && programReps > 0 ? programReps : 5;
-  return 10;
 }
 
 function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): string | undefined {
@@ -1145,6 +1139,18 @@ export function GymPrototype() {
       }));
     return [...baseMinimalSteps, ...extras];
   }, [baseMinimalSteps, customMinimalSteps, getTodaySetsForActionName, trainingLogs, todayStr]);
+
+  // Sync the dose dials to the current step's plan target whenever the step itself changes
+  // (initial load, program/day switch, auto-advance). Before this, the dials kept their
+  // useState(10) initial value until the user tapped a step, so a 30 秒 hold showed 10 秒.
+  const currentMinimalStep = minimalSteps[minimalStepIdx] ?? null;
+  const minimalStepKey = currentMinimalStep ? `${activeProgramId ?? "free"}:${activeDayIndex}:${currentMinimalStep.id}:${currentMinimalStep.mode ?? "load"}` : "";
+  useEffect(() => {
+    if (!currentMinimalStep) return;
+    setMinimalWeight(currentMinimalStep.defaultWeight);
+    setMinimalReps(currentMinimalStep.defaultReps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minimalStepKey]);
 
   // 「今日已完成组数」由数据库中今天的训练记录推导（刷新不清零）。
   const todayCompletedSetsLog = useMemo(() => {

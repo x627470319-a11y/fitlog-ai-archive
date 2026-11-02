@@ -38,3 +38,10 @@ export function formatSetLoad(weightKg: number, amount: number, mode: TrainingLo
     default: return w > 0 ? `${w} kg × ${amount} 次` : `自重 × ${amount} 次`;
   }
 }
+
+/** Starting dial amount for a set: hold → plan seconds (fallback 30), timed → plan minutes (fallback 5), else 10 reps. */
+export function defaultAmountForMode(mode: string, programReps?: number | null): number {
+  if (mode === "hold") return programReps && programReps >= 5 ? programReps : 30;
+  if (mode === "timed") return programReps && programReps > 0 ? programReps : 5;
+  return 10;
+}

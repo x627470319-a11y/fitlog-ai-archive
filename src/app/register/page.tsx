@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -66,8 +67,7 @@ export default function RegisterPage() {
         </label>
         <label>
           <span>密码</span>
-          <input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"

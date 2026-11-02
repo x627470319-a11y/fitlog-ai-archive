@@ -17,6 +17,8 @@ import type { Exercise } from "@/lib/shared/types";
 import { ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms, programDaysPerWeek } from "@/lib/shared/onboarding";
 import { buildOnboardingTip, tipFrequencyConflicts } from "@/lib/shared/coachAdvice";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
+import { defaultAmountForMode } from "@/lib/shared/trainingMode";
+import { readFileSync } from "node:fs";
 
 let passed = 0;
 const pending: Promise<void>[] = [];
@@ -351,3 +353,23 @@ test("onboarding: tip frequency matches the recommended program (2 days chosen �
   assert.ok(!tipFrequencyConflicts("每周 3 练，每次 50 分钟", [3, 2]));
 });
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });
+
+test("timed/hold moves start the focus dial at the plan target (开合跳热身 30 秒, not 10)", () => {
+  assert.equal(defaultAmountForMode("hold", 30), 30);
+  assert.equal(defaultAmountForMode("hold", 10), 10);
+  assert.equal(defaultAmountForMode("hold", null), 30);
+  assert.equal(defaultAmountForMode("timed", 20), 20);
+  assert.equal(defaultAmountForMode("reps", 15), 10);
+  let checked = 0;
+  for (const p of all) for (const d of p.days) for (const ex of d.exercises) {
+    if (!/秒/.test(ex.reps_label || "") || !ex.reps) continue;
+    assert.equal(defaultAmountForMode("hold", ex.reps), ex.reps, `${p.slug} ${ex.display_name}`);
+    checked++;
+  }
+  assert.ok(checked > 0);
+  const jj = all.flatMap((p) => p.days.flatMap((d) => d.exercises)).find((e) => e.display_name === "开合跳热身");
+  assert.equal(defaultAmountForMode("hold", jj?.reps), 30);
+  // The gym view must re-sync the dials when the step changes, not only on manual taps.
+  const src = readFileSync("src/features/gym/GymPrototype.tsx", "utf8");
+  assert.match(src, /useEffect\(\(\) => \{\s*if \(!currentMinimalStep\) return;\s*setMinimalWeight\(currentMinimalStep\.defaultWeight\);\s*setMinimalReps\(currentMinimalStep\.defaultReps\);/);
+});

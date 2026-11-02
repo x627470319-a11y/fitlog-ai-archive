@@ -3329,11 +3329,45 @@ textarea:focus {
   line-height: 1.5;
 }
 
+/* 不再按视口高度垂直居中：手机键盘弹出/候选栏出现时视口高度在变，居中的卡片会跟着上下跳。
+   改为顶部对齐 + 固定上边距，键盘高度变化不再移动表单。 */
 .auth-page {
   display: grid;
-  min-height: calc(100vh - 80px);
+  justify-items: center;
+  align-content: start;
+  padding: 40px 0 40px;
+}
+
+.pw-field {
+  position: relative;
+  display: block;
+}
+
+.pw-field input {
+  padding-right: 48px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 44px;
+  height: 43px;
   place-items: center;
-  padding: 18px 0 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pw-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: var(--r-md);
 }
 
 /* 欢迎页「燃烧环」：始终深色，盖住顶栏铺满一屏；内容过高时只在本层内滚动。 */
