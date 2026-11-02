@@ -128,3 +128,81 @@ html body .gym-page .mgym-topbar-right {
     text-align: left;
   }
 }
+
+/* Part 3: gym dial steppers must stay inside their card at 40px+ (phone screenshot bug). */
+@media (pointer: coarse), (max-width: 760px) {
+  html body .gym-page .mgym-dial-box {
+    min-width: 0;
+    padding: 12px 6px;
+    overflow: hidden;
+  }
+  html body .gym-page .mgym-dial-value-row {
+    min-width: 0;
+    gap: 4px;
+  }
+  html body .gym-page .mgym-dial-number {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+    font-size: clamp(22px, 6.4vw, 30px);
+  }
+  html body .gym-page .mgym-dial-step {
+    flex: 0 0 auto;
+    min-width: 40px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+
+/* Part 3: last content must clear the fixed bottom nav (measured height incl. safe-area). */
+html body .app-main {
+  padding-bottom: calc(max(var(--nav-real, 0px), var(--nav-h) + var(--safe-bottom)) + 28px);
+}
+
+/* Part 3: food / programs / exercise-library tap targets >= 40px on phones. */
+@media (pointer: coarse), (max-width: 760px) {
+  html body .meal-capture-row .button.small-btn,
+  html body .meal-capture-row label.button {
+    min-height: 40px !important;
+  }
+  html body .favorite-chip {
+    min-height: 40px;
+  }
+  html body .pg-chips .pg-chip,
+  html body .pg-chip.small {
+    min-height: 40px;
+  }
+  html body .pg-pill-cta,
+  html body .pg-detail-link,
+  html body [data-testid="program-detail-link"] {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  html body .exercise-goto-gym-link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Part 3 · contrast fixes (dark-on-dark text found in 454 manual review) */
+html body .hero-mini-meta-strip b { color: #fff7ee; }
+html body .gym-page .gym-prog-expand-btn,
+html body .gym-page .gym-step-pill:not(.is-current):not(.is-done) { color: rgba(255, 247, 238, 0.86); }
+html body .gym-page fieldset.gym-actions label.is-selected .gym-action-muscle-tag,
+html body .gym-page fieldset.gym-actions label:has(input:checked) .gym-action-muscle-tag {
+  color: #8a3d0f; background: rgba(255, 138, 61, 0.16);
+}
+@media (max-width: 760px) {
+  html body button.pg-chip.small, html body a.pg-chip.small { min-height: 40px; }
+}
+html body .gym-page fieldset.gym-actions.is-top-pills label.is-selected .gym-action-muscle-tag {
+  color: #8a3d0f; background: rgba(255, 138, 61, 0.16);
+}
+html body .hero-card .meal-pill.logged, html body .meal-progress-row .meal-pill.logged {
+  background: rgba(255, 138, 61, 0.22); border-color: rgba(255, 138, 61, 0.55);
+}
+html body .meal-progress-row .meal-pill.logged strong,
+html body .meal-progress-row .meal-pill.logged span { color: #fff7ee; }

@@ -636,7 +636,7 @@ export const COACH_VIDEOS: CoachVideoMeta[] = [
     gifUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.gif`,
     webpUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.webp`,
     sourceType: "coach-a",
-    badgeLabel: "名师 A 实拍 · 原声教学",
+    badgeLabel: "教练实拍 · 原声教学",
     hasAudio: true,
     aspect: "9:16"
   })),

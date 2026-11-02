@@ -164,7 +164,7 @@ export function CoachVideoPlayer({
                     <Play size={11} fill="currentColor" />{" "}
                     {isStandardDemo
                       ? `${activeVideo.badgeLabel} · ${activeVideo.aspect} 原尺寸 · ${activeVideo.durationSec}秒完整示范`
-                      : `名师 A 实拍 · 原声教学 · 9:16 不裁切原尺寸 (${activeVideo.durationSec}s)`}
+                      : `${activeVideo.badgeLabel} · 9:16 不裁切原尺寸 (${activeVideo.durationSec}s)`}
                   </span>
                   <strong className="cvp-theater-title">{activeVideo.title}</strong>
                 </div>

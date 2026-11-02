@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, CalendarDays, Dumbbell, LogOut, Settings, Shield, UserPlus, Utensils } from "lucide-react";
@@ -26,6 +26,21 @@ let themeSyncedFor: number | null = null;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const rawPathname = usePathname();
   const pathname = appBasePath && rawPathname.startsWith(appBasePath) ? rawPathname.slice(appBasePath.length) || "/" : rawPathname;
+  // Real bottom-nav height (font scaling, safe-area, wrapped labels) -> --nav-real, so page bottom padding always clears it.
+  const navRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = navRef.current;
+    const root = document.documentElement;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const apply = () => root.style.setProperty("--nav-real", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--nav-real");
+    };
+  }, [pathname]);
   const [user, setUser] = useState<PublicUser | null>(null);
   // Mobile #19: every logout asks first (guests get the "your data stays on this device" warning).
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -188,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ViewportWatcher />
 
       {!isAuthPage ? (
-        <nav className="bottom-nav" aria-label="主导航">
+        <nav ref={navRef} className="bottom-nav" aria-label="主导航">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.href === "/" ? pathname === "/" : [item.href, ...(item.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
