@@ -1,5 +1,5 @@
 /**
- * 名师A 饮食计划 / 减脂计划 — nutrition content, only from the coach's own whiteboards and talks
+ * 燃记教练 饮食计划 / 减脂计划 — nutrition content, only from the coach's own whiteboards and talks
  * (macro table 目录#100 is primary; adjustment rules #100/#001/#014/#095; sample day #001; carb taper #089).
  * Doubtful (存疑) claims, supplements and personal-case numbers are intentionally left out.
  * The coach gives grams per kg only; any kcal shown is a 燃记 conversion (4/4/9) and labelled as such.
@@ -49,7 +49,7 @@ export const FOOD_PRINCIPLES = [
 ];
 
 export const SAMPLE_DAY = {
-  title: "名师 A 的示例一日餐单",
+  title: "燃记教练 的示例一日餐单",
   note: "白板上的示例：85 kg、每周运动 2–3 小时。南瓜籽、蓝莓、混合坚果他没算进总量，是为了营养价值。午餐的肉可以选龙利鱼、巴沙鱼、去皮鸡腿肉、鸡胸或虾仁，晚餐换成牛肉，红白肉交替。食物的营养数据请以燃记食物库为准。",
   meals: [
     { name: "早餐", items: "70 g 燕麦、3 个全蛋、15 g 南瓜籽、100 g 蓝莓" },
@@ -58,7 +58,7 @@ export const SAMPLE_DAY = {
   ]
 };
 
-export const NUTRITION_DISCLAIMER = "这是名师 A 的经验分享，不是医疗或营养处方。有疾病、孕期、进食障碍史等情况，请先咨询医生或注册营养师。";
+export const NUTRITION_DISCLAIMER = "这是燃记教练 的经验分享，不是医疗或营养处方。有疾病、孕期、进食障碍史等情况，请先咨询医生或注册营养师。";
 
 export const DIET_SOURCES = [
   "视频 目录#100（增肌减脂饮食（下））· 白板",

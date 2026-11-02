@@ -221,7 +221,7 @@ function toUserProgram(r: UserProgramRow): UserProgram {
   const raw = parse<UserProgramData>(r.data_json, { schedule: [], days: [] });
   const library = exerciseLibrary();
   const byId = new Map(library.rows.map((e) => [e.id, e]));
-  const isCoachA = r.program_slug.startsWith("coach-a-") || r.coach_display_name.includes("名师 A");
+  const isCoachA = r.program_slug.startsWith("coach-a-") || (r.coach_display_name.includes("名师 A") || r.coach_display_name.includes("燃记教练"));
   const allowCoachRealVideo = canUserIdViewCoachRealVideo(r.user_id);
   const data: UserProgramData = {
     schedule: Array.isArray(raw.schedule) ? raw.schedule : [],

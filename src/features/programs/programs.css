@@ -164,7 +164,7 @@
 /* ≥1024: the app nav sits in the top bar, so the sticky action bar only clears the viewport edge. */
 @media (min-width: 1024px) { .pg-actions-sticky { bottom: 12px; } }
 
-/* 名师A 饮食 / 减脂 nutrition panels */
+/* 燃记教练 饮食 / 减脂 nutrition panels */
 .pg-nu-weight { display: flex !important; align-items: center; gap: 8px !important; }
 .pg-nu-weight input { width: 96px; min-height: 40px; border-radius: var(--r-input, 12px); border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 10px; font-size: 16px; font-weight: 800; }
 .pg-nu-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

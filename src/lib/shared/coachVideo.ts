@@ -1,6 +1,6 @@
 /**
  * Shared exercise video metadata:
- * 1) 46 Coach A (名师 A 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
+ * 1) 46 Coach A (燃记教练 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
  * 2) 21 Standard Demonstration（+ 2026-10 新增 热身/拉伸/放松 14 套） (标准动作示范 · 肌群高亮 / 标准动作示范) 16:9 HD MP4 videos (11–16s) + WebP/GIF loops
  * Together covering 100% (87 / 87) of exercises in exerciseSeed.ts and 100% (44 / 44) of 3D gym machines.
  */

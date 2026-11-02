@@ -10,7 +10,7 @@ import { DietPlanner } from "@/features/programs/NutritionPanels";
 
 const DIET_COACH_SLUG = "coach-a";
 
-/** 名师A 饮食计划 — static content from the coach's whiteboards, personalised by the user's weight. */
+/** 燃记教练 饮食计划 — static content from the coach's whiteboards, personalised by the user's weight. */
 export default function CoachDietPage() {
   const [coach, setCoach] = useState<CoachPublic | null | undefined>(undefined);
   const [error, setError] = useState("");
@@ -53,7 +53,7 @@ export default function CoachDietPage() {
         </section>
         <section className="pg-section"><h2>来源与授权</h2>
           <div className="pg-card" data-testid="attribution">
-            <p style={{ opacity: 1 }}>名师 A 授权内容，燃记整理。起始量用的是名师 A「增肌减脂饮食」白板上的表。</p>
+            <p style={{ opacity: 1 }}>燃记教练 授权内容，燃记整理。起始量用的是燃记教练「增肌减脂饮食」白板上的表。</p>
             <p className="pg-muted">{NUTRITION_DISCLAIMER}</p>
             <ul className="pg-list pg-muted">{DIET_SOURCES.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
