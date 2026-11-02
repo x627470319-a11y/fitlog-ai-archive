@@ -374,6 +374,18 @@ function initializeDb(db: Database.Database) {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS user_onboarding (
+      user_id INTEGER PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'pending',
+      answers_json TEXT NOT NULL DEFAULT '{}',
+      result_json TEXT NOT NULL DEFAULT '{}',
+      program_slug TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      completed_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS user_gym_layouts (
       user_id INTEGER PRIMARY KEY,
       layout_json TEXT NOT NULL,

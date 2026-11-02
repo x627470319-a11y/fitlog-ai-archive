@@ -384,3 +384,13 @@ function cleanText(value: unknown, fallback: string, maxLength: number) {
   const text = typeof value === "string" ? value.trim() : "";
   return (text || fallback).slice(0, maxLength);
 }
+
+/** Rule-based one-liner for the onboarding result page (fallback when the model is unavailable). */
+export function buildOnboardingTip(input: { goal: string; experience: string; days_per_week: number; constraints: string[]; target_protein: number }): string {
+  const protein = Math.round(input.target_protein / 5) * 5;
+  const avoid = input.constraints.length ? `，${input.constraints.join("/")}不适的动作先降重量或换替代动作` : "";
+  if (input.goal === "减脂") return `先把每周 ${input.days_per_week} 次训练稳定下来，比少吃更重要；每天蛋白吃到约 ${protein}g${avoid}。`;
+  if (input.goal === "增肌") return `${input.experience === "新手" ? "前 4 周先练标准动作" : "每周在主项上加一点重量或次数"}，每餐一掌心蛋白，全天约 ${protein}g${avoid}。`;
+  if (input.goal === "变强壮") return `主项每次只比上次多一点点，动作变形就停；睡够 7 小时比多练一组更有用${avoid}。`;
+  return `每周 ${input.days_per_week} 次、每次练到微微出汗就够，坚持比强度重要${avoid}。`;
+}

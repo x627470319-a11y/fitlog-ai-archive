@@ -14,6 +14,9 @@ import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/se
 import { COACH_VIDEOS, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
+import { ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms } from "@/lib/shared/onboarding";
+import { buildOnboardingTip } from "@/lib/shared/coachAdvice";
+import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 
 let passed = 0;
 const pending: Promise<void>[] = [];
@@ -303,5 +306,33 @@ test("Scheme A two-tier videos: 100% of exercises & coach programs have standard
       }
     }
   }
+});
+test("onboarding: every answer combo maps to a seeded program; all 9 programs reachable; AI context desensitized", () => {
+  const seeded = new Set([...coachProgramSeed, ...editorialProgramSeed].map((p) => p.slug));
+  assert.equal(Object.keys(ONBOARDING_PROGRAMS).length, 9);
+  for (const slug of Object.keys(ONBOARDING_PROGRAMS)) assert.ok(seeded.has(slug), `onboarding program not seeded: ${slug}`);
+  const reached = new Set<string>();
+  for (const goal of onboardingGoals) for (const experience of ["新手", "有基础", "进阶"]) for (const days_per_week of onboardingDays)
+    for (const session_minutes of onboardingMinutes) for (const location of onboardingLocations) for (const constraints of [[], ["腰"], ["肩", "膝"]]) {
+      const a = normalizeOnboardingAnswers({ goal, experience, days_per_week, session_minutes, location, constraints, gender: "女", age: 33, height_cm: 163, weight_kg: 58, activity_level: "久坐" });
+      const { slugs, reasons } = recommendPrograms(a);
+      assert.ok(slugs.length >= 2 && reasons.length >= 1);
+      for (const s of slugs) assert.ok(ONBOARDING_PROGRAMS[s], s);
+      assert.equal(new Set(slugs).size, slugs.length);
+      if (location === "家里") assert.equal(slugs[0], "ranji-home-bodyweight-3x");
+      if (constraints.includes("腰")) assert.notEqual(slugs[0], "ranji-5x5-strength");
+      reached.add(slugs[0]);
+    }
+  assert.equal(reached.size, 9, `unreached: ${Object.keys(ONBOARDING_PROGRAMS).filter((s) => !reached.has(s))}`);
+  const a = normalizeOnboardingAnswers({ goal: "减脂", age: 37, height_cm: 171.4, weight_kg: 83.6, constraints: ["膝", "bogus"], name: "张三", email: "x@y.z" });
+  assert.deepEqual(a.constraints, ["膝"]);
+  const t = estimateDailyTargets({ ...a, goal: "减脂" });
+  const ctx = buildOnboardingAiContext(a, "减脂循环", t.target_calories, t.target_protein);
+  const json = JSON.stringify(ctx);
+  assert.ok(!json.includes("张三") && !json.includes("@"));
+  assert.equal(ctx.weight_kg_approx, 85); assert.equal(ctx.height_cm_approx, 170); assert.equal(ctx.age_range, "30多岁");
+  assert.equal(ctx.target_calories_approx % 50, 0);
+  assert.ok(buildOnboardingTip({ goal: "减脂", experience: "新手", days_per_week: 3, constraints: ["膝"], target_protein: 151 }).includes("150g"));
+  assert.ok(onboardingConstraints.length === 6);
 });
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

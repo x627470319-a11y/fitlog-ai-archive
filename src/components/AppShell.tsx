@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Mobile #19: every logout asks first (guests get the "your data stays on this device" warning).
   const [confirmLogout, setConfirmLogout] = useState(false);
   useBackToClose(confirmLogout, () => setConfirmLogout(false));
-  const isAuthPage = ["/login", "/register", "/setup", "/forgot-password", "/reset-password", "/welcome"].includes(pathname);
+  const isAuthPage = ["/login", "/register", "/setup", "/forgot-password", "/reset-password", "/welcome", "/onboarding"].includes(pathname);
 
   useEffect(() => {
     markSwrHydrated();

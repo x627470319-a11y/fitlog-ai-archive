@@ -18,6 +18,30 @@ export default function DashboardPage() {
   const [adviceError, setAdviceError] = useState("");
   const [error, setError] = useState("");
   const [showHomeGuide, setShowHomeGuide] = useState(false);
+  const [onboardingStatus, setOnboardingStatus] = useState<string>("");
+
+  // Single onboarding: new accounts (status pending) go to the questionnaire once; existing
+  // accounts without a row get a one-time, dismissible offer inside the home guide slot.
+  useEffect(() => {
+    let active = true;
+    fetch(apiPath("/onboarding"))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { status?: string; is_guest?: boolean } | null) => {
+        if (!active || !d || d.is_guest) return;
+        if (d.status === "pending") {
+          window.location.assign(appPath("/onboarding"));
+          return;
+        }
+        setOnboardingStatus(d.status ?? "");
+      })
+      .catch(() => null);
+    return () => { active = false; };
+  }, []);
+
+  function dismissOnboardingOffer() {
+    setOnboardingStatus("dismissed");
+    fetch(apiPath("/onboarding"), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "dismiss" }) }).catch(() => null);
+  }
 
   useEffect(() => {
     try {
@@ -157,11 +181,24 @@ export default function DashboardPage() {
         }
       />
 
+      {onboardingStatus === "none" ? (
+        <section data-testid="home-onboarding-offer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "12px 14px", borderRadius: "14px", background: "#17120E", color: "#FAF7F2" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+            <strong style={{ fontSize: "13px", fontWeight: 800 }}>1 分钟问卷，帮你挑一个训练计划</strong>
+            <span style={{ fontSize: "11px", opacity: 0.7 }}>同时重新估算每日热量和蛋白目标</span>
+          </div>
+          <div style={{ display: "flex", gap: "6px", flex: "none" }}>
+            <Link href="/onboarding" data-testid="home-onboarding-start" style={{ padding: "6px 12px", borderRadius: "999px", background: "#FF5A1F", color: "#fff", fontSize: "12px", fontWeight: 800, textDecoration: "none" }}>开始</Link>
+            <button type="button" data-testid="home-onboarding-dismiss" onClick={dismissOnboardingOffer} style={{ padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(250,247,242,.3)", background: "transparent", color: "#FAF7F2", fontSize: "12px", cursor: "pointer" }}>不用了</button>
+          </div>
+        </section>
+      ) : null}
+
       {showHomeGuide ? (
         <section data-testid="home-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "12px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
           <strong style={{ fontSize: "12px", fontWeight: 800, color: "#181c22" }}>👋 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
-            <span style={{ fontSize: "11px", color: "#654328", fontWeight: 600 }}>💡 默认已收起，随时点右上角 ❓ 查看</span>
+            <span style={{ fontSize: "11px", color: "#654328", fontWeight: 600 }}>💡 默认已收起，随时点右上角 ❓ 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding" style={{ color: "#c94700" }}>{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
             <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} style={{ padding: "4px 10px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "11px", fontWeight: 800, cursor: "pointer" }}>
               ✕ 收起引导
             </button>

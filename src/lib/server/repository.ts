@@ -227,6 +227,8 @@ export function createUserFromInvite(input: {
 
     const userId = Number(result.lastInsertRowid);
     createDefaultSettingsForUser(userId, now, input.settings);
+    // New accounts go through the first-login questionnaire (skippable).
+    db.prepare("INSERT OR IGNORE INTO user_onboarding (user_id, status, created_at, updated_at) VALUES (?, 'pending', ?, ?)").run(userId, now, now);
 
     redeemInviteForUser(invite, userId, now, input.ip_address, input.user_agent);
 
@@ -269,6 +271,7 @@ export function convertGuestUserFromInvite(input: {
     `).run(email, input.name.trim() || email.split("@")[0], input.password_hash, now, input.user_id);
 
     redeemInviteForUser(invite, input.user_id, now, input.ip_address, input.user_agent);
+    db.prepare("INSERT OR IGNORE INTO user_onboarding (user_id, status, created_at, updated_at) VALUES (?, 'pending', ?, ?)").run(input.user_id, now, now);
     db.prepare("DELETE FROM guest_devices WHERE user_id = ?").run(input.user_id);
 
     return db.prepare("SELECT * FROM users WHERE id = ?").get(input.user_id) as UserRow;

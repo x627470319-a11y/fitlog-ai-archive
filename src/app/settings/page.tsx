@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Palette, Plus, Save, Trash2, LogOut } from "lucide-react";
+import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -179,6 +179,16 @@ export default function SettingsPage() {
         <span>
           <strong>主题与外观</strong>
           <small>5 套配色 + 自定义主色，柔和 / 扁平两种皮肤</small>
+        </span>
+        <ChevronRight size={18} />
+      </Link>
+      <Link className="panel theme-entry" href="/onboarding" data-testid="settings-onboarding">
+        <span className="theme-entry-icon">
+          <ListChecks size={20} />
+        </span>
+        <span>
+          <strong>重新做入门问卷</strong>
+          <small>重新推荐训练计划，并更新每日热量和蛋白目标</small>
         </span>
         <ChevronRight size={18} />
       </Link>

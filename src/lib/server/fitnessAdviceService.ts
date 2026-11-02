@@ -301,3 +301,51 @@ function extractResponseText(payload: unknown) {
 
   throw new Error("AI 返回内容为空");
 }
+
+/**
+ * One-line tip for the onboarding result page. `context` must already be desensitized
+ * (no name/email, bucketed numbers) — see buildOnboardingAiContext.
+ */
+export async function generateOnboardingTip(context: Record<string, unknown>, fallback: string): Promise<{ tip: string; usedFallback: boolean; mode: AiMode; model: string }> {
+  const settings = getAdviceAiSettings();
+  if (!settings.api_key || settings.mode === "mock") {
+    return { tip: fallback, usedFallback: settings.mode !== "mock", mode: "mock", model: settings.model || "mock" };
+  }
+  const prompt =
+    "你是燃记 AI · FitLog 的健身教练。用户刚完成入门问卷，下面是脱敏后的概况和系统推荐的计划。请用一句中文（不超过 50 字）给出最重要的第一步建议，具体可执行，避开用户不适部位相关风险，不做医疗诊断。只返回 JSON：{\"tip\":\"\"}";
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let text = "";
+    try {
+      if (settings.mode === "openai-compatible") {
+        const res = await fetch(`${settings.base_url.replace(/\/$/, "")}/chat/completions`, {
+          method: "POST",
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${settings.api_key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: settings.model, temperature: 0.3, messages: [{ role: "user", content: `${prompt}\n\n${JSON.stringify(context)}` }] })
+        });
+        if (!res.ok) throw new Error(`API ${res.status}`);
+        text = extractChatCompletionText(await res.json());
+      } else {
+        const res = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${settings.api_key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: settings.model || "gpt-4.1-mini", input: [{ role: "user", content: [{ type: "input_text", text: `${prompt}\n\n${JSON.stringify(context)}` }] }] })
+        });
+        if (!res.ok) throw new Error(`API ${res.status}`);
+        text = extractResponseText(await res.json());
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    let tip = "";
+    try { tip = String((JSON.parse(stripJsonFence(text)) as { tip?: unknown }).tip ?? ""); } catch { tip = stripJsonFence(text); }
+    tip = tip.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!tip) throw new Error("empty tip");
+    return { tip, usedFallback: false, mode: settings.mode, model: settings.model };
+  } catch {
+    return { tip: fallback, usedFallback: true, mode: settings.mode, model: settings.model };
+  }
+}
