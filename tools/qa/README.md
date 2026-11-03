@@ -13,3 +13,9 @@ its numerals stay outside the `--fs-*` scale and are exempt via `EXEMPT_FS`.
 **Temp guests:** each run creates guest users. Set `FITLOG_DATA_DIR` (or `QA_DB`) to the server's data dir and use a
 localhost BASE; the scripts snapshot the max user id at start and delete guest users created during the run at the end
 (prints `[cleanup] deleted N temp guest(s)`). Never point this at prod.
+
+## Lint exemptions (nov3 D12)
+- `data-lint-orphan-ok`: long CJK body copy already on `text-wrap-style: pretty`; a short last line at one width is accepted (REMIND calendar-alarm note, diet "设为我的饮食目标" paragraph).
+- edge-misalign skips `[data-testid=muscle-navigator] [data-testid=coach-video-player]`: a nested card intentionally inset inside its parent card.
+- text-covered skips text clipped by its own scroll container (scrolled out of view, e.g. gym picker item 05), which is not an overlap.
+- btn-height skips `[data-testid=gym-prog-log-set]`: content-sized primary CTA (≥44, may wrap).
