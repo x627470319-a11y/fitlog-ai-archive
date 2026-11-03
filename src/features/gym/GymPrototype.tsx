@@ -16,6 +16,7 @@ import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
+import { progressionUpgrade } from "@/lib/shared/homeMoves";
 import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
 import { checkProgramsAccess } from "@/features/programs/access";
@@ -233,6 +234,7 @@ export function GymPrototype() {
   const [workoutElapsedSec, setWorkoutElapsedSec] = useState<number>(0);
   const deepLinkTargetRef = useRef<{ machine?: string | null; action?: string | null; muscle?: string | null } | null>(null);
   const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
+  const [upgradeNotice, setUpgradeNotice] = useState<string | null>(null);
   const [restTimer, setRestTimer] = useState<{
     until: number;
     total: number;
@@ -1027,6 +1029,12 @@ export function GymPrototype() {
       if (data?.log) {
         setTrainingLogs(prev => [data.log as TrainingLog, ...prev]);
       }
+      // 自重进阶：今天这一级的组数达标后提示下次换下一级。
+      const exName = progEx?.exercise_name || actionName;
+      const today = todayLocalDate();
+      const todayReps = [reps, ...trainingLogs.filter(l => l.date === today && l.exercise_name === exName).map(l => l.reps)];
+      const upgrade = mode === "reps" ? progressionUpgrade(exName, todayReps) : null;
+      if (upgrade) setUpgradeNotice(`「${exName}」已达标（${upgrade.target}），下次可以升级到「${upgrade.next}」。`);
       const prevSets = progEx ? getTodaySetsForExercise(progEx) : 0;
       const newSetsCount = prevSets + 1;
       const targetSets = progEx?.sets ?? 3;
@@ -1047,7 +1055,7 @@ export function GymPrototype() {
       return true;
     }
     return false;
-  }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise, ensureWorkoutSessionStarted]);
+  }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise, ensureWorkoutSessionStarted, trainingLogs]);
 
   const sceneState = useMemo(
     () => ({ selectedId: activeId, focusId: activeFocus, motion: animate, showCoach, walk, editing, highlightIds, routePath }),
@@ -1815,6 +1823,7 @@ export function GymPrototype() {
       </div>
       {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和试记。</p> : null}
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
+      {upgradeNotice ? <div className="gym-notice gym-upgrade-notice" role="status" data-testid="progression-upgrade">{upgradeNotice}<button type="button" onClick={() => setUpgradeNotice(null)}>知道了</button></div> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
           {view !== "list" ? <div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>

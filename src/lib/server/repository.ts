@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { namesMatchingAlias } from "@/lib/shared/homeMoves";
 import { ensureTrainingLogClientId } from "@/lib/server/offlineSync";
 import { getDb } from "@/lib/server/db";
 import { normalizeEmail, publicUserFromRow } from "@/lib/server/auth";
@@ -1336,7 +1337,10 @@ export function getExercises(filters?: {
   }
 
   if (filters?.q) {
-    where.push("(name LIKE @q OR secondary_muscles LIKE @q OR tips LIKE @q)");
+    const aliasNames = namesMatchingAlias(filters.q);
+    aliasNames.forEach((name, i) => { params[`alias_${i}`] = name; });
+    const aliasSql = aliasNames.length ? ` OR name IN (${aliasNames.map((_, i) => `@alias_${i}`).join(", ")})` : "";
+    where.push(`(name LIKE @q OR secondary_muscles LIKE @q OR tips LIKE @q${aliasSql})`);
     params.q = `%${filters.q}%`;
   }
 

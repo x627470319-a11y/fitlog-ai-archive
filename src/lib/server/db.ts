@@ -8,6 +8,7 @@ import { foodLibrarySeed } from "@/lib/server/foodLibrarySeed";
 import usdaFoodData from "@/lib/server/data/usdaFoods.json";
 import { getDefaultExerciseDemoMedia } from "@/lib/shared/exerciseDemo";
 import { applyCoachRenames, initializeProgramTables } from "@/lib/server/programsDb";
+import { applyHomeMoves } from "@/lib/server/homeMovesDb";
 
 type DbGlobal = typeof globalThis & {
   fitlogDb?: Database.Database;
@@ -463,6 +464,7 @@ function initializeDb(db: Database.Database) {
   }
   // Runs every startup so already-seeded databases also get credit renames.
   applyCoachRenames(db);
+  applyHomeMoves(db);
 }
 
 function seedFoodLibrary(db: Database.Database) {

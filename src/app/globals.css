@@ -5019,3 +5019,17 @@ html:has(.welcome-page) body {
   border-color: #ff6a1a;
   color: #ffffff;
 }
+
+/* 自重进阶 / 居家动作（2026-11-03） */
+.exercise-aliases { margin: 2px 0 6px; color: #64748b; font-size: var(--fs-cap); }
+.exercise-progression {
+  margin: 4px 0 8px; padding: 8px 11px; border-radius: 10px;
+  background: #f0fdf4; border: 1px solid rgba(24, 184, 117, 0.35); color: #14532d; font-size: var(--fs-cap);
+}
+.exercise-progression strong { display: block; margin-bottom: 2px; }
+.exercise-progression p { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.exercise-media { position: relative; }
+.exercise-no-demo {
+  position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72); color: #fff; font-size: var(--fs-cap);
+}

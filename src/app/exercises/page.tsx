@@ -1,4 +1,5 @@
 "use client";
+import { HOME_MOVE_MEDIA_DIR, aliasesFor, getProgression } from "@/lib/shared/homeMoves";
 import { Icon } from "@/components/ui/Icon";
 import { Target as LuTarget } from "lucide-react";
 
@@ -291,6 +292,8 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
   const coachVideo = resolveCoachVideo(exercise.name, exercise.demo_media_url);
   const subMeta = resolveSubMuscle(exercise.name, exercise.muscle_group, exercise.training_type);
   const gymMachine = resolveExerciseGymMachine(exercise);
+  const progression = getProgression(exercise.name);
+  const aliases = aliasesFor(exercise.name);
   const gymHref = `/training/gym?machine=${encodeURIComponent(gymMachine.machineId)}&action=${encodeURIComponent(String(exercise.id))}`;
 
   return (
@@ -317,6 +320,19 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <span>{exercise.secondary_muscles}</span>
       </div>
 
+      {aliases.length ? <p className="exercise-aliases" data-testid="exercise-aliases">也叫：{aliases.join(" / ")}</p> : null}
+
+      {progression ? (
+        <section className="exercise-progression" data-testid="exercise-progression" aria-label={progression.trackTitle}>
+          <strong>{progression.trackTitle} · 第 {progression.level}/{progression.total} 级</strong>
+          <p>达标标准：{progression.target}，达标后换下一级。</p>
+          <p>
+            <span>上一级：{progression.prev ?? "已是第一级"}</span>
+            <span>下一级：{progression.next ?? "已是最高级"}</span>
+          </p>
+        </section>
+      ) : null}
+
       <Link
         href={gymHref}
         className="exercise-goto-gym-link"
@@ -337,6 +353,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
       ) : hasRealExerciseMedia(exercise.demo_media_url) ? (
         <div className="exercise-media">
           <ExerciseMedia url={exercise.demo_media_url!} alt={`${exercise.name} 动作教学图`} />
+          {exercise.demo_media_url!.startsWith(HOME_MOVE_MEDIA_DIR) ? <span className="exercise-no-demo" data-testid="exercise-no-demo">暂无演示</span> : null}
         </div>
       ) : (
         <ExerciseGuide exercise={exercise} />

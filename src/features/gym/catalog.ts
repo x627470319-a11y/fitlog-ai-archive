@@ -153,7 +153,7 @@ export function resolveSubMuscle(
   return { subMuscleId: "cardio-hiit", subMuscleLabel: "划船/爆发", category: "有氧" };
 }
 
-export type EquipmentCategoryId = "all" | "free" | "machine" | "cable" | "bodyweight";
+export type EquipmentCategoryId = "all" | "free" | "machine" | "cable" | "bodyweight" | "band" | "kettlebell";
 
 export const EXERCISE_EQUIPMENT_CATEGORIES: ReadonlyArray<{
   id: EquipmentCategoryId;
@@ -164,7 +164,9 @@ export const EXERCISE_EQUIPMENT_CATEGORIES: ReadonlyArray<{
   { id: "free", label: "自由重量(杠铃/哑铃)", shortLabel: "自由重量" },
   { id: "machine", label: "固定器械", shortLabel: "固定器械" },
   { id: "cable", label: "绳索/龙门架", shortLabel: "绳索/龙门架" },
-  { id: "bodyweight", label: "徒手", shortLabel: "徒手" },
+  { id: "bodyweight", label: "自重", shortLabel: "自重" },
+  { id: "band", label: "弹力带", shortLabel: "弹力带" },
+  { id: "kettlebell", label: "壶铃", shortLabel: "壶铃" },
 ];
 
 export function normalizeMuscleCategory(
@@ -204,6 +206,8 @@ export function normalizeEquipmentCategory(equipment?: string): Exclude<Equipmen
   const eq = (equipment ?? "").trim();
   if (["杠铃", "哑铃", "地雷架", "药球", "沙袋"].includes(eq)) return "free";
   if (eq === "绳索") return "cable";
+  if (eq === "弹力带") return "band";
+  if (eq === "壶铃") return "kettlebell";
   if (["自重", "双杠/引体站"].includes(eq)) return "bodyweight";
   return "machine";
 }

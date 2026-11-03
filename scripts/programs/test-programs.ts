@@ -1,6 +1,7 @@
 // Unit checks for 名师计划. Run: npm run test:programs
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
+import { homeProgramSeed } from "@/lib/server/programSeedHome";
 import { exerciseSeed } from "@/lib/server/exerciseSeed";
 import { coachProgramSeed } from "@/lib/server/programSeedCoach";
 import { editorialProgramSeed } from "@/lib/server/programSeedEditorial";
@@ -14,7 +15,7 @@ import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/se
 import { COACH_VIDEOS, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
-import { ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms, programDaysPerWeek } from "@/lib/shared/onboarding";
+import { HOME_PROGRAM_SLUGS, ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms, programDaysPerWeek } from "@/lib/shared/onboarding";
 import { buildOnboardingTip, tipFrequencyConflicts } from "@/lib/shared/coachAdvice";
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 import { defaultAmountForMode } from "@/lib/shared/trainingMode";
@@ -309,9 +310,9 @@ test("Scheme A two-tier videos: 100% of exercises & coach programs have standard
     }
   }
 });
-test("onboarding: every answer combo maps to a seeded program; all 9 programs reachable; AI context desensitized", () => {
-  const seeded = new Set([...coachProgramSeed, ...editorialProgramSeed].map((p) => p.slug));
-  assert.equal(Object.keys(ONBOARDING_PROGRAMS).length, 9);
+test("onboarding: every answer combo maps to a seeded program; all 12 programs reachable; AI context desensitized", () => {
+  const seeded = new Set([...coachProgramSeed, ...editorialProgramSeed, ...homeProgramSeed].map((p) => p.slug));
+  assert.equal(Object.keys(ONBOARDING_PROGRAMS).length, 12);
   for (const slug of Object.keys(ONBOARDING_PROGRAMS)) assert.ok(seeded.has(slug), `onboarding program not seeded: ${slug}`);
   const reached = new Set<string>();
   for (const goal of onboardingGoals) for (const experience of ["新手", "有基础", "进阶"]) for (const days_per_week of onboardingDays)
@@ -321,11 +322,11 @@ test("onboarding: every answer combo maps to a seeded program; all 9 programs re
       assert.ok(slugs.length >= 2 && reasons.length >= 1);
       for (const s of slugs) assert.ok(ONBOARDING_PROGRAMS[s], s);
       assert.equal(new Set(slugs).size, slugs.length);
-      if (location === "家里") assert.equal(slugs[0], "ranji-home-bodyweight-3x");
+      if (location === "家里") for (const h of HOME_PROGRAM_SLUGS) assert.ok(slugs.includes(h), `${goal}: home plan ${h} not recommended`);
       if (constraints.includes("腰")) assert.notEqual(slugs[0], "ranji-5x5-strength");
       reached.add(slugs[0]);
     }
-  assert.equal(reached.size, 9, `unreached: ${Object.keys(ONBOARDING_PROGRAMS).filter((s) => !reached.has(s))}`);
+  assert.equal(reached.size, 12, `unreached: ${Object.keys(ONBOARDING_PROGRAMS).filter((s) => !reached.has(s))}`);
   const a = normalizeOnboardingAnswers({ goal: "减脂", age: 37, height_cm: 171.4, weight_kg: 83.6, constraints: ["膝", "bogus"], name: "张三", email: "x@y.z" });
   assert.deepEqual(a.constraints, ["膝"]);
   const t = estimateDailyTargets({ ...a, goal: "减脂" });

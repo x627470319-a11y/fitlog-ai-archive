@@ -46,8 +46,14 @@ export const ONBOARDING_PROGRAMS: Record<string, { title: string; meta: string }
   "ranji-ppl-6x": { title: "推 / 拉 / 腿 · 每周 6 练", meta: "每次约 70 分钟 · 进阶" },
   "ranji-5x5-strength": { title: "5×5 力量 · 线性进阶", meta: "每周 3 练 · 每次约 60 分钟" },
   "ranji-home-bodyweight-3x": { title: "居家徒手 · 每周 3 练", meta: "每次约 30 分钟 · 无器械" },
-  "ranji-fatloss-circuit-3x": { title: "减脂循环 · 每周 3 练", meta: "每次约 50 分钟 · 新手友好" }
+  "ranji-fatloss-circuit-3x": { title: "减脂循环 · 每周 3 练", meta: "每次约 50 分钟 · 新手友好" },
+  "ranji-bodyweight-progression-3x": { title: "零器械进阶 · 每周 3 练", meta: "每次约 35 分钟 · 无器械 · 分级升级" },
+  "ranji-band-fullbody-3x": { title: "弹力带全身 · 每周 3 练", meta: "每次约 35 分钟 · 一根弹力带" },
+  "ranji-kettlebell-20min-3x": { title: "壶铃 20 分钟 · 每周 3 练", meta: "每次约 20 分钟 · 一只壶铃" }
 };
+
+/** 居家 3 套（零器械进阶 / 弹力带全身 / 壶铃 20 分钟），选「家里」时全部推荐。 */
+export const HOME_PROGRAM_SLUGS = ["ranji-bodyweight-progression-3x", "ranji-band-fullbody-3x", "ranji-kettlebell-20min-3x"] as const;
 
 /** Sessions per week a library program is designed for (parsed from its title/meta, e.g. "每周 3 练"). */
 export function programDaysPerWeek(slug: string): number | null {
@@ -98,10 +104,12 @@ export function recommendPrograms(a: OnboardingAnswers): { slugs: string[]; reas
   const lowBack = a.constraints.includes("腰") || a.constraints.includes("膝");
 
   if (a.location === "家里") {
-    reasons.push("只在家练，优先无器械方案");
-    push("ranji-home-bodyweight-3x");
-    if (a.goal === "减脂") push("ranji-fatloss-circuit-3x");
-    push("ranji-fullbody-3x");
+    if (a.goal === "减脂") { reasons.push("在家减脂，一只壶铃 20 分钟就能练完"); push("ranji-kettlebell-20min-3x"); }
+    else if (a.goal === "增肌") { reasons.push("在家增肌，弹力带能给到持续阻力"); push("ranji-band-fullbody-3x"); }
+    else if (a.goal === "变强壮") { reasons.push("在家变强，零器械分级进阶，达标就升级"); push("ranji-bodyweight-progression-3x"); }
+    else { reasons.push("只在家练，优先无器械方案"); push("ranji-home-bodyweight-3x"); }
+    push(...HOME_PROGRAM_SLUGS);
+    reasons.push("另外两套居家计划也适合你：没有器械就选零器械进阶");
   } else if (a.goal === "减脂") {
     if (a.experience === "新手" || d <= 4) { reasons.push("减脂 + 每周 3–4 练，循环训练最容易坚持"); push("ranji-fatloss-circuit-3x", "coach-a-fatloss-40d"); }
     else { reasons.push("有基础且能练 5 天，用碳水渐降减脂计划"); push("coach-a-fatloss-40d", "ranji-fatloss-circuit-3x"); }
@@ -121,7 +129,7 @@ export function recommendPrograms(a: OnboardingAnswers): { slugs: string[]; reas
     else { reasons.push("保持健康，每周 3 次全身训练就够"); push("ranji-fullbody-3x", "ranji-home-bodyweight-3x"); }
   }
 
-  if (a.location === "都有") push("ranji-home-bodyweight-3x");
+  if (a.location === "都有") push("ranji-bodyweight-progression-3x", "ranji-home-bodyweight-3x");
   if (lowBack && out[0] === "ranji-5x5-strength") { out.shift(); out.push("ranji-5x5-strength"); }
   if (a.session_minutes <= 30 && a.location !== "家里" && out[0] !== "ranji-home-bodyweight-3x") {
     reasons.push("每次只有 30 分钟，可以先用居家徒手方案过渡");
