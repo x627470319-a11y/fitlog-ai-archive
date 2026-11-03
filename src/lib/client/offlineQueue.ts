@@ -53,6 +53,8 @@ function openDb(): Promise<IDBDatabase> {
     r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: "client_id" });
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
+    r.onblocked = () => reject(new Error("idb blocked"));
+    window.setTimeout(() => reject(new Error("idb open timeout")), 5000);
   });
 }
 async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
@@ -62,6 +64,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
     const req = fn(t.objectStore(STORE));
     t.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
     t.onerror = () => { db.close(); reject(t.error); };
+    t.onabort = () => { db.close(); reject(t.error || new Error("idb aborted")); };
   });
 }
 async function listQueue(): Promise<QueuedLog[]> {
@@ -151,21 +154,33 @@ export function installOfflineFetch() {
   };
 }
 
+// A request started while the link is half-up can hang for minutes; never let it block later replays.
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  if (typeof AbortController === "undefined") return undefined;
+  const c = new AbortController();
+  window.setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
 let replaying: Promise<void> | null = null;
+let replayStarted = 0;
+let replayToken = 0;
 /** Replay the queue in order. 401 → keep everything and ask for login. Network error → retry later. */
 export function replayQueue(): Promise<void> {
-  if (replaying) return replaying;
-  replaying = (async () => {
+  if (replaying && Date.now() - replayStarted < 30_000) return replaying;
+  replayStarted = Date.now();
+  const token = ++replayToken;
+  const run = (async () => {
     const queue = await listQueue().catch(() => []);
     if (!queue.length || navigator.onLine === false) { await refreshPending(); return; }
     emit({ syncing: true });
     const send = origFetch || fetch;
     let synced = 0;
     try {
-      for (const q of queue) {
+    for (const q of queue) {
         let res: Response;
         try {
-          res = await send(LOGS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q.body) });
+          res = await send(LOGS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q.body), signal: timeoutSignal(10_000) });
         } catch {
           emit({ lastError: "网络不稳定，稍后自动重试" });
           break;
@@ -196,10 +211,11 @@ export function replayQueue(): Promise<void> {
     } finally {
       await refreshPending();
       emit({ syncing: false });
-      replaying = null;
+      if (token === replayToken) replaying = null;
     }
   })();
-  return replaying;
+  replaying = run;
+  return run;
 }
 
 export async function discardQueued(clientId: string) {
@@ -213,7 +229,12 @@ export function startOfflineSync() {
   started = true;
   installOfflineFetch();
   try { emit({ lastSyncAt: localStorage.getItem(LAST_SYNC_KEY) }); } catch {}
-  const onOnline = () => { emit({ online: true }); void replayQueue(); };
+  // Right after "online" the first request can still fail (radio/VPN waking up): retry with short backoff.
+  const onOnline = () => {
+    emit({ online: true });
+    replaying = null; // a run started just before the switch may be stuck on a dead request
+    [0, 1500, 5000, 12000].forEach((ms) => window.setTimeout(() => { if (state.pending.length) void replayQueue(); }, ms));
+  };
   window.addEventListener("online", onOnline);
   window.addEventListener("offline", () => emit({ online: false }));
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void replayQueue(); });

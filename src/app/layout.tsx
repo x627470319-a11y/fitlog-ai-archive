@@ -16,7 +16,11 @@ import { THEME_BOOT_SCRIPT } from "@/lib/shared/theme";
 export const metadata: Metadata = {
   // QA2 #24: one brand spelling ("FitLog") and a per-page prefix.
   title: { default: "燃记 AI · FitLog", template: "%s · 燃记 FitLog" },
-  description: "饮食训练助手"
+  description: "饮食训练助手",
+  // iPhone「添加到主屏幕」: full-screen standalone with the 燃记 icon (opaque 180px, iOS ignores manifest icons).
+  appleWebApp: { capable: true, title: "燃记", statusBarStyle: "default" },
+  icons: { apple: [{ url: `${process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || ""}/brand/apple-touch-icon.png`, sizes: "180x180" }] },
+  other: { "apple-mobile-web-app-capable": "yes" }
 };
 
 // #30: edge-to-edge aware viewport so env(safe-area-inset-*) works (iOS home bar, Android gesture bar);

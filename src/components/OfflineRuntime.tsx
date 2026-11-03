@@ -15,8 +15,9 @@ export function OfflineRuntime() {
     startOfflineSync();
     const off = subscribeSync((next) => setS({ ...next }));
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      const scope = `${appPath("/").replace(/\/$/, "")}/`;
-      navigator.serviceWorker.register(`${scope}sw.js?v=${stamp}`, { scope }).then((reg) => reg.update().catch(() => null)).catch(() => null);
+      // Scope "/fitlog" (no slash) so the bare basePath root is controlled too; sw.js sends Service-Worker-Allowed.
+      const root = appPath("/").replace(/\/$/, "");
+      navigator.serviceWorker.register(`${root}/sw.js?v=${stamp}`, { scope: root || "/" }).then((reg) => reg.update().catch(() => null)).catch(() => null);
     }
     return off;
   }, []);

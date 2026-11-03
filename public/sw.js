@@ -18,7 +18,9 @@ const SHELL_URLS = [OFFLINE_URL, p("/brand/icon-192.png"), p("/brand/ranji-icon.
 
 // Never cached: auth, admin, uploads/AI, and every other per-user endpoint not listed in SWR_API.
 const NEVER = [/^\/api\/auth\//, /^\/api\/admin/, /^\/admin/, /^\/login/, /^\/register/, /^\/setup/, /^\/reset-password/, /^\/forgot-password/, /^\/upgrade/];
-const SWR_API = [/^\/api\/programs(\/|$)/, /^\/api\/exercises(\/|$)/, /^\/api\/training\/logs$/, /^\/api\/training\/templates$/];
+const SWR_API = [/^\/api\/programs(\/|$)/, /^\/api\/exercises(\/|$)/];
+// The user's own logs must be fresh online (offline sets replay into them): network first, cache fallback.
+const NF_API = [/^\/api\/training\/logs$/, /^\/api\/training\/templates$/, /^\/api\/dashboard$/, /^\/api\/settings$/];
 const MEDIA_RE = /^\/(exercise-media|exercise-demos|gym-assets|food-media)\//;
 const STATIC_RE = /^\/(_next\/static|brand|fonts)\//;
 
@@ -62,6 +64,7 @@ self.addEventListener("fetch", (event) => {
   if (STATIC_RE.test(path) || path === "/offline.html" || /\.(ico|png|svg|webmanifest)$/.test(path)) return event.respondWith(cacheFirst(req, STATIC));
   if (path.startsWith("/api/")) {
     if (SWR_API.some((r) => r.test(path))) return event.respondWith(swr(event, req));
+    if (NF_API.some((r) => r.test(path))) return event.respondWith(networkFirst(req, API));
     return; // other API calls: network only
   }
   // RSC payloads for client-side navigation (?_rsc=): network first, fallback to cache.
@@ -71,8 +74,14 @@ self.addEventListener("fetch", (event) => {
 async function navigate(req) {
   try {
     const res = await fetch(req);
-    // Only cache real pages for a signed-in user (redirects to /login are not cached).
-    if (res.ok && !res.redirected && res.type === "basic") (await caches.open(PAGES)).put(stripRsc(req.url), res.clone());
+    if (!res.ok || res.type !== "basic") return res;
+    const finalPath = new URL(res.url).pathname.slice(SCOPE.length);
+    if (NEVER.some((r) => r.test(finalPath))) return res; // redirected to /login etc.: don't cache
+    // A redirected response can't be replayed for a navigation; store a plain copy under both URLs.
+    const plain = new Response(await res.clone().blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
+    const cache = await caches.open(PAGES);
+    await cache.put(stripRsc(req.url), plain.clone());
+    if (res.redirected) await cache.put(stripRsc(res.url), plain.clone());
     return res;
   } catch {
     const cached = await caches.match(stripRsc(req.url), { cacheName: PAGES, ignoreSearch: true });
