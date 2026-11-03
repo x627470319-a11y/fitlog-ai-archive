@@ -156,7 +156,7 @@ export default function PlanPage() {
               <span>目标：<b>{plan.goal}</b></span>
               <span>经验：<b>{plan.experience}</b></span>
               <span>活动：<b>{plan.activity_level}</b></span>
-              <span>近7天：<b>{plan.recent_training_count}天</b></span>
+              <span className="ds-nowrap">近7天：<b>{plan.recent_training_count}天</b></span>
             </div>
           </section>
 
@@ -168,7 +168,7 @@ export default function PlanPage() {
                     <CalendarDays size={16} />
                     <div>
                       <h2>{day.day_label} · {day.focus}</h2>
-                      <p>{day.exercises.length} 个动作 · 约 {day.duration_minutes} 分钟 · {day.intensity}</p>
+                      <p className="ds-balance">{day.exercises.length} 个动作 · <span className="ds-nowrap">约 {day.duration_minutes} 分钟</span> · <span className="ds-nowrap">{day.intensity}</span></p>
                     </div>
                   </div>
                   <span className="plan-day-fold-hint">展开/收起 ▾</span>

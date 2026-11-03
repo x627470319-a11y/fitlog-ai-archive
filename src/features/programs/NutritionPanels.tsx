@@ -44,7 +44,7 @@ function ApplyTargets({ target, kg, settings, label }: { target: MacroTarget; kg
   }
   return <div className="pg-card pg-nu-apply" data-testid="nu-apply">
     <strong><Target size={16} /> 设为我的饮食目标</strong>
-    <p className="pg-muted">按{label}，会把饮食页的目标改成：蛋白质 <b>{next.target_protein} g/天</b>，热量约 <b>{next.target_calories} 千卡/天</b>。
+    <p className="pg-muted ds-balance">按{label}，会把饮食页的目标改成：蛋白质 <b>{next.target_protein} g/天</b>，热量约 <b>{next.target_calories} 千卡/天</b>。
       {settings ? `（现在是 蛋白质 ${settings.target_protein} g、${settings.target_calories} 千卡）` : ""}</p>
     <p className="pg-muted" style={{ fontSize: "var(--fs-cap)" }}>燃记教练 只按克数吃，不算热量；这里的千卡是燃记按碳水、蛋白质 4 千卡/克，脂肪 9 千卡/克，用区间中间值换算的，方便饮食页记录对照。</p>
     <div className="pg-row">

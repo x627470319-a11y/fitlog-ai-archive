@@ -286,7 +286,7 @@ html body .gym-page [data-testid="coach-video-player"] { padding-inline: var(--c
 html body .gym-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { min-height: var(--btn-md) !important; box-sizing: border-box; }
 html body .gym-page input[type=number] { min-width: calc(var(--btn-md) + var(--sp-2)); }
 /* primary log-set CTA wraps rather than truncating */
-html body [data-testid="gym-prog-log-set"] { white-space: normal !important; height: auto !important; min-height: var(--btn-lg) !important; text-overflow: clip !important; overflow: visible !important; text-wrap-style: balance; }
+html body [data-testid="gym-prog-log-set"] { white-space: normal !important; height: auto !important; min-height: var(--btn-md) !important; text-overflow: clip !important; overflow: visible !important; text-wrap-style: balance; }
 html body .gym-page .mgym-drawer-close { min-height: var(--btn-sm); white-space: nowrap; flex: none; position: relative; }
 html body .gym-page .mgym-drawer-close::before { content: ""; position: absolute; inset: calc((var(--btn-sm) - var(--hit-min)) / 2); }
 /* reminder sheet: toggle row + calendar link at 44 */
@@ -305,7 +305,7 @@ html body .cvp-switch-pill { min-height: var(--btn-sm) !important; box-sizing: b
 html body .cvp-switch-pill::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--hit-min); transform: translateY(-50%); }
 /* batch 5 */
 .ds-balance { text-wrap-style: balance; }
-html body .gym-page .gym-picker-head strong, html body .gym-coach-caption strong { white-space: nowrap; }
+html body .gym-page .gym-picker-head strong { white-space: nowrap; }
 html body .gym-coach-caption { text-wrap-style: balance; }
 html body [data-testid^="cvp-tab-"] { white-space: nowrap; }
 html body .health-badge.green { color: color-mix(in srgb, var(--accent2) 55%, var(--text)) !important; }

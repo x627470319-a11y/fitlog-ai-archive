@@ -397,8 +397,8 @@ function cleanNumber(value: string) {
 }
 
 function activityLevelDescription(level: ActivityLevel) {
-  if (level === "久坐") return " · 多数时间坐着";
-  if (level === "轻度活动") return " · 日常少量走动";
-  if (level === "中等活动") return " · 经常走动或站立";
-  return " · 体力工作或大量走动";
+  if (level === "久坐") return " · 多坐少动";
+  if (level === "轻度活动") return " · 少量走动";
+  if (level === "中等活动") return " · 常走动站立";
+  return " · 体力劳动";
 }
