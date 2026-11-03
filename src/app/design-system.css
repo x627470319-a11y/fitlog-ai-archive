@@ -182,3 +182,6 @@ html .gym-page .mgym-exercise-title { font-size: min(var(--fs-h1), 1.75rem); whi
 html .gym-page .mnav-title { white-space: nowrap; }
 html body .template-chip-main strong, html body .template-chip-main span { white-space: nowrap; }
 html body .list-row.tall { flex-wrap: wrap; row-gap: 8px; } html body .list-row.tall > div:first-child { flex: 1 1 8em; min-width: 0; } html body .list-row.tall > .history-actions { margin-left: auto; }
+/* 150%: let the long nutrition line and history actions reflow instead of overflowing under the + / off-screen */
+html body .food-row-text small { white-space: normal; overflow-wrap: anywhere; }
+html body .history-card { flex-wrap: wrap; row-gap: 8px; } html body .history-card > div:first-child { flex: 1 1 10em; min-width: 0; } html body .history-card > .history-actions { margin-left: auto; }
