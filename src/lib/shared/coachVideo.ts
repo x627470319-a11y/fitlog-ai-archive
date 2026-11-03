@@ -278,7 +278,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "push-up",
     title: "俯卧撑",
     durationSec: 42,
-    aliases: ["俯卧撑", "标准俯卧撑", "跪姿俯卧撑"],
+    aliases: ["俯卧撑", "标准俯卧撑"],
     summary: "双手略宽于肩、大臂与躯干呈 45° 夹角、身体成一直线整体下放推起，42 秒完整无裁切示范"
   },
   {
