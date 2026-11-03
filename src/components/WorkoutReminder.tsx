@@ -225,7 +225,7 @@ export function WorkoutReminderTrigger({
                 padding: "8px 14px",
                 borderRadius: "999px",
                 border: "1px solid rgba(255, 106, 26, 0.45)",
-                background: config.enabled ? "#1b2026" : "rgba(255, 106, 26, 0.12)",
+                background: config.enabled ? "var(--block)" : "rgba(255, 106, 26, 0.12)",
                 color: config.enabled ? "#fff" : "#c94700",
                 fontSize: "var(--fs-sub)",
                 fontWeight: 700,
@@ -250,7 +250,7 @@ export function WorkoutReminderTrigger({
             position: "fixed",
             inset: 0,
             zIndex: 9999,
-            background: "rgba(10, 14, 20, 0.66)",
+            background: "rgba(35, 26, 20, 0.66)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
@@ -266,8 +266,8 @@ export function WorkoutReminderTrigger({
               overflowY: "auto",
               borderRadius: "20px",
               background: "#ffffff",
-              color: "#1a2028",
-              border: "1px solid #e4e9f0",
+              color: "var(--text)",
+              border: "1px solid var(--surface)",
               boxShadow: "0 20px 50px rgba(0, 0, 0, 0.32)",
               padding: "16px",
               display: "flex",
@@ -278,13 +278,13 @@ export function WorkoutReminderTrigger({
             {/* Header */}
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px" }}>
               <div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 9px", borderRadius: "999px", background: "rgba(255, 106, 26, 0.14)", color: "#d94e00", fontSize: "var(--fs-cap)", fontWeight: 700, marginBottom: "4px" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 9px", borderRadius: "999px", background: "rgba(255, 106, 26, 0.14)", color: "var(--c-brand-ink)", fontSize: "var(--fs-cap)", fontWeight: 700, marginBottom: "4px" }}>
                   <AlarmClock size={14} /> 锁屏/后台准时唤醒方案
                 </div>
-                <h3 style={{ margin: 0, fontSize: "var(--fs-num)", fontWeight: 700, color: "#14181f" }}>
+                <h3 style={{ margin: 0, fontSize: "var(--fs-num)", fontWeight: 700, color: "var(--text)" }}>
                   <Icon as={LuAlarmClock} /> 训练与饮食打卡闹钟
                 </h3>
-                <p style={{ margin: "2px 0 0", fontSize: "var(--fs-cap)", color: "#5a6573" }}>
+                <p style={{ margin: "2px 0 0", fontSize: "var(--fs-cap)", color: "var(--muted)" }}>
                   支持苹果 iOS / 安卓系统级日历闹钟（杀后台也能响铃）与应用内到点提醒
                 </p>
               </div>
@@ -297,8 +297,8 @@ export function WorkoutReminderTrigger({
                   width: "32px",
                   height: "32px",
                   borderRadius: "999px",
-                  border: "1px solid #dde3ec",
-                  background: "#f5f7fa",
+                  border: "1px solid var(--line)",
+                  background: "var(--surface)",
                   display: "grid",
                   placeItems: "center",
                   cursor: "pointer"
@@ -309,10 +309,10 @@ export function WorkoutReminderTrigger({
             </div>
 
             {/* Time & Days Selector */}
-            <div style={{ padding: "12px", borderRadius: "14px", background: "#f7f9fc", border: "1px solid #e5ebf3", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ padding: "12px", borderRadius: "14px", background: "var(--surface)", border: "1px solid var(--surface)", display: "flex", flexDirection: "column", gap: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-                <label htmlFor="fitlog-reminder-time" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "var(--fs-sub)", fontWeight: 700, color: "#1e252e" }}>
-                  <Clock size={16} color="#ff6a1a" /> 每日开练提醒时间
+                <label htmlFor="fitlog-reminder-time" style={{ minHeight: "var(--btn-md)",  display: "flex", alignItems: "center", gap: "6px", fontSize: "var(--fs-sub)", fontWeight: 700, color: "var(--text)" }}>
+                  <Clock size={16} color="var(--c-brand-strong)" /> 每日开练提醒时间
                 </label>
                 <input
                   id="fitlog-reminder-time"
@@ -327,19 +327,19 @@ export function WorkoutReminderTrigger({
                   style={{
                     padding: "6px 10px",
                     borderRadius: "10px",
-                    border: "1px solid #cbd4e1",
+                    border: "1px solid var(--line)",
                     background: "#fff",
                     fontSize: "var(--fs-h3)",
                     fontWeight: 700,
-                    color: "#14181f"
+                    color: "var(--text)"
                   }}
                 />
               </div>
 
               <div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
-                  <span style={{ fontSize: "var(--fs-cap)", fontWeight: 700, color: "#4a5565" }}>重复训练日（每周自动循环）</span>
-                  <span style={{ fontSize: "var(--fs-cap)", color: "#ff6a1a", fontWeight: 700 }}>已选 {config.days.length} 天/周</span>
+                  <span style={{ fontSize: "var(--fs-cap)", fontWeight: 700, color: "var(--muted)" }}>重复训练日（每周自动循环）</span>
+                  <span className="ds-brand-ink" style={{ fontSize: "var(--fs-cap)", fontWeight: 700 }}>已选 {config.days.length} 天/周</span>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "5px" }}>
                   {WEEKDAY_ITEMS.map((item) => {
@@ -351,16 +351,7 @@ export function WorkoutReminderTrigger({
                         data-testid={`reminder-day-${item.day}`}
                         aria-pressed={active}
                         onClick={() => toggleDay(item.day)}
-                        style={{
-                          padding: "7px 0",
-                          borderRadius: "10px",
-                          border: active ? "1px solid #ff6a1a" : "1px solid #d7dfe9",
-                          background: active ? "#ff6a1a" : "#fff",
-                          color: active ? "#fff" : "#384250",
-                          fontSize: "var(--fs-cap)",
-                          fontWeight: 700,
-                          cursor: "pointer"
-                        }}
+                        className="ds-day"
                       >
                         {item.label}
                       </button>
@@ -369,7 +360,7 @@ export function WorkoutReminderTrigger({
                 </div>
               </div>
 
-              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "6px", borderTop: "1px dashed #dce3ed", fontSize: "var(--fs-cap)", fontWeight: 700, color: "#2c3540", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "6px", borderTop: "1px dashed var(--line)", fontSize: "var(--fs-cap)", fontWeight: 700, color: "var(--text)", cursor: "pointer" }}>
                 <span><Icon as={LuSalad} /> 同步加入三餐高蛋白饮食打卡提醒（08:30 / 12:30 / 18:30）</span>
                 <input
                   type="checkbox"
@@ -429,8 +420,8 @@ export function WorkoutReminderTrigger({
                     gap: "6px",
                     padding: "10px 12px",
                     borderRadius: "12px",
-                    border: "1px solid #1b2026",
-                    background: config.enabled ? "#1f9d68" : "#1b2026",
+                    border: "1px solid var(--text)",
+                    background: config.enabled ? "#1f9d68" : "var(--block)",
                     color: "#fff",
                     fontSize: "var(--fs-cap)",
                     fontWeight: 700,
@@ -454,9 +445,9 @@ export function WorkoutReminderTrigger({
                     gap: "4px",
                     padding: "10px 12px",
                     borderRadius: "12px",
-                    border: "1px solid #d4dce7",
-                    background: "#f5f7fa",
-                    color: "#252d38",
+                    border: "1px solid var(--line)",
+                    background: "var(--surface)",
+                    color: "var(--text)",
                     fontSize: "var(--fs-cap)",
                     fontWeight: 700,
                     cursor: "pointer"
@@ -478,9 +469,9 @@ export function WorkoutReminderTrigger({
                   gap: "6px",
                   padding: "9px 12px",
                   borderRadius: "12px",
-                  border: "1px solid #d4dce7",
+                  border: "1px solid var(--line)",
                   background: "#fff",
-                  color: "#36404e",
+                  color: "var(--text)",
                   fontSize: "var(--fs-cap)",
                   fontWeight: 700,
                   cursor: "pointer"
@@ -498,7 +489,7 @@ export function WorkoutReminderTrigger({
                   padding: "9px 11px",
                   borderRadius: "10px",
                   background: "#eefaf3",
-                  border: "1px solid #a8e4c2",
+                  border: "1px solid var(--line)",
                   color: "#115e38",
                   fontSize: "var(--fs-cap)",
                   fontWeight: 700,
@@ -509,7 +500,7 @@ export function WorkoutReminderTrigger({
               </div>
             ) : null}
 
-            <div style={{ fontSize: "var(--fs-cap)", color: "#687382", lineHeight: 1.45, background: "#f8fafc", padding: "8px 10px", borderRadius: "10px" }}>
+            <div style={{ fontSize: "var(--fs-cap)", color: "var(--muted)", lineHeight: 1.45, background: "var(--surface)", padding: "8px 10px", borderRadius: "10px" }}>
               <Icon as={LuLightbulb} /> <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b>即使划掉后台或锁屏也会提前 15 分钟 + 准点两次响铃弹窗</b>，点击通知即可一键打开 3D 训练馆打卡。
             </div>
           </div>

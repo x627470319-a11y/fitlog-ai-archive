@@ -171,8 +171,8 @@ html body .training-stats .metric-card strong { color: var(--c-accent-ink) !impo
 html body .pg-card:is(.tone-block, .is-flagship) .pg-tag.is-goal { color: #FFC59E !important; }
 html body .auth-inline-link a { color: var(--c-accent-ink) !important; }
 html .gym-page .mnav-step-tag:not(.is-sub):not(.is-action), html .gym-page .mnav-mode-btn.is-active { background: #A3440B !important; color: #fff !important; }
-html .gym-page .mnav-hotspot-tag small { color: #475569 !important; }
-html .gym-page .mnav-submuscle-pill em { color: #075985 !important; }
+html .gym-page .mnav-hotspot-tag small { color: var(--muted) !important; }
+html .gym-page .mnav-submuscle-pill em { color: var(--text) !important; }
 html .gym-page .mnav-submuscle-pill.is-active em { background: rgba(0, 0, 0, 0.22) !important; }
 html .gym-page .mgym-fold-tabs button.is-active, html .gym-page .cvp-stage-floating-bar .cvp-float-pill.is-active { background: #A3440B !important; border-color: #A3440B !important; color: #fff !important; }
 html body .pg-card.tone-block .pg-coach strong { color: #fff; }
@@ -196,3 +196,117 @@ html body .list-row.tall { justify-content: flex-start; gap: 8px; }
 html body .training-stats .metric-card { min-width: 0; }
 html body .training-stats .metric-card strong { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; overflow-wrap: anywhere; }
 html body .list-row.tall > div:first-child { flex: 0 0 auto; }
+
+/* ---- nov3: one pill component for header/toolbar actions (replaces ad-hoc inline pill styles) ---- */
+.ds-pill { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); min-height: var(--btn-sm); padding: 0 var(--sp-3); border-radius: var(--pill-radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: var(--fs-cap); font-weight: var(--fw-semibold); line-height: var(--lh-tight); white-space: nowrap; flex-shrink: 0; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.ds-pill.is-active { background: var(--c-brand-soft); border-color: color-mix(in srgb, var(--c-brand) 45%, transparent); color: var(--text); }
+.ds-pill.is-dark { background: var(--block); border-color: transparent; color: #fff; }
+.ds-pill.is-ghost-dark { background: transparent; border-color: rgba(255, 244, 234, .3); color: #FAF3EB; }
+.ds-pill.is-brand { background: var(--c-brand-strong); border-color: transparent; color: #fff; }
+.ds-pill svg { width: var(--icon-xs); height: var(--icon-xs); }
+/* beginner guide callout */
+.ds-guide { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--c-brand-soft); border: 1px solid color-mix(in srgb, var(--c-brand) 30%, transparent); }
+.ds-guide > strong { font-size: var(--fs-sub); color: var(--text); line-height: var(--lh-body); }
+.ds-guide-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed color-mix(in srgb, var(--c-brand) 25%, transparent); }
+.ds-guide-foot > span { font-size: var(--fs-cap); color: var(--muted); font-weight: var(--fw-medium); line-height: var(--lh-body); }
+.ds-guide-foot a { color: var(--c-brand-strong); }
+/* dark offer strip */
+.ds-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--block); color: #FAF3EB; }
+.ds-offer > div:first-child { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ds-offer strong { font-size: var(--fs-sub); }
+.ds-offer span { font-size: var(--fs-cap); color: rgba(250, 243, 235, .72); }
+
+/* ---- nov3: no single-character orphan lines; balanced short labels ---- */
+/* text-wrap-style only: the text-wrap shorthand would reset text-wrap-mode and undo white-space: nowrap */
+p, li, small, span, strong, b, label, summary, button, a, dd, dt { text-wrap-style: pretty; }
+h1, h2, h3 { text-wrap-style: balance; }
+
+/* ---- nov3: every top-level card uses the card tokens (16/20/24 pad, 20 radius) ---- */
+html main :is(.panel, .pg-card, .auth-card, [data-testid="program-card"], [data-testid="diet-card"], [data-testid="dashboard-hero-panel"], [data-testid="my-program-today"], [data-testid="mgym-logger-card"], [data-testid="muscle-navigator"], [data-testid="coach-video-player"], [data-testid^="exercise-card-"], [data-testid^="plan-day-"], [data-testid="attribution"], [data-testid="nu-apply"]) {
+  padding-inline: var(--card-pad) !important; border-radius: var(--card-radius) !important;
+}
+
+/* ---- nov3: /plan hero — action never squeezes to a vertical column; stats 2-up on phones ---- */
+html .plan-hero.is-compact { padding: var(--card-pad); border-radius: var(--card-radius); }
+html .plan-hero-top > div { flex: 1; min-width: 0; }
+html .plan-hero-top > button { flex: none; white-space: nowrap; min-height: var(--btn-sm); }
+@media (max-width: 439px) { html .plan-hero-mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html .plan-hero-mini-stats > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- nov3: gym step pills sit on the 32 small-button size ---- */
+html .gym-page .gym-step-pill { min-height: var(--btn-sm); height: var(--btn-sm); box-sizing: border-box; padding-block: 0; display: inline-flex; align-items: center; }
+
+/* ---- nov3: small orange text uses the ink shade (AA on white/soft); selected chips are block-dark ---- */
+:root { --c-brand-ink: #B5470F; }
+.ds-brand-ink, html .gym-page .gym-standalone-sets { color: var(--c-brand-ink) !important; }
+.ds-day { min-height: var(--btn-sm); padding: 0; border-radius: var(--inner-radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: var(--fs-cap); font-weight: var(--fw-bold); cursor: pointer; }
+.ds-day[aria-pressed="true"] { background: var(--block); border-color: var(--block); color: #fff; }
+html [data-testid^="muscle-quick-pill-"].is-active, html [data-testid^="muscle-quick-pill-"][aria-pressed="true"] { background: var(--block) !important; border-color: var(--block) !important; color: #fff !important; }
+html [data-testid="coach-video-fullscreen"] { background: var(--block) !important; color: #fff !important; }
+
+/* ---- nov3: 44 hit area also for pills and back links; fields are 44 tall ---- */
+@media (max-width: 1023px) {
+  :where(.ds-pill, .gym-compact-pill, .theme-back, .page-back-link, .welcome-links a, .auth-switch a) { position: relative; }
+  :where(.ds-pill, .gym-compact-pill, .theme-back, .page-back-link, .welcome-links a, .auth-switch a)::before {
+    content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit-min)); height: max(100%, var(--hit-min)); transform: translate(-50%, -50%); background: transparent;
+  }
+  html .gym-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { min-height: var(--hit-min); box-sizing: border-box; }
+}
+
+/* ---- nov3: gym toolbar + section controls on the 32 small size (one size per row) ---- */
+html .gym-page :is([data-testid="gym-workout-session-timer"], [data-testid="gym-toggle-minimal-layout"], [data-testid^="gym-view-"]:is(button), [data-testid="gym-prog-expand-toggle"], [data-testid="muscle-nav-collapse-btn"], [data-testid="muscle-nav-expand-btn"], [data-testid="gym-collapse-to-list"], [data-testid="gym-list-expand-3d"], .gym-remove-button, [data-testid^="muscle-quick-pill-"], [data-testid="gym-quick-slot-trigger"], [data-testid="gym-manage-toggle"], [data-testid="gym-guide-reopen"], [data-testid="workout-reminder-trigger"]) {
+  min-height: var(--btn-sm) !important; height: var(--btn-sm) !important; padding-block: 0 !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-cap) !important; line-height: var(--lh-tight);
+}
+html .gym-page .gym-view-mode-switch { padding: 0; gap: 0; }
+/* reminder sheet actions: 44 medium buttons */
+html :is([data-testid="workout-reminder-browser-btn"], [data-testid="workout-reminder-test-sound"], [data-testid="workout-reminder-copy-btn"]) { min-height: var(--btn-md) !important; height: var(--btn-md); padding-block: 0 !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+html .gym-page .cvp-card { padding-inline: var(--card-pad) !important; border-radius: var(--card-radius) !important; }
+
+/* ---- nov3: contrast — welcome, upgrade, errors, doses ---- */
+html .welcome-primary { min-height: var(--btn-lg); background: var(--c-brand-strong); font-size: var(--fs-h2); font-weight: var(--fw-bold); }
+html .welcome-fine { color: rgba(245, 241, 236, 0.62); }
+html .status-block.error { color: color-mix(in srgb, var(--danger) 72%, #1E1812); }
+html .pg-ex-dose { color: var(--c-brand-ink); }
+html .pg-avatar.editorial { font-size: var(--fs-cap); line-height: 1; white-space: nowrap; letter-spacing: 0; }
+html .upgrade-preserved-list span { color: var(--text); }
+html .upgrade-preserved-list span svg { color: var(--c-brand); }
+
+/* ---- nov3: equipment icon grid — full names (2 lines max) on 44 tiles, 3/4/5 columns ---- */
+html body .gym-page .gym-picker.is-icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: var(--sp-2) !important; }
+html body .gym-page .gym-picker.is-icon-grid > button { min-height: var(--btn-md) !important; height: auto !important; padding: var(--sp-1) var(--sp-2) !important; border-radius: var(--inner-radius) !important; }
+html body .gym-page .gym-picker.is-icon-grid > button strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: keep-all; overflow-wrap: anywhere; line-height: var(--lh-tight) !important; }
+
+/* ---- nov3 batch 3 ---- */
+/* equipment picker rows (3D/2D): name + badge wrap instead of ellipsis */
+html body .gym-page .gym-picker > button strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+html body .gym-page .gym-scene-label.is-selected { max-width: none !important; overflow: visible !important; text-overflow: clip !important; z-index: 3; }
+/* coach video card inside the gym follows card tokens */
+html body .gym-page [data-testid="coach-video-player"] { padding-inline: var(--card-pad) !important; border-radius: var(--card-radius) !important; }
+/* every gym form field is a 44 target */
+html body .gym-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { min-height: var(--btn-md) !important; box-sizing: border-box; }
+html body .gym-page input[type=number] { min-width: calc(var(--btn-md) + var(--sp-2)); }
+/* primary log-set CTA wraps rather than truncating */
+html body [data-testid="gym-prog-log-set"] { white-space: normal !important; height: auto !important; min-height: var(--btn-lg) !important; text-overflow: clip !important; overflow: visible !important; text-wrap-style: balance; }
+html body .gym-page .mgym-drawer-close { min-height: var(--btn-sm); white-space: nowrap; flex: none; position: relative; }
+html body .gym-page .mgym-drawer-close::before { content: ""; position: absolute; inset: calc((var(--btn-sm) - var(--hit-min)) / 2); }
+/* reminder sheet: toggle row + calendar link at 44 */
+html body :is([data-testid="workout-reminder-meals-toggle"], [data-testid="workout-reminder-ics-btn"]) { min-height: var(--btn-md) !important; box-sizing: border-box; }
+/* program day select: never narrower than a 44 target */
+html body main select { min-width: var(--hit-min); }
+/* checkbox / radio rows: the label is the 44 target */
+html body :is(.gym-page, main) label:has(> input:is([type=checkbox], [type=radio])) { min-height: var(--hit-min) !important; display: inline-flex; align-items: center; box-sizing: border-box; }
+/* equipment grid: columns sized from the type scale so 5–6 char names stay on one line at any font size */
+html body .gym-page .gym-picker.is-icon-grid, html body .gym-page .gym-picker.is-icon-grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs-cap) * 6.6 + 48px), 1fr)) !important; }
+html body .gym-page .gym-picker.is-icon-grid > button strong { white-space: nowrap !important; }
+html body .gym-page button[data-testid="gym-prog-log-set"], html body .gym-page button[data-testid="gym-prog-log-set"] * { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; }
+html body .pg-avatar.editorial { overflow: visible !important; }
+.ds-nowrap { white-space: nowrap; }
+html body .cvp-switch-pill { min-height: var(--btn-sm) !important; box-sizing: border-box; display: inline-flex; align-items: center; position: relative; }
+html body .cvp-switch-pill::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--hit-min); transform: translateY(-50%); }
+/* batch 5 */
+.ds-balance { text-wrap-style: balance; }
+html body .gym-page .gym-picker-head strong, html body .gym-coach-caption strong { white-space: nowrap; }
+html body .gym-coach-caption { text-wrap-style: balance; }
+html body [data-testid^="cvp-tab-"] { white-space: nowrap; }
+html body .health-badge.green { color: color-mix(in srgb, var(--accent2) 55%, var(--text)) !important; }
+html body main :is(.plan-hero, [class*=plan-]) :is(span, b) { text-overflow: clip; }

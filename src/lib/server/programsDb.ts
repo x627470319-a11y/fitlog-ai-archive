@@ -146,9 +146,15 @@ function seedCoaches(db: Database.Database) {
     ON CONFLICT(slug) DO NOTHING
   `);
   for (const coach of SEED_COACHES) insert.run({ ...coach, now });
+  applyCoachRenames(db);
+}
+
+/** Idempotent data fixes for coach credits; runs on every startup (not only on first seed). */
+export function applyCoachRenames(db: Database.Database) {
+  const now = new Date().toISOString();
   // 2026-11-02: placeholder credit 「名师 A」 renamed to 「燃记教练」 on existing databases.
-  db.prepare(`UPDATE coaches SET display_name = '燃记教练', updated_at = ? WHERE slug = 'coach-a' AND display_name = '名师 A'`).run(now);
-  try { db.prepare(`UPDATE user_programs SET coach_display_name = '燃记教练' WHERE coach_display_name = '名师 A'`).run(); } catch { /* table created later */ }
+  try { db.prepare(`UPDATE coaches SET display_name = '燃记教练', updated_at = ? WHERE slug = 'coach-a' AND display_name = '名师 A'`).run(now); } catch { /* table missing */ }
+  try { db.prepare(`UPDATE user_programs SET coach_display_name = '燃记教练' WHERE coach_display_name = '名师 A'`).run(); } catch { /* table missing */ }
 }
 
 function hashProgram(program: ProgramInput) {

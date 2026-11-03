@@ -414,18 +414,18 @@ export default function TrainingPage() {
 
   return (
     <div className="page-stack">
-      <header className="gym-compact-header" data-testid="training-compact-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 10px", borderRadius: "14px", background: "var(--surface, #fff)", border: "1px solid var(--line, #e2e7ee)" }}>
+      <header className="gym-compact-header" data-testid="training-compact-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 10px", borderRadius: "14px", background: "var(--surface, #fff)", border: "1px solid var(--line, var(--surface))" }}>
         <TrainingViews active="records" />
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
           <WorkoutReminderTrigger />
-          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}>
+          <Link className="gym-compact-pill ds-pill" href="/exercises">
             <Library size={14} /> 动作库
           </Link>
           <button
             type="button"
             data-testid="training-guide-reopen"
             onClick={toggleTrainingGuide}
-            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}
+            className={showTrainingGuide ? "ds-pill is-active" : "ds-pill"}
           >
             <Icon as={LuCircleHelp} /> 玩法引导
           </button>
@@ -433,13 +433,11 @@ export default function TrainingPage() {
       </header>
 
       {showTrainingGuide ? (
-        <section data-testid="training-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "11px 13px", borderRadius: "14px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-            <strong style={{ fontSize: "var(--fs-sub)", fontWeight: 700, color: "#181c22" }}><Icon as={LuHand} /> 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
-            <span style={{ fontSize: "var(--fs-cap)", color: "#654328", fontWeight: 600 }}><Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 <Icon as={LuCircleHelp} /> 重看）</span>
-            <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} style={{ padding: "5px 12px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}>
+        <section data-testid="training-beginner-guide" className="ds-guide">
+          <strong><Icon as={LuHand} /> 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
+          <div className="ds-guide-foot">
+            <span><Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 <Icon as={LuCircleHelp} /> 重看）</span>
+            <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} className="ds-pill is-dark">
               ✕ 我熟悉了，收起引导
             </button>
           </div>
@@ -639,7 +637,7 @@ export default function TrainingPage() {
           <details className="selected-exercise-fold" data-testid="selected-exercise-fold">
             <summary>
               <span><Icon as={LuBookOpen} /> 动作要领与图解：{selectedExercise.name}</span>
-              <small>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · 展开 ▾</small>
+              <small>{selectedExercise.suggested_sets} · <span className="ds-nowrap">{selectedExercise.suggested_reps} · 展开 ▾</span></small>
             </summary>
             <div className="selected-exercise">
               <div className="selected-exercise-head">

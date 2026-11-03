@@ -151,7 +151,7 @@ export default function FoodsPage() {
       <section className="food-library-tools food-search-sticky">
         <div className="search-box">
           <Search size={16} />
-          <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." aria-label="搜索食物" />
+          <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索米饭、鸡胸…" aria-label="搜索食物" />
         </div>
         <div className="chip-scroller" role="group" aria-label="分类">
           {foodLibraryCategories.map((item) => (

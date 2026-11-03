@@ -13,48 +13,48 @@ html .gym-page .gym-stage { background: linear-gradient(155deg, color-mix(in srg
 html .gym-page .gym-picker-wrap { border-color: color-mix(in srgb, var(--accent) 14%, #e4e2dc); }
 html .gym-page .gym-picker-head strong { color: #1d1f22; }
 html .gym-page .gym-picker-head strong svg, html .gym-page .gym-picker-head small svg { color: var(--gym-accent); }
-html .gym-page .gym-picker-head span, html .gym-page .gym-picker-head small { color: #5f6368; }
+html .gym-page .gym-picker-head span, html .gym-page .gym-picker-head small { color: var(--muted); }
 html .gym-page .gym-picker button { border-color: #e4e3df; background: #fcfcfb; }
 html .gym-page .gym-picker button:hover { border-color: var(--gym-accent-line); background: var(--gym-accent-soft); }
 html .gym-page .gym-picker button[aria-pressed="true"] { border: 2px solid var(--gym-accent); background: linear-gradient(135deg, #fff, var(--gym-accent-soft)); box-shadow: 0 7px 15px color-mix(in srgb, var(--accent) 22%, transparent); }
 html .gym-page .gym-picker button[aria-pressed="true"] .gym-picker-number { background: var(--gym-accent); color: var(--on-accent); }
-html .gym-page .gym-picker-number { color: #5f6368; }
+html .gym-page .gym-picker-number { color: var(--muted); }
 html .gym-page .gym-picker button strong { color: #1d1f22; }
-html .gym-page .gym-picker-arrow { color: #8a8d92; }
+html .gym-page .gym-picker-arrow { color: var(--muted); }
 html .gym-page .gym-picker button[aria-pressed="true"] .gym-picker-arrow { color: var(--gym-accent-ink); }
-html .gym-page .gym-map-caption { color: #5f6368; }
+html .gym-page .gym-map-caption { color: var(--muted); }
 html .gym-page .gym-actions label { border-color: #e4e3df; }
 html .gym-page .gym-actions label.is-selected { border-color: var(--gym-accent-line); background: var(--gym-accent-soft); }
 html .gym-page .gym-actions input, html .gym-page .gym-toggle input { accent-color: var(--gym-accent); }
 html .gym-page .gym-library { border-color: #e4e3df; }
 html .gym-page .gym-library-heading button { background: #f1f0ed; }
-html .gym-page .gym-library-search { border-color: #dcdad5; color: #6b6e73; }
+html .gym-page .gym-library-search { border-color: #dcdad5; color: var(--muted); }
 html .gym-page .gym-library-search:focus-within { border-color: var(--gym-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 html .gym-page .gym-library-search input, html .gym-page .gym-library-search input:focus { border: 0; box-shadow: none; outline: none; background: transparent; }
 html .gym-page .gym-library-grid button { border-color: #e4e3df; background: #fbfbfa; }
 html .gym-page .gym-library-grid button:enabled:hover { border-color: var(--gym-accent); background: var(--gym-accent-soft); }
 html .gym-page .gym-library-grid em.is-featured { background: var(--gym-accent-soft); color: var(--gym-accent-ink); }
-html .gym-page .gym-library-tabs button { border-color: #e1e0dc; background: #f7f7f5; color: #44474c; }
+html .gym-page .gym-library-tabs button { border-color: #e1e0dc; background: #f7f7f5; color: var(--text); }
 html .gym-page .gym-library-actions { border-color: color-mix(in srgb, var(--accent) 25%, #e4e3df); background: var(--gym-accent-soft); }
 html .gym-page .gym-library-actions > p, html .gym-page .gym-library-actions strong { color: #1d1f22; }
 html .gym-page .gym-library-actions li { border-color: #e7e6e2; }
-html .gym-page .gym-library-actions button { border-color: #d6d4cf; color: #2a2c31; }
-html .gym-page .gym-asset-thumb { background: radial-gradient(circle at 50% 40%, #fff, #ecebe7); color: #45484f; }
+html .gym-page .gym-library-actions button { border-color: #d6d4cf; color: var(--text); }
+html .gym-page .gym-asset-thumb { background: radial-gradient(circle at 50% 40%, #fff, #ecebe7); color: var(--text); }
 html .gym-page .gym-edit-status { color: var(--gym-accent-ink); }
 html .gym-page .gym-edit-status button { border-color: #d6d4cf; }
 html .gym-page .gym-edit-button, html .gym-page .gym-tidy-button { border-color: #d6d4cf; color: #1d1f22; }
 html .gym-page .gym-save-badge { color: #675a4e; }
 html .gym-page .gym-save-badge.is-dirty { color: #9b611c; }
-html .gym-page .gym-manage p { color: #5f6368; }
+html .gym-page .gym-manage p { color: var(--muted); }
 html .gym-page .gym-session strong span { color: var(--gym-accent-ink); }
 html .gym-page .gym-session li svg { color: var(--gym-accent); }
 html .gym-page .gym-empty-overlay { color: #1d1f22; }
-html .gym-page .gym-equipment-art.is-symbol { color: #45484f; }
+html .gym-page .gym-equipment-art.is-symbol { color: var(--text); }
 /* 2D 网格地图 */
 html .gym-page .gym-grid-map { background: radial-gradient(circle at 80% 10%, #fff 0, transparent 40%), linear-gradient(150deg, color-mix(in srgb, var(--accent) 6%, #f1f0ec), color-mix(in srgb, var(--accent) 12%, #e2e0da)); }
 html .gym-page .gym-grid-map.is-editing .gym-grid-floor { background-image: linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent) 1px, transparent 1px); }
 html .gym-page .gym-grid-wall.is-back b { color: var(--gym-accent-ink); }
-html .gym-page .gym-grid-aisle { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 34%, #2a2c31) 0 3px, color-mix(in srgb, var(--accent) 44%, #2a2c31) 3px 6px); }
+html .gym-page .gym-grid-aisle { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 34%, var(--block)) 0 3px, color-mix(in srgb, var(--accent) 44%, var(--block)) 3px 6px); }
 html .gym-page .gym-grid-aisle em { background: color-mix(in srgb, var(--accent) 30%, #1d1f22); color: #fff; }
 html .gym-page .gym-grid-entry { background: var(--gym-accent); color: var(--on-accent); }
 html .gym-page .gym-grid-trail polyline { stroke: var(--gym-accent); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 70%, transparent)); }
@@ -72,7 +72,7 @@ html .gym-page .gym-grid-coach-dir::after { border-top-color: var(--gym-accent);
 html .gym-page .gym-grid-coach[data-state="arrived"]::before { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
 
 /* ---- #9 教练面板：与 3D 教练一致 ---- */
-html .gym-page .gym-coach { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 18px 0; padding: 12px 14px; background: var(--f1, #2a2c31); color: #fff; }
+html .gym-page .gym-coach { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 18px 0; padding: 12px 14px; background: var(--f1, var(--block)); color: #fff; }
 html .gym-page .gym-coach[data-hidden] { opacity: .7; }
 html .gym-page .gym-coach-face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--gym-accent); color: var(--on-accent); }
 html .gym-page .gym-coach-content p { margin: 0; font-size: var(--fs-sub); line-height: 1.5; }

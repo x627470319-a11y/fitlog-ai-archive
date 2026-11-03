@@ -172,7 +172,7 @@ export default function DashboardPage() {
               type="button"
               data-testid="home-guide-reopen"
               onClick={toggleHomeGuide}
-              style={{ padding: "5px 9px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showHomeGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showHomeGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}
+              className={showHomeGuide ? "ds-pill is-active" : "ds-pill"}
             >
               <Icon as={LuCircleHelp} /> 引导
             </button>
@@ -184,24 +184,24 @@ export default function DashboardPage() {
       />
 
       {onboardingStatus === "none" ? (
-        <section data-testid="home-onboarding-offer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "12px 14px", borderRadius: "14px", background: "#17120E", color: "#FAF7F2" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-            <strong style={{ fontSize: "var(--fs-sub)", fontWeight: 700 }}>1 分钟问卷，帮你挑一个训练计划</strong>
-            <span style={{ fontSize: "var(--fs-cap)", opacity: 0.7 }}>同时重新估算每日热量和蛋白目标</span>
+        <section data-testid="home-onboarding-offer" className="ds-offer">
+          <div>
+            <strong>1 分钟问卷，帮你挑一个训练计划</strong>
+            <span>同时重新估算每日热量和蛋白目标</span>
           </div>
-          <div style={{ display: "flex", gap: "6px", flex: "none" }}>
-            <Link href="/onboarding" data-testid="home-onboarding-start" style={{ padding: "6px 12px", borderRadius: "999px", background: "#FF5A1F", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, textDecoration: "none" }}>开始</Link>
-            <button type="button" data-testid="home-onboarding-dismiss" onClick={dismissOnboardingOffer} style={{ padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(250,247,242,.3)", background: "transparent", color: "#FAF7F2", fontSize: "var(--fs-cap)", cursor: "pointer" }}>不用了</button>
+          <div style={{ display: "flex", gap: "var(--sp-2)", flex: "none" }}>
+            <Link href="/onboarding" data-testid="home-onboarding-start" className="ds-pill is-brand">开始</Link>
+            <button type="button" data-testid="home-onboarding-dismiss" onClick={dismissOnboardingOffer} className="ds-pill is-ghost-dark">不用了</button>
           </div>
         </section>
       ) : null}
 
       {showHomeGuide ? (
-        <section data-testid="home-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "12px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
-          <strong style={{ fontSize: "var(--fs-cap)", fontWeight: 700, color: "#181c22" }}><Icon as={LuHand} /> 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
-            <span style={{ fontSize: "var(--fs-cap)", color: "#654328", fontWeight: 600 }}><Icon as={LuLightbulb} /> 默认已收起，随时点右上角 <Icon as={LuCircleHelp} /> 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding" style={{ color: "#c94700" }}>{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
-            <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} style={{ padding: "4px 10px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}>
+        <section data-testid="home-beginner-guide" className="ds-guide">
+          <strong><Icon as={LuHand} /> 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
+          <div className="ds-guide-foot">
+            <span><Icon as={LuLightbulb} /> 默认已收起，随时点右上角 <Icon as={LuCircleHelp} /> 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding">{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
+            <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} className="ds-pill is-dark">
               ✕ 收起引导
             </button>
           </div>

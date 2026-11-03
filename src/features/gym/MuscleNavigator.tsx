@@ -321,7 +321,7 @@ export function MuscleNavigator({
             data-testid="muscle-nav-expand-btn"
             onClick={() => onToggleCollapsed?.(false)}
           >
-            <Icon as={LuPersonStanding} /> 展开肌肉图/细分部位 <ChevronDown size={14} />
+            <Icon as={LuPersonStanding} /> 展开肌肉图/细分部位 <ChevronDown size={16} />
           </button>
         </div>
       </section>
@@ -908,7 +908,7 @@ export function MuscleNavigator({
                 」的推荐动作与器械（{matchedActions.length} 个动作 / {matchedMachines.length} 台器械）
               </strong>
             </div>
-            <span className="mnav-results-hint">点击任意动作，下方直接开练记组 <Icon as={LuArrowDown} /> </span>
+            <span className="mnav-results-hint ds-balance">点击任意动作，下方直接开练记组 <Icon as={LuArrowDown} /> </span>
           </div>
 
           {matchedActions.length > 0 ? (

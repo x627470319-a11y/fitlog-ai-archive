@@ -4028,8 +4028,8 @@ html:has(.welcome-page) body {
 }
 
 .admin-food-status.builtin {
-  background: rgba(108, 119, 130, 0.12);
-  color: #59626c;
+  background: rgba(35, 26, 20, 0.12);
+  color: var(--muted);
 }
 
 .admin-food-status.locked {
@@ -4433,9 +4433,9 @@ html:has(.welcome-page) body {
   gap: 8px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .cvp-card.is-compact {
@@ -4474,7 +4474,7 @@ html:has(.welcome-page) body {
 .cvp-title {
   font-size: var(--fs-sub);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .cvp-tabs {
@@ -4489,9 +4489,9 @@ html:has(.welcome-page) body {
   gap: 4px;
   padding: 4px 8px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line);
   background: #ffffff;
-  color: #334155;
+  color: var(--text);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
@@ -4499,8 +4499,8 @@ html:has(.welcome-page) body {
 }
 
 .cvp-tab.is-active {
-  background: #0f172a;
-  border-color: #0f172a;
+  background: var(--block);
+  border-color: var(--text);
   color: #ffffff;
 }
 
@@ -4511,30 +4511,30 @@ html:has(.welcome-page) body {
   gap: 5px;
   padding: 6px 9px;
   border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .cvp-switch-label {
   font-size: var(--fs-cap);
   font-weight: 700;
-  color: #1e40af;
+  color: var(--muted);
 }
 
 .cvp-switch-pill {
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid #93c5fd;
+  border: 1px solid var(--line);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--muted);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
 }
 
 .cvp-switch-pill.is-current {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: color-mix(in srgb, var(--block) 70%, var(--muted));
+  border-color: var(--muted);
   color: #ffffff;
 }
 
@@ -4542,8 +4542,8 @@ html:has(.welcome-page) body {
   position: relative;
   border-radius: 10px;
   overflow: hidden;
-  background: #090d16;
-  border: 1px solid #1e293b;
+  background: var(--block);
+  border: 1px solid var(--text);
   display: grid;
   place-items: center;
 }
@@ -4559,8 +4559,8 @@ html:has(.welcome-page) body {
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(15, 23, 42, 0.82);
-  color: #f8fafc;
+  background: rgba(35, 26, 20, 0.82);
+  color: var(--surface);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
@@ -4579,7 +4579,7 @@ html:has(.welcome-page) body {
   height: auto;
   display: block;
   object-fit: contain;
-  background: #090d16;
+  background: var(--block);
   cursor: zoom-in;
 }
 
@@ -4600,7 +4600,7 @@ html:has(.welcome-page) body {
   display: grid;
   place-items: center;
   width: 100%;
-  background: #090d16;
+  background: var(--block);
 }
 
 .cvp-media-box.is-card {
@@ -4630,7 +4630,7 @@ html:has(.welcome-page) body {
   margin: 0;
   font-size: var(--fs-cap);
   line-height: 1.45;
-  color: #475569;
+  color: var(--muted);
   font-weight: 700;
   flex: 1 1 180px;
 }
@@ -4647,9 +4647,9 @@ html:has(.welcome-page) body {
   gap: 4px;
   padding: 4px 9px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line);
   background: #ffffff;
-  color: #1e293b;
+  color: var(--text);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
@@ -4662,20 +4662,20 @@ html:has(.welcome-page) body {
 }
 
 .cvp-ctrl-btn.is-active-mode {
-  background: #0f172a;
-  border-color: #0f172a;
+  background: var(--block);
+  border-color: var(--text);
   color: #ffffff;
 }
 
 .cvp-ctrl-btn.is-highlight {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .cvp-ctrl-btn.is-highlight:hover {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: color-mix(in srgb, var(--block) 70%, var(--muted));
+  border-color: var(--muted);
   color: #ffffff;
 }
 
@@ -4684,7 +4684,7 @@ html:has(.welcome-page) body {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(2, 6, 23, 0.9);
+  background: rgba(35, 26, 20, 0.9);
   backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
@@ -4699,9 +4699,9 @@ html:has(.welcome-page) body {
   gap: 10px;
   padding: 14px 16px;
   border-radius: 18px;
-  background: #0f172a;
+  background: var(--block);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f8fafc;
+  color: var(--surface);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
@@ -4760,7 +4760,7 @@ html:has(.welcome-page) body {
   gap: 6px;
   font-size: var(--fs-cap);
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--line);
 }
 
 .cvp-theater-stage {
@@ -4770,7 +4770,7 @@ html:has(.welcome-page) body {
   place-items: center;
   border-radius: 12px;
   overflow: hidden;
-  background: #020617;
+  background: var(--block);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -4781,7 +4781,7 @@ html:has(.welcome-page) body {
   aspect-ratio: 9 / 16;
   object-fit: contain;
   display: block;
-  background: #020617;
+  background: var(--block);
 }
 
 .cvp-theater-footer {
@@ -4796,7 +4796,7 @@ html:has(.welcome-page) body {
   margin: 0;
   font-size: var(--fs-cap);
   line-height: 1.45;
-  color: #cbd5e1;
+  color: var(--line);
   font-weight: 700;
   flex: 1 1 200px;
 }
@@ -4824,17 +4824,17 @@ html:has(.welcome-page) body {
 .gym-prog-switch-day-btn {
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid #93c5fd;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
 }
 
 .gym-library-grid button.is-placed {
-  border-color: #93c5fd;
-  background: #f8fafc;
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .gym-library-grid em.is-coach-video {
@@ -4851,17 +4851,17 @@ html:has(.welcome-page) body {
   gap: 2px;
   font-size: var(--fs-cap);
   font-weight: 700;
-  color: #0284c7;
+  color: var(--muted);
 }
 
 /* Standard Demonstration Video (标准动作示范 · 肌群高亮) Cool-Slate/Blue Styling */
 .cvp-card.is-standard-demo {
-  border-color: #93c5fd;
-  background: #f8fafc;
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .cvp-badge.is-standard {
-  background: #0369a1;
+  background: color-mix(in srgb, var(--block) 70%, var(--muted));
   color: #ffffff;
 }
 
@@ -4884,13 +4884,13 @@ html:has(.welcome-page) body {
 
 .gym-action-video-tag.is-standard,
 .gym-lib-coach-pill.is-standard {
-  background: #f0f9ff;
-  border-color: #bae6fd;
-  color: #0369a1;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .gym-library-grid em.is-coach-video.is-standard {
-  color: #0369a1;
+  color: var(--muted);
 }
 
 /* ---- 2026-10-27 [t131u-t133u]: Exercises Page Muscle -> Sub-Muscle -> Equipment Coordination ---- */
@@ -4898,12 +4898,12 @@ html:has(.welcome-page) body {
   margin-top: 6px;
   padding: 6px 8px;
   border-radius: 12px;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 .filter-chip.is-submuscle[aria-pressed="true"] {
-  background: #0369a1;
-  border-color: #0284c7;
+  background: color-mix(in srgb, var(--block) 70%, var(--muted));
+  border-color: var(--muted);
   color: #ffffff;
 }
 .exercise-equip-scroller {
@@ -4974,9 +4974,9 @@ html:has(.welcome-page) body {
 .cvp-collapse-btn {
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--line, #cbd5e1);
+  border: 1px solid var(--line, var(--line));
   background: var(--surface, #fff);
-  color: var(--muted, #475569);
+  color: var(--muted, var(--muted));
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
@@ -5006,9 +5006,9 @@ html:has(.welcome-page) body {
   padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(35, 26, 20, 0.72);
   backdrop-filter: blur(6px);
-  color: #f8fafc;
+  color: var(--surface);
   font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;

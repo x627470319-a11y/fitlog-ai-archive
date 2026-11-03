@@ -143,7 +143,7 @@ export default function ExercisesPage() {
             enterKeyHint="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索动作、肌群、器械或提示"
+            placeholder="搜索动作、肌群或器械"
             aria-label="搜索动作"
           />
         </div>

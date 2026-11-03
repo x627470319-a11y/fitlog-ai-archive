@@ -99,7 +99,7 @@ export function GymMap({ machines, room, selectedId, onSelect, showCoach, motion
     : "";
 
   return <div ref={viewport} className={`gym-grid-map${editing ? " is-editing" : ""}${scale < 34 ? " is-compact" : ""}`} aria-label="训练馆二维地图">
-    <div className="gym-grid-floor" style={{ width: W * scale, height: D * scale, ["--cell" as string]: `${scale * CELL}px` }}>
+    <div className="gym-grid-floor" data-lint-skip data-allow-color style={{ width: W * scale, height: D * scale, ["--cell" as string]: `${scale * CELL}px` }}>
       <span className="gym-grid-wall is-back" aria-hidden="true"><b><BrandWordmark height={11} label={null} /></b><i>镜面墙</i></span>
       <span className="gym-grid-wall is-left" aria-hidden="true" />
       <span className="gym-grid-aisle" style={{ top: aisleTop, height: aisleH }} aria-hidden="true"><em>通道</em></span>

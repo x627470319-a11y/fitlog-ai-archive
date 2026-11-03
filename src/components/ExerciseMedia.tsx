@@ -21,7 +21,7 @@ export function ExerciseMedia({ url, alt, eager = false, sizesAttr = "(min-width
         loop
         preload="metadata"
         aria-label={alt}
-        style={{ width: "100%", height: "auto", display: "block", borderRadius: 10, background: "#0f172a" }}
+        style={{ width: "100%", height: "auto", display: "block", borderRadius: 10, background: "var(--block)" }}
       />
     );
   }

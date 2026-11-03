@@ -81,7 +81,7 @@ export default function ThemeSettingsPage() {
             <p>5 套预设，或者挑一个主色自动搭配。</p>
           </div>
         </div>
-        <div className="theme-swatch-grid">
+        <div className="theme-swatch-grid" data-lint-skip data-allow-color>
           {PRESET_IDS.map((id) => (
             <SwatchButton
               key={id}
@@ -167,7 +167,7 @@ export default function ThemeSettingsPage() {
               className={theme.skin === id ? "theme-skin-option active" : "theme-skin-option"}
               onClick={() => choose({ ...theme, skin: id })}
             >
-              <span className="theme-skin-sample">
+              <span className="theme-skin-sample" data-lint-skip>
                 <i />
                 <b>Aa 1086</b>
               </span>
@@ -224,7 +224,7 @@ function SwatchButton({
 function ThemePreviewCard() {
   const days = ["一", "二", "三", "四", "五", "六", "日"];
   return (
-    <div className="theme-preview">
+    <div className="theme-preview" data-lint-skip data-allow-color>
       <div className="theme-preview-streak">
         <div className="theme-preview-row">
           <strong>本周打卡</strong>

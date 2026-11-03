@@ -2304,7 +2304,7 @@ function MachinePanel({
     <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || viewMode === "list" || Boolean(activeCoachVideo) || undefined}>
       <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={24} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
-        <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
+        <p className="gym-coach-caption"><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
         <small>{demo.specific ? `教练已在工位循环示范。` : "已匹配下方标准动作视频与步骤图解。"}</small>
       </div>
       <span className={`gym-coach-tag${demo.specific ? " is-specific" : ""}`} data-demo={demoName}>{demo.specific ? "专属动作" : demoName === "neutral" ? "动作示意" : "通用姿势"}</span>

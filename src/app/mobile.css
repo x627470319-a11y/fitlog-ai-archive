@@ -1381,7 +1381,7 @@ html[data-kb="open"] .sticky-save-bar {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(15, 23, 32, 0.48);
+  background: rgba(35, 26, 20, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1657,7 +1657,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 2px;
   padding: 5px 2px;
   border-radius: 8px;
-  background: rgba(15, 23, 32, 0.03);
+  background: rgba(35, 26, 20, 0.03);
   font-size: var(--fs-cap);
   color: var(--muted);
 }
@@ -1675,7 +1675,7 @@ html[data-kb="open"] .sticky-save-bar {
 .my-program-progress-track {
   height: 6px;
   border-radius: 999px;
-  background: rgba(15, 23, 32, 0.08);
+  background: rgba(35, 26, 20, 0.08);
   overflow: hidden;
 }
 .my-program-progress-track > div {
