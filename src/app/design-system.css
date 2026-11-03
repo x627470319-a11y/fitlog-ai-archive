@@ -321,3 +321,10 @@ html body .gym-page .gym-coach-tag { grid-column: 2; justify-self: start; }
 html body .gym-page .gym-coach-caption { display: block; text-wrap-style: balance; }
 html body .plan-hero-mini-stats > span.ds-nowrap { white-space: nowrap; }
 html body .plan-hero-mini-stats > span.ds-nowrap { white-space: nowrap !important; }
+/* batch10: weekday picker — 7-up normally; when large root text makes cells too narrow (container < 17rem scales with root font), 4-up */
+html body .pg-wd-select-wrap { container: wdpick / inline-size; }
+@container wdpick (max-width: 17rem) { html body .pg-wd-select { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* pretty wrap for long body copy */
+html body .ds-pretty { text-wrap-style: pretty; }
+/* batch10: map caption always in its own row after the stage/picker, never on top of picker numbers */
+html body .gym-page .gym-map-caption { position: static !important; transform: none !important; order: 99; grid-column: 1 / -1; flex-basis: 100%; margin-top: var(--sp-2); z-index: auto; }

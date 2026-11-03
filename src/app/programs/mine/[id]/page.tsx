@@ -128,7 +128,7 @@ export default function MyProgramPage() {
 
     <section className="pg-section">
       <h2>训练日安排 <small>每天选一个训练日，或休息</small></h2>
-      <div className="pg-wd-select">
+      <div className="pg-wd-select-wrap"><div className="pg-wd-select">
         {WEEKDAY_LABELS.map((wd, i) => <label key={wd}>周{wd}
           <select aria-label={`周${wd}`} className={data.schedule[i] ? "train" : ""} value={data.schedule[i] ?? ""} onChange={(e) => {
             const v = e.target.value ? Number(e.target.value) : null;
@@ -138,6 +138,7 @@ export default function MyProgramPage() {
             {data.days.map((d) => <option key={d.day_index} value={d.day_index}>{labelOf(d.day_index)}</option>)}
           </select>
         </label>)}
+      </div>
       </div>
     </section>
 
