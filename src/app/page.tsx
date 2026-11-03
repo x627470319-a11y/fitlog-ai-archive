@@ -4,7 +4,7 @@ import { CircleHelp as LuCircleHelp, Hand as LuHand, Lightbulb as LuLightbulb } 
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Beef, Dumbbell, Flame, ListChecks, Plus, Sparkles, Target, Utensils } from "lucide-react";
+import { Beef, Dumbbell, Flame, ListChecks, Sparkles, Target, Utensils } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -124,7 +124,6 @@ export default function DashboardPage() {
         : assessmentComplete && Math.abs(calorieBalance) <= 200;
   const displayedAdvice = advice ?? data.instant_advice;
   const mealProgress = data.today.meals ?? [];
-  const loggedMealCount = mealProgress.filter((meal) => meal.logged).length;
   const actionSummary = buildActionSummary({
     goal: data.settings.goal,
     calorieBalance,
@@ -137,7 +136,6 @@ export default function DashboardPage() {
     calorieBalanceLow: Math.round(data.energy_balance.calorie_balance_low),
     calorieBalanceHigh: Math.round(data.energy_balance.calorie_balance_high)
   });
-  const actionStatusLabel = actionSummary.tone === "alert" ? "需要调整" : actionSummary.tone === "good" ? "方向正确" : "继续观察";
 
   async function loadAdvice() {
     setAdviceBusy(true);
@@ -165,22 +163,6 @@ export default function DashboardPage() {
     <div className="page-stack home-grid">
       <PageHeader
         title="今日概览"
-        action={
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <WorkoutReminderTrigger />
-            <button
-              type="button"
-              data-testid="home-guide-reopen"
-              onClick={toggleHomeGuide}
-              className={showHomeGuide ? "ds-pill is-active" : "ds-pill"}
-            >
-              <Icon as={LuCircleHelp} /> 引导
-            </button>
-            <Link className="icon-button primary" href="/food" aria-label="新增饮食">
-              <Plus size={16} />
-            </Link>
-          </div>
-        }
       />
 
       {onboardingStatus === "none" ? (
@@ -200,7 +182,7 @@ export default function DashboardPage() {
         <section data-testid="home-beginner-guide" className="ds-guide">
           <strong><Icon as={LuHand} /> 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
           <div className="ds-guide-foot">
-            <span><Icon as={LuLightbulb} /> 默认已收起，随时点右上角 <Icon as={LuCircleHelp} /> 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding">{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
+            <span><Icon as={LuLightbulb} /> 默认已收起，随时点首页卡片「更多」里的 <Icon as={LuCircleHelp} /> 引导查看 · <Link href="/onboarding" data-testid="home-guide-onboarding">{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
             <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} className="ds-pill is-dark">
               ✕ 收起引导
             </button>
@@ -210,27 +192,14 @@ export default function DashboardPage() {
 
       {/* 二合一紧凑核心看板：合并今日结论 + 热量/蛋白双进度条 + 四餐状态胶囊 + 快捷记饮食/训练按钮 */}
       <section className={`panel daily-action-panel hero-merged-panel ${actionSummary.tone}`} data-testid="dashboard-hero-panel">
-        <div className="daily-action-top">
-          <div className="daily-action-copy">
-            <div className="daily-action-eyebrow">
-              <span className={`signal-badge ${actionSummary.tone}`}>{actionStatusLabel}</span>
-              <span className="focus-goal-tag">
-                {data.settings.goal} · {loggedMealCount}/4 餐
-              </span>
-            </div>
-            <h2>{actionSummary.title}</h2>
-          </div>
-          <div className="daily-action-number">
+        {/* dens8: 一行状态 + 标题 + 行内核心数字（去掉数字底框），主按钮移到卡底 */}
+        <div className="hero-head">
+          <span className="focus-goal-tag">{data.settings.goal}</span>
+          <h2>{actionSummary.title}</h2>
+          <p className="hero-kpi">
             <strong>{actionSummary.value}</strong>
             <small>{actionSummary.unit}</small>
-          </div>
-        </div>
-
-        <div className="daily-action-buttons">
-          <Link className="button primary" href="/food">
-            <Utensils size={16} />
-            记录饮食
-          </Link>
+          </p>
         </div>
 
         {/* 内联紧凑双进度条（省去下方重复的「当前进度」大面板与三张重复任务卡） */}
@@ -258,27 +227,45 @@ export default function DashboardPage() {
         {/* 紧凑四餐状态胶囊：点击直达对应餐次 */}
         <div className="meal-progress-row compact-4col">
           {mealProgress.map((meal) => (
-            <Link className={meal.logged ? "meal-pill logged compact" : "meal-pill compact"} href={foodHrefForMeal(meal.meal_type)} key={meal.meal_type}>
+            <Link className={meal.logged ? "meal-pill logged compact" : "meal-pill compact"} href={foodHrefForMeal(meal.meal_type)} key={meal.meal_type} aria-label={meal.logged ? `${meal.meal_type} ${Math.round(meal.calories)} kcal` : `${meal.meal_type} 记一笔`}>
               <strong>{meal.meal_type}</strong>
-              <span>{meal.logged ? `${Math.round(meal.calories)} kcal` : "+ 记一笔"}</span>
+              <span>{meal.logged ? Math.round(meal.calories) : "+"}</span>
             </Link>
           ))}
         </div>
 
-        <details className="hero-details-fold" data-testid="dashboard-hero-details">
-          <summary>详情与快捷入口 ▾</summary>
-          <div className="hero-details-body">
-            <p>{actionSummary.summary}</p>
-            <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>} · 体重 <b>{data.settings.weight_kg} kg</b></span>
-            <Link className="button secondary" href="/training">
-              <Dumbbell size={16} />
-              记录训练
-            </Link>
-            <Link className="button secondary" href="/training/gym" data-testid="home-go-3d">
-              去 3D 训练馆 →
-            </Link>
-          </div>
-        </details>
+        <div className="hero-foot">
+          <Link className="button primary" href="/food">
+            <Utensils size={16} />
+            记录饮食
+          </Link>
+          <details className="hero-details-fold" data-testid="dashboard-hero-details">
+            <summary>更多 ▾</summary>
+            <div className="hero-details-body">
+              <p>{actionSummary.summary}</p>
+              <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>}</span>
+              <span>体重：<b>{data.settings.weight_kg} kg</b></span>
+              <Link className="button secondary" href="/training">
+                <Dumbbell size={16} />
+                记录训练
+              </Link>
+              <Link className="button secondary" href="/training/gym" data-testid="home-go-3d">
+                去 3D 训练馆 →
+              </Link>
+              <div className="hero-details-tools">
+                <WorkoutReminderTrigger />
+                <button
+                  type="button"
+                  data-testid="home-guide-reopen"
+                  onClick={toggleHomeGuide}
+                  className={showHomeGuide ? "ds-pill is-active" : "ds-pill"}
+                >
+                  <Icon as={LuCircleHelp} /> 引导
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
 
       {/* 默认收起 1：AI 教练建议 */}
