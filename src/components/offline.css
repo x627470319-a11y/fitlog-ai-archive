@@ -29,3 +29,4 @@
 .ranji-sync-card ul { margin: 8px 0 0; padding: 0; list-style: none; }
 .ranji-sync-card li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; line-height: 20px; border-top: 1px solid rgba(30, 24, 18, 0.08); }
 .ranji-sync-tag { flex: none; color: #F07427; font-size: 12px; }
+.ranji-sync-tag{font-style:normal;font-weight:500}

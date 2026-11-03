@@ -708,7 +708,7 @@ export default function TrainingPage() {
             logs.map((log) => (
               <div className="list-row tall" key={log.id}>
                 <div>
-                  <strong>{log.exercise_name}</strong>
+                  <strong>{log.exercise_name}{(log as { pending_sync?: boolean }).pending_sync ? <em className="ranji-sync-tag" data-testid="log-pending-sync"> 待同步</em> : null}</strong>
                   <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
                   <small>
                     {formatTrainingAmount(modeFor(log), log)}
