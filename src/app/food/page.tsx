@@ -988,8 +988,8 @@ export default function FoodPage() {
 
       <details className="panel dashboard-details compact-fold" data-testid="food-favorites-fold">
         <summary>
-          <span><Icon as={LuStar} /> 管理常用食物与自定义食物 ({favoriteFoods.length})</span>
-          <small>点击展开</small>
+          <span><Icon as={LuStar} /> 常用与自定义 ({favoriteFoods.length})</span>
+          <small>▾</small>
         </summary>
         <div className="dashboard-details-body">
           <div className="section-head compact-in-fold">

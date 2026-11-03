@@ -388,7 +388,7 @@ html body .dashboard-details.compact-fold > summary {
   display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
 }
 html body .dashboard-details.compact-fold > summary > span {
-  flex: 1 1 auto; min-width: 0; white-space: nowrap;
+  flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
 }
 html body .dashboard-details.compact-fold > summary > small {
   flex: 0 1 auto; min-width: 0; max-width: 42%;
