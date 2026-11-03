@@ -309,4 +309,5 @@ html body .gym-page .gym-picker-head strong, html body .gym-coach-caption strong
 html body .gym-coach-caption { text-wrap-style: balance; }
 html body [data-testid^="cvp-tab-"] { white-space: nowrap; }
 html body .health-badge.green { color: color-mix(in srgb, var(--accent2) 55%, var(--text)) !important; }
-html body main :is(.plan-hero, [class*=plan-]) :is(span, b) { text-overflow: clip; }
+html body .plan-hero-mini-stats > span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; min-width: 0; }
+html body .plan-hero-mini-stats > span b { white-space: nowrap; }
