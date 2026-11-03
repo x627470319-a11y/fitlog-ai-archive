@@ -320,3 +320,7 @@ html body .gym-page .gym-coach-face { grid-row: span 2; }
 html body .gym-page .gym-coach-tag { grid-column: 2; justify-self: start; }
 html body .gym-page .gym-coach-caption { display: block; text-wrap-style: balance; }
 html body .plan-hero-mini-stats > span.ds-nowrap { white-space: nowrap; }
+html body .plan-hero-mini-stats > span.ds-nowrap { white-space: nowrap !important; }
+/* batch9: weekday schedule selects scale with root font (7-up at 100%, wraps at large text) */
+html body .pg-wd-select { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs-sub) * 1.4 + 16px), 1fr)); gap: var(--sp-2); }
+html body .pg-wd-select select { width: 100%; min-width: 0; padding-inline: 0; }
