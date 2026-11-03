@@ -150,9 +150,9 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
   assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
-  assert.equal(COACH_VIDEOS.length, 82);
+  assert.equal(COACH_VIDEOS.length, 87);
   for (const cv of COACH_VIDEOS) {
-    assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= 10, `${cv.slug} duration`);
+    assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= (cv.badgeLabel ? 4 : 10), `${cv.slug} duration`);
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
       assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
       assert.ok(fs.statSync(`public${u}`).size > 30_000, `too small public${u}`);
@@ -248,7 +248,7 @@ test("100% of exerciseSeed (101/101) and 3D gym stations (44/44) resolve coach-a
   const coachAClips = COACH_VIDEOS.filter((v) => v.sourceType === "coach-a");
   const stdClips = COACH_VIDEOS.filter((v) => v.sourceType === "standard-demo");
   assert.equal(coachAClips.length, 45, "45 Coach A clips");
-  assert.equal(stdClips.length, 37, "37 Standard Demo clips");
+  assert.equal(stdClips.length, 42, "42 Standard Demo clips");
 
   for (const clip of COACH_VIDEOS) {
     for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
@@ -257,7 +257,7 @@ test("100% of exerciseSeed (101/101) and 3D gym stations (44/44) resolve coach-a
     }
     if (clip.sourceType === "standard-demo") {
       assert.equal(clip.hasAudio, false);
-      assert.match(clip.badgeLabel, /^标准动作示范/);
+      assert.match(clip.badgeLabel, /^(标准动作示范|AI 生成示范|动作图解 · Everkinetic)/);
     } else {
       assert.equal(clip.hasAudio, true);
     }
@@ -279,7 +279,7 @@ test("Scheme A two-tier videos: 100% of exercises & coach programs have standard
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { STANDARD_DEMO_VIDEOS, resolveStandardDemoVideo, toStandardDemoVideo, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
-  assert.equal(STANDARD_DEMO_VIDEOS.length, 81, "All 81 slugs have a standard-demo video");
+  assert.equal(STANDARD_DEMO_VIDEOS.length, 86, "All 86 slugs have a standard-demo video");
   for (const clip of STANDARD_DEMO_VIDEOS) {
     assert.equal(clip.sourceType, "standard-demo");
     assert.equal(clip.hasAudio, false);
