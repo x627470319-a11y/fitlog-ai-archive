@@ -328,3 +328,21 @@ html body .pg-wd-select-wrap { container: wdpick / inline-size; }
 html body .ds-pretty { text-wrap-style: pretty; }
 /* batch10: map caption always in its own row after the stage/picker, never on top of picker numbers */
 html body .gym-page .gym-map-caption { position: static !important; transform: none !important; order: 99; grid-column: 1 / -1; flex-basis: 100%; margin-top: var(--sp-2); z-index: auto; }
+/* batch11 (nov3 D13): muscle map — terms never split mid-word; at ≤454 figure on top full-width, labels below as 2-col grid */
+html body .mnav-hotspot-tag strong, html body .mnav-hotspot-tag small { word-break: keep-all; overflow-wrap: break-word; text-wrap-style: balance; }
+html body .mnav-map-stage { container: mnav / inline-size; }
+@container mnav (max-width: 26rem) {
+  html body .mnav-map-canvas-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "fig fig" "l r"; gap: var(--sp-2); }
+  html body .mnav-map-canvas-wrap > .mnav-svg-box { grid-area: fig; }
+  html body .mnav-map-canvas-wrap > .mnav-side-hotspots.is-left { grid-area: l; }
+  html body .mnav-map-canvas-wrap > .mnav-side-hotspots:not(.is-left) { grid-area: r; }
+  html body .mnav-side-hotspots { gap: var(--sp-2); }
+  html body .mnav-hotspot-tag { width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--inner-radius); min-height: var(--hit-min); }
+  html body .mnav-body-svg { max-width: 210px; height: 260px; }
+}
+/* batch11: warm, clearly visible body figure — peach muscles with a 4:1 terracotta outline */
+html body .mnav-svg-region { stroke: #b8683e; stroke-width: 1.2; }
+html body .mnav-svg-region.is-active, html body .mnav-svg-region.is-sub-active { stroke: #7c2d12; }
+html body .mnav-body-svg { filter: drop-shadow(0 4px 12px rgba(184, 104, 62, 0.18)); }
+/* batch11: CJK terms in short labels break only at spaces/punctuation; fall back to breaking only if a term cannot fit */
+html body :is(button, [class*="tag"], [class*="chip"], [class*="pill"], [class*="label"]) { word-break: keep-all; overflow-wrap: break-word; }

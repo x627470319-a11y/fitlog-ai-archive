@@ -19,3 +19,5 @@ localhost BASE; the scripts snapshot the max user id at start and delete guest u
 - edge-misalign skips the pair muscle-navigator → coach-video-player (GYMLIST 717): the video card is intentionally inset 11px; accepted by owner.
 - text-covered skips text clipped by its own scroll container (scrolled out of view, e.g. gym picker item 05), which is not an overlap.
 - btn-height skips `[data-testid=gym-prog-log-set]`: content-sized primary CTA (≥44, may wrap).
+- term-break (D13): short label text (button/tag/chip/label strong/small/span ≤18 chars) must not split a CJK term across lines; breaks at space & / · 、 ， or between separate inline elements are OK.
+- figure-low-vis (D13): svg[role=img]/img ≥80px must have effective opacity ≥0.6, resolvable gradient refs (target <defs> rendered), and fill or stroke contrast ≥3:1 vs background.

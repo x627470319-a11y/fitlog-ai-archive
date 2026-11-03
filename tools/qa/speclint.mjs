@@ -123,6 +123,27 @@ const LINT=(scale)=>{
    if(+m[3]>+m[1]+6&&l>0.08&&l<0.97)return 'cool-grey';return null};
   const seenC=new Set();for(const e of document.querySelectorAll('body *')){if(e.closest('svg,canvas,img,video,.__aud,[data-allow-color],[data-allow-green],[class*=illus],[class*=thumb],[class*=avatar],[class*=muscle],[class*=body-map],[class*=gym-scene]'))continue;const r=e.getBoundingClientRect();if(!onScreen(r)||!vis(e))continue;const cs=getComputedStyle(e);const hasText=[...e.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());
    for(const [prop,v] of [['bg',cs.backgroundColor],['color',hasText?cs.color:''],['border',cs.borderTopWidth!=='0px'&&cs.borderTopStyle!=='none'?cs.borderTopColor:'']]){const why=bad(v);if(why){const k2=desc(e)+prop+v;if(seenC.has(k2))break;seenC.add(k2);out.push({kind:'off-palette',el:desc(e),text:(e.innerText||'').trim().slice(0,16),val:`${prop}:${v} (${why})`,rect:R(e)});break;}}}}
+
+ // term-break (nov3 D13): short label cards must not split a CJK term across lines (e.g. 斜|方肌, T|杠). Breaks next to separators (space & / · 、 ，) are fine.
+ {const CJK=/[\u3400-\u9fff]/,SEP=/[\s&\/·、，,（）()]/;
+  for(const el of document.querySelectorAll('button strong,button small,button>span,[class*=tag] strong,[class*=tag] small,[class*=chip] strong,[class*=chip] small,[class*=label] strong,[class*=label] small')){
+   if(!vis(el)||el.closest('[data-lint-skip]'))continue;const tx=(el.textContent||'').trim();if(tx.length<2||tx.length>18)continue;const r0=el.getBoundingClientRect();if(!onScreen(r0))continue;
+   const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let prev=null,hit=null;
+   for(let tn=tw.nextNode();tn&&!hit;tn=tw.nextNode()){const v=tn.nodeValue;if(prev&&prev.p!==tn.parentElement)prev=null;/* a break between separate inline elements (name | badge) is not a term break */for(let i=0;i<v.length;i++){const ch=v[i];if(/\s/.test(ch))continue;const rg=document.createRange();rg.setStart(tn,i);rg.setEnd(tn,i+1);const q=rg.getClientRects()[0];if(!q)continue;
+     if(prev&&q.top>prev.q.top+q.height*0.5&&!SEP.test(prev.ch)&&!SEP.test(ch)&&(CJK.test(prev.ch)||CJK.test(ch))&&!(/\s/.test(v[i-1]||''))){hit=prev.ch+'|'+ch;break;}prev={ch,q,p:tn.parentElement};}}
+   if(hit)out.push({kind:'term-break',el:desc(el),text:tx,val:hit,rect:R(el)});}}
+ // figure-low-vis (nov3 D13): illustration svg/img must be clearly visible: effective opacity >= .6, paint refs resolvable to a rendered <defs>, contrast >= 3:1 vs bg
+ {const lum=c=>{const m=(c||'').match(/[\d.]+/g);if(!m)return null;const [r,g,b]=m.slice(0,3).map(x=>{x=+x/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b;};
+  const cr=(a,b)=>{const L1=Math.max(a,b),L2=Math.min(a,b);return (L1+.05)/(L2+.05);};
+  const bgOf=e=>{for(let p=e;p;p=p.parentElement){const c=getComputedStyle(p).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>0.5))return c;}return 'rgb(255,255,255)';};
+  for(const f of document.querySelectorAll('svg[role=img],img')){const r=f.getBoundingClientRect();if(r.width<80||r.height<80||!onScreen(r)||!vis(f)||f.closest('[data-lint-skip]'))continue;
+   let op=1;for(let p=f;p;p=p.parentElement)op*=+getComputedStyle(p).opacity;const bg=lum(bgOf(f.parentElement||f));let why='';
+   if(op<0.6)why=`opacity ${op.toFixed(2)}`;
+   else if(f.tagName==='svg'){let best=0,broken=0,n=0;for(const sh of f.querySelectorAll('path,circle,rect,ellipse,polygon')){const cs=getComputedStyle(sh);if(cs.display==='none')continue;n++;let fill=cs.fill;const u=fill.match(/url\("?#([^")]+)"?\)/);
+     if(u){const g=document.getElementById(u[1]);if(!g||!(g.closest('svg')&&g.closest('svg').checkVisibility&&g.closest('svg').checkVisibility())){broken++;continue;}const st=g.querySelector('stop');fill=st?getComputedStyle(st).stopColor:'';}
+     const L=lum(fill);if(L!=null&&bg!=null)best=Math.max(best,cr(L,bg));if(parseFloat(cs.strokeWidth)>=1&&!/url|none/.test(cs.stroke)){const Ls=lum(cs.stroke);if(Ls!=null&&bg!=null)best=Math.max(best,cr(Ls,bg));}}
+    if(n&&broken>=n/2)why=`paint refs unresolved ${broken}/${n}`;else if(n&&best<3)why=`max contrast ${best.toFixed(2)}:1`;}
+   if(why)out.push({kind:'figure-low-vis',el:desc(f),text:f.getAttribute('aria-label')||f.alt||'',val:why,rect:R(f)});}}
  return out;};
 
 const summary={};const all=[];

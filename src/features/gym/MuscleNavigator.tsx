@@ -2,7 +2,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { ArrowDown as LuArrowDown, Clapperboard as LuClapperboard, PersonStanding as LuPersonStanding, Pointer as LuPointer, RefreshCw as LuRefreshCw, Target as LuTarget } from "lucide-react";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -71,6 +71,8 @@ export function MuscleNavigator({
   /** Full equipment catalog: used to suggest exercises when the venue has nothing for this muscle. */
   fallbackMachines?: readonly (GymMachine | GymEquipment)[];
 }) {
+  // unique gradient ids: page + drawer both mount this SVG; duplicate ids made the visible copy reference a hidden <defs> → figure vanished (nov3 D13)
+  const gid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [inputMode, setInputMode] = useState<"map" | "text">(defaultInputMode);
   const [bodySide, setBodySide] = useState<"front" | "back">(() =>
     selectedMuscle === "背" ? "back" : "front",
@@ -564,42 +566,43 @@ export function MuscleNavigator({
               <svg
                 viewBox={svgViewBox}
                 className={`mnav-body-svg${zoom > 1 ? " is-zoomed" : ""}`}
+                style={{ "--mn-idle": `url(#mnavMuscleIdle-${gid})`, "--mn-active": `url(#mnavMuscleActive-${gid})`, "--mn-sub": `url(#mnavMuscleSubActive-${gid})` } as CSSProperties}
                 data-testid="muscle-map-svg"
                 role="img"
                 aria-label={bodySide === "front" ? "人体正面肌肉分布图" : "人体背面肌肉分布图"}
               >
                 <defs>
-                  <linearGradient id="mnavSkinGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#e8edf3" />
-                    <stop offset="100%" stopColor="#d5dde7" />
+                  <linearGradient id={`mnavSkinGrad-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fbe9dc" />
+                    <stop offset="100%" stopColor="#f1d3bd" />
                   </linearGradient>
-                  <linearGradient id="mnavMuscleIdle" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#cbd5e1" />
-                    <stop offset="100%" stopColor="#94a3b8" />
+                  <linearGradient id={`mnavMuscleIdle-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f6cfb2" />
+                    <stop offset="100%" stopColor="#e9a57a" />
                   </linearGradient>
-                  <linearGradient id="mnavMuscleActive" x1="0" y1="0" x2="1" y2="1">
+                  <linearGradient id={`mnavMuscleActive-${gid}`} x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#ff7a1a" />
                     <stop offset="100%" stopColor="#ea580c" />
                   </linearGradient>
-                  <linearGradient id="mnavMuscleSubActive" x1="0" y1="0" x2="1" y2="1">
+                  <linearGradient id={`mnavMuscleSubActive-${gid}`} x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#ff4d00" />
                     <stop offset="100%" stopColor="#c2410c" />
                   </linearGradient>
                 </defs>
 
                 {/* Base Head & Neck Silhouette */}
-                <circle cx="130" cy="34" r="20" fill="url(#mnavSkinGrad)" stroke="#94a3b8" strokeWidth="1.5" />
+                <circle cx="130" cy="34" r="20" fill={`url(#mnavSkinGrad-${gid})`} stroke="#b8683e" strokeWidth="1.5" />
                 <path
                   d="M120 52 L140 52 L144 68 L116 68 Z"
-                  fill="url(#mnavSkinGrad)"
-                  stroke="#94a3b8"
+                  fill={`url(#mnavSkinGrad-${gid})`}
+                  stroke="#b8683e"
                   strokeWidth="1.2"
                 />
                 {/* Hands & Feet neutral silhouette */}
-                <circle cx="52" cy="218" r="8" fill="url(#mnavSkinGrad)" />
-                <circle cx="208" cy="218" r="8" fill="url(#mnavSkinGrad)" />
-                <path d="M92 388 L114 388 L116 404 L88 404 Z" fill="url(#mnavSkinGrad)" />
-                <path d="M146 388 L168 388 L172 404 L144 404 Z" fill="url(#mnavSkinGrad)" />
+                <circle cx="52" cy="218" r="8" fill={`url(#mnavSkinGrad-${gid})`} />
+                <circle cx="208" cy="218" r="8" fill={`url(#mnavSkinGrad-${gid})`} />
+                <path d="M92 388 L114 388 L116 404 L88 404 Z" fill={`url(#mnavSkinGrad-${gid})`} />
+                <path d="M146 388 L168 388 L172 404 L144 404 Z" fill={`url(#mnavSkinGrad-${gid})`} />
 
                 {bodySide === "front" ? (
                   <g className="mnav-svg-front">

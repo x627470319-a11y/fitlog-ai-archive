@@ -1911,7 +1911,7 @@ html .gym-page .gym-workout-timer-pill.is-paused {
   filter: drop-shadow(0 4px 10px rgba(35, 26, 20, 0.08));
 }
 .mnav-svg-region {
-  fill: url(#mnavMuscleIdle);
+  fill: var(--mn-idle, #f0b48a);
   stroke: #ffffff;
   stroke-width: 1.4;
   cursor: pointer;
@@ -1921,12 +1921,12 @@ html .gym-page .gym-workout-timer-pill.is-paused {
   fill: #fb923c;
 }
 .mnav-svg-region.is-active {
-  fill: url(#mnavMuscleActive);
+  fill: var(--mn-active, #ea580c);
   stroke: #fff7ed;
   stroke-width: 1.8;
 }
 .mnav-svg-region.is-sub-active {
-  fill: url(#mnavMuscleSubActive);
+  fill: var(--mn-sub, #c2410c);
   stroke: #ffffff;
   stroke-width: 2.2;
 }
