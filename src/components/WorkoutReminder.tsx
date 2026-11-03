@@ -501,7 +501,7 @@ export function WorkoutReminderTrigger({
             ) : null}
 
             <div style={{ fontSize: "var(--fs-cap)", color: "var(--muted)", lineHeight: 1.45, background: "var(--surface)", padding: "8px 10px", borderRadius: "10px" }}>
-              <Icon as={LuLightbulb} /> <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b className="ds-balance">划掉后台或锁屏也照样提前 15 分钟、准点各响一次</b>，点击通知即可一键打开 3D 训练馆打卡。
+              <Icon as={LuLightbulb} /> <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b className="ds-balance">即使划掉后台或锁屏，也会提前 15 分钟和准点各响铃一次</b>，点击通知即可一键打开 3D 训练馆打卡。
             </div>
           </div>
         </div>
