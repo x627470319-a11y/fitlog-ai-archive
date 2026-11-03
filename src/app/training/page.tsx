@@ -661,7 +661,7 @@ export default function TrainingPage() {
 
       <details className="panel dashboard-details compact-fold" data-testid="training-stats-fold">
         <summary>
-          <span><Icon as={LuTrophy} /> 本周部位覆盖与动作最大重量 PR</span>
+          <span><Icon as={LuTrophy} /> 本周部位与 PR</span>
           <small>点击展开</small>
         </summary>
         <div className="dashboard-details-body">
