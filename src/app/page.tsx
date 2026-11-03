@@ -16,6 +16,7 @@ import type { CoachAdvice, DashboardData, QuotaSummary } from "@/lib/shared/type
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(() => readSwrCacheInitial<DashboardData | null>("dashboard", null));
   const [advice, setAdvice] = useState<CoachAdvice | null>(null);
+  const [heroOpen, setHeroOpen] = useState(false);
   const [adviceBusy, setAdviceBusy] = useState(false);
   const [adviceError, setAdviceError] = useState("");
   const [error, setError] = useState("");
@@ -239,33 +240,41 @@ export default function DashboardPage() {
             <Utensils size={16} />
             记录饮食
           </Link>
-          <details className="hero-details-fold" data-testid="dashboard-hero-details">
-            <summary>更多 ▾</summary>
-            <div className="hero-details-body">
-              <p>{actionSummary.summary}</p>
-              <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>}</span>
-              <span>体重：<b>{data.settings.weight_kg} kg</b></span>
-              <Link className="button secondary" href="/training">
+          <button
+            type="button"
+            className="hero-more-toggle"
+            data-testid="dashboard-hero-details"
+            aria-expanded={heroOpen}
+            aria-controls="hero-details-body"
+            onClick={() => setHeroOpen((v) => !v)}
+          >
+            {heroOpen ? "收起 ▴" : "更多 ▾"}
+          </button>
+        </div>
+        {heroOpen ? (
+          <div className="hero-details-body" id="hero-details-body">
+            <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>}</span>
+            <span>体重：<b>{data.settings.weight_kg} kg</b></span>
+            <div className="hero-details-tools">
+              <Link className="hero-tool-btn" href="/training">
                 <Dumbbell size={16} />
                 记录训练
               </Link>
-              <Link className="button secondary" href="/training/gym" data-testid="home-go-3d">
+              <Link className="hero-tool-btn" href="/training/gym" data-testid="home-go-3d">
                 去 3D 训练馆 →
               </Link>
-              <div className="hero-details-tools">
-                <WorkoutReminderTrigger />
-                <button
-                  type="button"
-                  data-testid="home-guide-reopen"
-                  onClick={toggleHomeGuide}
-                  className={showHomeGuide ? "ds-pill is-active" : "ds-pill"}
-                >
-                  <Icon as={LuCircleHelp} /> 引导
-                </button>
-              </div>
+              <WorkoutReminderTrigger />
+              <button
+                type="button"
+                data-testid="home-guide-reopen"
+                onClick={toggleHomeGuide}
+                className={showHomeGuide ? "hero-tool-btn is-active" : "hero-tool-btn"}
+              >
+                <Icon as={LuCircleHelp} /> 引导
+              </button>
             </div>
-          </details>
-        </div>
+          </div>
+        ) : null}
       </section>
 
       {/* 默认收起 1：AI 教练建议 */}
