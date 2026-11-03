@@ -162,7 +162,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack home-grid">
       <PageHeader
         title="今日概览"
         action={

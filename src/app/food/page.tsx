@@ -733,7 +733,7 @@ export default function FoodPage() {
           enterKeyHint="search"
           value={libraryQuery}
           onChange={(event) => setLibraryQuery(event.target.value)}
-          placeholder="搜索米饭、鸡胸、奶茶..."
+          placeholder="搜索米饭、鸡胸…"
           aria-label="搜索食物"
         />
       </div>
@@ -776,7 +776,7 @@ export default function FoodPage() {
   const foodLibraryQuickAdd = renderFoodLibraryQuickAdd({ title: "食物库快捷添加", description: "", withSearch: false });
 
   return (
-    <div className="page-stack">
+    <div className="page-stack food-grid">
       <PageHeader title="饮食记录" description="搜索或拍照记一餐，保存前按实际重量修正" />
 
       <section className="panel meal-entry-panel">

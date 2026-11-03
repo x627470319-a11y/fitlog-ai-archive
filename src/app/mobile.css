@@ -1303,7 +1303,7 @@ html[data-kb="open"] .sticky-save-bar {
 @media (max-width: 760px) {
   html body .form-grid.compact-2col-mobile, html body .training-compact-form .form-grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)) !important;
     gap: 8px !important;
   }
 }

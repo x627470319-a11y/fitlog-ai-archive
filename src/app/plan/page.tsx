@@ -125,7 +125,7 @@ export default function PlanPage() {
     <div className="page-stack">
       <PageHeader title="智能训练计划" />
 
-      {/* 名师计划（内测）：只对内测名单显示，加入过计划才出现 */}
+      {/* 燃记教练计划（内测）：只对内测名单显示，加入过计划才出现 */}
       <MyProgramToday variant="plan" />
 
       {loading ? (

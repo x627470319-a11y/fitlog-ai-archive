@@ -13,7 +13,7 @@ export type GymSlotIndex = 1 | 2 | 3;
 export const DEFAULT_SLOT_NAMES: Record<GymSlotIndex, string> = {
   1: "常去健身房",
   2: "家用/工作室",
-  3: "名师专属房",
+  3: "教练专属房",
 };
 
 type Row = { layout_json: string; updated_at: string };

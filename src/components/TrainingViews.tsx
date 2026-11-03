@@ -13,6 +13,6 @@ export function TrainingViews({ active }: { active: "gym" | "records" | "program
   return <nav className="training-views" aria-label="训练方式">
     <Link href="/training/gym" prefetch={false} aria-current={active === "gym" ? "page" : undefined}>我的训练馆</Link>
     <Link href="/training" aria-current={active === "records" ? "page" : undefined}>训练记录</Link>
-    {programs ? <Link href="/programs" aria-current={active === "programs" ? "page" : undefined} data-testid="entry-programs">名师计划</Link> : null}
+    {programs ? <Link href="/programs" aria-current={active === "programs" ? "page" : undefined} data-testid="entry-programs">燃记教练计划</Link> : null}
   </nav>;
 }

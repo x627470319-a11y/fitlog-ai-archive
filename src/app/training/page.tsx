@@ -378,7 +378,7 @@ export default function TrainingPage() {
 
   function applyProgramExercise(draft: TrainingPlanDraft, label: string) {
     setForm((current) => ({ ...current, ...draft, save_template: false, template_name: "" }));
-    setMessage(`已套用名师计划动作：${label}，请确认重量和次数后保存。`);
+    setMessage(`已套用燃记教练计划动作：${label}，请确认重量和次数后保存。`);
     setError("");
     window.setTimeout(() => document.querySelector("form.panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
   }
@@ -446,7 +446,7 @@ export default function TrainingPage() {
         </section>
       ) : null}
 
-      {/* 名师计划（内测）：今天要练的动作，点「记录」填到下面的表单 */}
+      {/* 燃记教练计划（内测）：今天要练的动作，点「记录」填到下面的表单 */}
       <MyProgramToday variant="training" logs={logs} exercises={exercises} onRecord={applyProgramExercise} />
 
       {templates.length ? (

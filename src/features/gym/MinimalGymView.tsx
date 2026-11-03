@@ -1,4 +1,5 @@
 "use client";
+import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
 import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Maximize2 as LuMaximize2, PersonStanding as LuPersonStanding, Play as LuPlay, Target as LuTarget } from "lucide-react";
 
@@ -149,6 +150,7 @@ export function MinimalGymView({
   const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
+  const cta = completeCtaState(steps, activeStepIndex, doseText);
   const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
   const currentCoachVideo = ownCoachVideo ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
   const { canViewCoachRealVideo } = useCoachVideoAccess();
@@ -371,14 +373,15 @@ export function MinimalGymView({
               type="button"
               className="mgym-complete-cta"
               data-testid="mgym-complete-cta"
-              onClick={onCompleteSet}
-              disabled={!ready}
+              onClick={cta.kind === "next" ? () => onSelectStep(cta.nextIndex) : onCompleteSet}
+              disabled={!ready || cta.disabled}
               aria-busy={!ready}
+              data-cta-kind={cta.kind}
             >
               {ready ? (
                 <>
                   <Check size={20} strokeWidth={2.8} />
-                  <span>完成第 {nextSetNum} 组 ({doseText})</span>
+                  <span>{cta.label}</span>
                 </>
               ) : (
                 <>

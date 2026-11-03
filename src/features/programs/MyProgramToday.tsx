@@ -58,7 +58,7 @@ function draftFor(e: UserProgramExercise, day: UserProgramDay, program: UserProg
   return {
     date: todayLocalDate(), training_type: lib.training_type as TrainingType, muscle_group: lib.muscle_group, exercise_name: lib.name,
     sets: timed ? 1 : e.sets, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
-    note: `来自名师计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
+    note: `来自燃记教练计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
   };
 }
 
@@ -106,7 +106,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
   const pct = info.plannedThisWeek ? Math.min(100, Math.round((info.doneThisWeek / info.plannedThisWeek) * 100)) : 0;
 
   return (
-    <section className={`panel my-program-today is-compact${collapsed ? " is-collapsed" : ""}`} data-testid="my-program-today" aria-label="名师计划 · 今日训练">
+    <section className={`panel my-program-today is-compact${collapsed ? " is-collapsed" : ""}`} data-testid="my-program-today" aria-label="燃记教练计划 · 今日训练">
       <div className="my-program-today-head">
         <div className="my-program-today-title">
           <div className="my-program-today-badges">

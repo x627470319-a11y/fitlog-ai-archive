@@ -235,7 +235,7 @@ export function CoachVideoPlayer({
                       onClick={toggleMute}
                     >
                       {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                      {muted ? "开启名师原声讲解" : "原声讲解播放中"}
+                      {muted ? "开启教练原声讲解" : "原声讲解播放中"}
                     </button>
                   ) : null}
                   <button
@@ -339,7 +339,7 @@ export function CoachVideoPlayer({
                   setMode("mp4");
                   setPreferStandard((prev) => !prev);
                 }}
-                title="内测专属：在名师真人实拍与 3D 肌群标准示范之间切换"
+                title="内测专属：在教练实拍与 3D 肌群标准示范之间切换"
               >
                 {preferStandard ? "切回实拍" : "3D示范"}
               </button>

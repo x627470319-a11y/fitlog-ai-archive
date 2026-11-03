@@ -101,3 +101,31 @@ html .gym-page :is([data-testid^="muscle-nav-mode"], [data-testid^="muscle-map-s
 html .gym-page [data-testid^="gym-muscle-tab"] { min-height: var(--btn-md); height: var(--btn-md); box-sizing: border-box; padding-block: 0; }
 .pg-avatar { line-height: 1; }
 html body .gym-page .mgym-day-badge { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ≥640px: home + food use a two-column grid inside the 680 column; header + hero span both.
+   Bottom nav becomes fixed ~96px tabs, centered. */
+@media (min-width: 640px) {
+  .page-stack.home-grid, .page-stack.food-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3, 12px); align-items: start;
+  }
+  .home-grid > .page-header, .home-grid > .daily-action-panel,
+  .food-grid > .page-header, .food-grid > .meal-entry-panel,
+  .home-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home-grid > *, .food-grid > * { margin: 0; min-width: 0; }
+  .food-grid .history-card { flex-wrap: wrap; }
+  .food-grid .history-card > div:not(.history-actions) { flex: 1 1 60%; }
+  .food-grid .history-actions { flex-wrap: wrap; margin-left: auto; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .bottom-nav {
+    grid-template-columns: repeat(5, 96px); justify-content: center; column-gap: 0;
+    padding-left: max(12px, var(--sa-left)); padding-right: max(12px, var(--sa-right));
+  }
+  .bottom-nav .nav-item, .bottom-nav .nav-item.active { flex: 0 0 96px; width: 96px; max-width: 96px; padding-left: 0; padding-right: 0; }
+}
+/* Intentional exception: the focus-mode set timer ([data-testid=focus-set-timer]) is a display
+   context and keeps its oversized numerals outside the --fs-* scale; speclint exempts it via EXEMPT_FS. */
+
+/* Food: date/meal and filter selects wrap to one per row when the text would not fit (large font scale). */
+.meal-meta-row, .filter-select-row, .form-grid.compact-2col-mobile { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); }
+.meal-meta-row input, .meal-meta-row select, .filter-select-row select, .compact-2col-mobile input, .compact-2col-mobile select { width: 100%; min-width: 0; }

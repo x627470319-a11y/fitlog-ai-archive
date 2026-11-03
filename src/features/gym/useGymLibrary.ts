@@ -19,7 +19,7 @@ export type GymPresetSlotMeta = {
 export const DEFAULT_PRESET_SLOTS: GymPresetSlotMeta[] = [
   { slot: 1, name: "常去健身房", layoutJson: null, itemCount: 0 },
   { slot: 2, name: "家用/工作室", layoutJson: null, itemCount: 0 },
-  { slot: 3, name: "名师专属房", layoutJson: null, itemCount: 0 },
+  { slot: 3, name: "教练专属房", layoutJson: null, itemCount: 0 },
 ];
 
 const HOME_STUDIO_EQUIPMENT = ["db", "bench", "pull", "cable", "mat"];

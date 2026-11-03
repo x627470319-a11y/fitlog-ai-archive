@@ -85,13 +85,13 @@ function ProgramsList() {
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /><WorkoutReminderTrigger compact={false} /></div>
     <div className="pg-head">
       <div>
-        <span className="pg-eyebrow">发现 · 名师计划</span>
-        <h1>名师计划</h1>
+        <span className="pg-eyebrow">发现 · 燃记教练计划</span>
+        <h1>燃记教练计划</h1>
         <p>挑一套计划，加入你的训练，再一键把器材摆进场馆。</p>
       </div>
       <span className="pg-badge-test" data-testid="programs-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>
     </div>
-    <nav className="pg-chips" aria-label="名师计划">
+    <nav className="pg-chips" aria-label="燃记教练计划">
       <Link className="pg-chip" href="/programs" aria-current={tab === "library" ? "page" : undefined}>计划库</Link>
       <Link className="pg-chip" href="/programs?tab=mine" aria-current={tab === "mine" ? "page" : undefined}>我加入的{mine?.length ? ` · ${mine.length}` : ""}</Link>
     </nav>
@@ -222,7 +222,7 @@ export default function ProgramsPage() {
 
 /** Mobile #23: card-shaped placeholders while the list loads on a slow network. */
 function ProgramsSkeleton() {
-  return <div className="pg-page" aria-busy="true" role="status" aria-label="正在加载名师计划">
+  return <div className="pg-page" aria-busy="true" role="status" aria-label="正在加载燃记教练计划">
     <div className="pg-skel pg-skel-line" style={{ width: "40%" }} />
     <div className="pg-skel pg-skel-title" style={{ width: "60%" }} />
     <div className="pg-skel pg-skel-chips" />

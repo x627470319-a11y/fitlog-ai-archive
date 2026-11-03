@@ -1,4 +1,5 @@
 "use client";
+import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
 import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Settings as LuSettings, Sparkles as LuSparkles, Target as LuTarget } from "lucide-react";
 
@@ -673,7 +674,7 @@ export function GymPrototype() {
       const act = placed.actions.find(a => a.name === actionName);
       if (act) pickAction(placed.id, act.id);
     }
-    setEditMessage(`${placed.name}已在场馆里，已为你定位并展示名师动作示范。`);
+    setEditMessage(`${placed.name}已在场馆里，已为你定位并展示教练动作示范。`);
   }
   function removeMachine() {
     if (!selected) return;
@@ -1444,16 +1445,16 @@ export function GymPrototype() {
       </section>
     ) : null}
 
-    {/* Improvement 2: 名师计划场馆跟练条 */}
+    {/* Improvement 2: 燃记教练计划场馆跟练条 */}
     {activeProgram && activeDay ? (
-      <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="名师计划场馆跟练">
+      <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="燃记教练计划场馆跟练">
         <div className="gym-prog-top">
           <div className="gym-prog-title-wrap">
             <span className="gym-prog-eyebrow"><Sparkles size={14} /> 计划跟练</span>
             {userPrograms.length > 1 ? (
               <select
                 className="gym-prog-select"
-                aria-label="切换名师计划"
+                aria-label="切换燃记教练计划"
                 value={activeProgram.id}
                 onChange={e => {
                   const nextProg = userPrograms.find(p => p.id === Number(e.target.value));
@@ -1842,7 +1843,7 @@ export function GymPrototype() {
             {!machines.length ? <div className="gym-empty-overlay" data-testid="gym-empty-overlay">
               <Box size={30}/>
               <h2>空场地 {room.width} × {room.depth} 米</h2>
-              <p>场馆已清空并保存。你可以从器材库挑选常用器材、一键摆放名师计划器材，或恢复默认场馆。</p>
+              <p>场馆已清空并保存。你可以从器材库挑选常用器材、一键摆放燃记教练计划器材，或恢复默认场馆。</p>
               <div className="gym-empty-actions">
                 <button type="button" onClick={() => setShowLibrary(true)}>打开器材库</button>
                 {activeProgram && programEquipmentInfo.allEqIds.length ? (
@@ -1988,7 +1989,7 @@ export function GymPrototype() {
       </div> : null}
     </section>
     <section className={`gym-session${records.length === 0 ? " is-empty" : ""}`} aria-label="本页演示记录">
-      <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong>{records.length > 0 ? <p>通过名师计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p> : null}</div>
+      <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong>{records.length > 0 ? <p>通过燃记教练计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p> : null}</div>
       {records.length > 0 ? <button type="button" onClick={() => setRecords([])}><RotateCcw size={14} />清空本页列表</button> : null}
       {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={14} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
@@ -2143,6 +2144,8 @@ function MachinePanel({
   const demo = demoSpec(demoName);
   const doneSetsToday = progEx ? getTodaySets(progEx) : getTodaySetsByName(action.name);
   const nextSetNum = progEx ? Math.min(doneSetsToday + 1, progEx.sets) : doneSetsToday + 1;
+  // All planned sets logged → CTA stops offering "完成第 N 组" (see completeCta.ts).
+  const actionDone = !!progEx && completeCtaState([{ doneSets: doneSetsToday, targetSets: progEx.sets }], 0).kind === "done";
 
   const doseSummaryText = useMemo(() => {
     if (mode === "load") return `${weight}kg × ${reps}次`;
@@ -2256,13 +2259,13 @@ function MachinePanel({
             type="button"
             className="gym-prog-log-btn is-during-rest"
             data-testid="gym-prog-log-set"
-            disabled={loggingSet}
+            disabled={loggingSet || actionDone}
             onClick={handleQuickLogProgramSet}
           >
             <Check size={14} />
             {loggingSet
               ? "记入中…"
-              : `提前完成第 ${nextSetNum} 组 · ${doseSummaryText}`}
+              : (actionDone ? "本动作已完成" : `提前完成第 ${nextSetNum} 组 · ${doseSummaryText}`)}
           </button>
         </div>
       ) : (
@@ -2271,13 +2274,13 @@ function MachinePanel({
             type="button"
             className="gym-prog-log-btn"
             data-testid="gym-prog-log-set"
-            disabled={loggingSet}
+            disabled={loggingSet || actionDone}
             onClick={handleQuickLogProgramSet}
           >
             <Check size={16} />
             {loggingSet
               ? "记入中…"
-              : `✓ 完成第 ${nextSetNum} 组 · ${doseSummaryText}`}
+              : (actionDone ? "本动作已完成" : `✓ 完成第 ${nextSetNum} 组 · ${doseSummaryText}`)}
           </button>
         </div>
       )}

@@ -16,7 +16,7 @@
     "guests:cleanup": "node scripts/cleanup-guests.mjs",
     "test:programs": "npx --yes esbuild@0.25.10 scripts/programs/test-programs.ts --bundle --platform=node --format=cjs --external:better-sqlite3 --log-level=error --outfile=tmp/test-programs.cjs && node tmp/test-programs.cjs",
     "test:gym-sets": "npx --yes esbuild@0.25.10 scripts/gym/test-completed-sets.ts --bundle --platform=node --format=cjs --log-level=error --outfile=tmp/test-completed-sets.cjs && node tmp/test-completed-sets.cjs",
-    "qa:mobile": "node /workspace/fitlog-deploy-qa/tools/speclint.mjs"
+    "qa:mobile": "node tools/qa/speclint.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",

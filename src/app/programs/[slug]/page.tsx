@@ -39,13 +39,13 @@ export default function ProgramDetailPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "加入失败"); setBusy(false); }
   }
 
-  if (error && !program) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs">返回名师计划</Link></div>;
+  if (error && !program) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs">返回燃记教练计划</Link></div>;
   if (!program) return <LoadingBlock label="正在加载计划…" />;
   const missing = program.days.flatMap((d) => d.exercises.filter((e) => !e.exercise_id).map((e) => e.display_name));
 
   return <div className="pg-page" data-testid="program-detail">
-    <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回名师计划"><ArrowLeft size={16} /></Link>
-      <span className="pg-eyebrow">发现 · 名师计划</span><span className="pg-spacer" />
+    <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回燃记教练计划"><ArrowLeft size={16} /></Link>
+      <span className="pg-eyebrow">发现 · 燃记教练计划</span><span className="pg-spacer" />
       {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>}</div>
 
     <div className="pg-detail-cols">

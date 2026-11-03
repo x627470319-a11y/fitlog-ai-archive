@@ -40,7 +40,7 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
     z => z === "all" || z === "coach" || z === "featured" || catalog.some(m => gymAsset(m.kind).zone === z)
   );
   return <section className="gym-library" aria-label="器材库">
-    <div className="gym-library-heading"><div><h2>器材库</h2><p>每件器材包含三维模型、占地尺寸与关联动作。已摆放的器材点击即可定位并观看名师真人示范长视频。</p></div><button type="button" aria-label="收起器材库" onClick={onClose}><X size={16} /></button></div>
+    <div className="gym-library-heading"><div><h2>器材库</h2><p>每件器材包含三维模型、占地尺寸与关联动作。已摆放的器材点击即可定位并观看教练实拍示范长视频。</p></div><button type="button" aria-label="收起器材库" onClick={onClose}><X size={16} /></button></div>
     <label className="gym-library-search"><Search size={16} /><input ref={searchRef} type="search" enterKeyHint="search" aria-label="搜索器材或动作" placeholder="搜索器材或动作，例如胸推、下拉、深蹲" value={query} onChange={e => setQuery(e.target.value)} /></label>
     <div className="gym-library-tabs" role="tablist" aria-label="器材分类">
       {zones.map(z => <button key={z} type="button" role="tab" aria-selected={zone === z} onClick={() => setZone(z)}>{z === "all" ? "全部" : z === "coach" ? "含教练视频" : z === "featured" ? "常用精细" : ZONE_LABELS[z]}</button>)}

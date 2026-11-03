@@ -332,7 +332,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
                 <span className="pg-eyebrow">
                   {coachVideo
                     ? isCoachReal
-                      ? `名师真人示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图`
+                      ? `教练实拍示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图`
                       : `标准动作示范 · 3D 肌群高亮 (${coachVideo.durationSec}秒视频 + 循环动图)`
                     : "标准动作图解"}
                 </span>

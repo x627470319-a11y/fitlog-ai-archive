@@ -21,10 +21,10 @@ export default function CoachDietPage() {
   }, []);
   if (error) return <div className="pg-page"><ErrorBlock message={error} /></div>;
   if (coach === undefined) return <LoadingBlock label="正在加载饮食计划…" />;
-  if (!coach) return <div className="pg-page"><div className="pg-card pg-empty">这份饮食计划暂未开放。</div><Link className="pg-btn ghost" href="/programs">返回名师计划</Link></div>;
+  if (!coach) return <div className="pg-page"><div className="pg-card pg-empty">这份饮食计划暂未开放。</div><Link className="pg-btn ghost" href="/programs">返回燃记教练计划</Link></div>;
   return <div className="pg-page" data-testid="diet-plan">
-    <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回名师计划"><ArrowLeft size={16} /></Link>
-      <span className="pg-eyebrow">发现 · 名师计划</span><span className="pg-spacer" /><span className="pg-badge-test">内测</span></div>
+    <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回燃记教练计划"><ArrowLeft size={16} /></Link>
+      <span className="pg-eyebrow">发现 · 燃记教练计划</span><span className="pg-spacer" /><span className="pg-badge-test">内测</span></div>
     <div className="pg-detail-cols">
       <div className="pg-section">
         <section className="pg-card tone-block pg-hero">
