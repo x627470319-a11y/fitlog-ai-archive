@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Settings as LuSettings, Sparkles as LuSparkles, Target as LuTarget } from "lucide-react";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
@@ -769,18 +771,18 @@ export function GymPrototype() {
       if (autoAdvanceNext) {
         handleSelectProgramStep(finishedTimer.nextEx);
         setRestDoneNotice({
-          text: `🔔 休息结束！「${finishedTimer.label}」已满组，已自动为您推进至下一动作「${finishedTimer.nextEx.display_name}」`,
+          text: `休息结束！「${finishedTimer.label}」已满组，已自动为您推进至下一动作「${finishedTimer.nextEx.display_name}」`,
           nextEx: finishedTimer.nextEx
         });
       } else {
         setRestDoneNotice({
-          text: `🔔 休息结束！「${finishedTimer.label}」全部组数已完成，可前往下一动作「${finishedTimer.nextEx.display_name}」`,
+          text: `休息结束！「${finishedTimer.label}」全部组数已完成，可前往下一动作「${finishedTimer.nextEx.display_name}」`,
           nextEx: finishedTimer.nextEx
         });
       }
     } else {
       setRestDoneNotice({
-        text: `🔔 休息结束！请开始「${finishedTimer.label}」下一组训练`,
+        text: `休息结束！请开始「${finishedTimer.label}」下一组训练`,
         nextEx: finishedTimer.nextEx ?? null
       });
     }
@@ -1321,7 +1323,7 @@ export function GymPrototype() {
           onClick={() => setShowManageDrawer(v => !v)}
           title="切换或重命名常去场馆存档"
         >
-          📍 场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"} ▾
+          <Icon as={LuMapPin} /> 场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"} ▾
         </button>
         <button
           type="button"
@@ -1330,7 +1332,7 @@ export function GymPrototype() {
           onClick={toggleWorkoutSessionPause}
           title={workoutTimer.startedAt || workoutElapsedSec > 0 ? "点击暂停/继续今日训练总计时" : "点击开始记录今日训练总时长（打卡第1组也会自动开表）"}
         >
-          <Timer size={13} />
+          <Timer size={14} />
           {workoutTimer.startedAt || workoutElapsedSec > 0
             ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0")}:${String(workoutElapsedSec % 60).padStart(2, "0")}`
             : "开始计时"}
@@ -1343,7 +1345,7 @@ export function GymPrototype() {
             onClick={() => setLayoutModePersisted(!minimalMode)}
             title="切换「极简记组模式」与「完整场馆模式」"
           >
-            ✨ 极简
+            <Icon as={LuSparkles} /> 极简
           </button>
           <button
             type="button"
@@ -1352,7 +1354,7 @@ export function GymPrototype() {
             onClick={() => setMuscleNavCollapsed(v => !v)}
             title="展开或收起 2D 肌肉部位选择器"
           >
-            🎯 部位
+            <Icon as={LuTarget} /> 部位
           </button>
           <button
             type="button"
@@ -1389,7 +1391,7 @@ export function GymPrototype() {
           aria-expanded={showManageDrawer || editing || showLibrary}
           onClick={() => setShowManageDrawer(v => !v)}
         >
-          ⚙️ 布置{library.dirty ? "·未保存" : ""}
+          <Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}
         </button>
         <WorkoutReminderTrigger programTitle={activeProgram?.title} />
         <button
@@ -1400,7 +1402,7 @@ export function GymPrototype() {
           onClick={toggleBeginnerGuide}
           title="查看或收起 3D 训练馆新手引导"
         >
-          ❓ 玩法引导
+          <Icon as={LuCircleHelp} /> 玩法引导
         </button>
       </div>
     </header>
@@ -1409,7 +1411,7 @@ export function GymPrototype() {
     {showBeginnerGuide ? (
       <section className="gym-beginner-guide" data-testid="gym-beginner-guide" aria-label="3D 训练馆新手快速上手引导">
         <div className="gym-beginner-guide-head">
-          <strong>👋 初次使用 3D 训练馆？3 步快速上手</strong>
+          <strong><Icon as={LuHand} /> 初次使用 3D 训练馆？3 步快速上手</strong>
           <span className="gym-beginner-guide-badge">新手引导</span>
         </div>
         <div className="gym-beginner-guide-steps">
@@ -1419,16 +1421,16 @@ export function GymPrototype() {
           </div>
           <div className="gym-beginner-step">
             <span className="gym-beginner-step-num">② 看示范记组数</span>
-            <p>下方直接看标准肌群示范视频（内测解锁名师实拍），一键记录每组重量×次数</p>
+            <p>下方直接看标准肌群示范视频（内测解锁教练实拍），一键记录每组重量×次数</p>
           </div>
           <div className="gym-beginner-step">
             <span className="gym-beginner-step-num">③ 布置常去场馆</span>
-            <p>点右上角「⚙️ 场馆布置」可自由增删摆放器材、切换 3 套常去健身房存档</p>
+            <p>点右上角「<Icon as={LuSettings} /> 场馆布置」可自由增删摆放器材、切换 3 套常去健身房存档</p>
           </div>
         </div>
         <div className="gym-beginner-guide-foot">
           <span className="gym-beginner-guide-remind">
-            💡 熟悉后可关闭此引导，下次打开首屏直达 3D 场馆（随时可点右上角 ❓ 重看）
+            <Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达 3D 场馆（随时可点右上角 <Icon as={LuCircleHelp} /> 重看）
           </span>
           <button
             type="button"
@@ -1447,7 +1449,7 @@ export function GymPrototype() {
       <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="名师计划场馆跟练">
         <div className="gym-prog-top">
           <div className="gym-prog-title-wrap">
-            <span className="gym-prog-eyebrow"><Sparkles size={13} /> 计划跟练</span>
+            <span className="gym-prog-eyebrow"><Sparkles size={14} /> 计划跟练</span>
             {userPrograms.length > 1 ? (
               <select
                 className="gym-prog-select"
@@ -1511,7 +1513,7 @@ export function GymPrototype() {
               onClick={toggleRestAlert}
               title="组间休息倒计时归零时触发手机震动与轻提示音"
             >
-              {restAlertEnabled ? <Bell size={13} /> : <BellOff size={13} />}
+              {restAlertEnabled ? <Bell size={14} /> : <BellOff size={14} />}
               到点震动响铃
             </button>
             <button
@@ -1522,7 +1524,7 @@ export function GymPrototype() {
               onClick={toggleAutoAdvance}
               title="当前动作练满目标组数且休息结束时，自动推进到下一动作并引导教练走位"
             >
-              <FastForward size={13} />
+              <FastForward size={14} />
               满组自动下一项
             </button>
           </div>
@@ -1597,7 +1599,7 @@ export function GymPrototype() {
                 className={`gym-step-pill${isCurrent ? " is-current" : ""}${isDone ? " is-done" : ""}`}
                 onClick={() => handleSelectProgramStep(ex)}
               >
-                <span className="gym-step-num">{isDone ? <Check size={12} /> : (STEP_CIRCLES[idx] ?? `${idx + 1}.`)}</span>
+                <span className="gym-step-num">{isDone ? <Check size={14} /> : (STEP_CIRCLES[idx] ?? `${idx + 1}.`)}</span>
                 <span className="gym-step-name">{ex.display_name}</span>
                 <small className="gym-step-meta">{doneSets}/{ex.sets}组</small>
               </button>
@@ -1627,7 +1629,7 @@ export function GymPrototype() {
 
         {restDoneNotice ? (
           <div className="gym-rest-done-banner" role="status" data-testid="gym-rest-done-banner">
-            <Bell size={15} />
+            <Bell size={14} />
             <span>{restDoneNotice.text}</span>
             {restDoneNotice.nextEx ? (
               <button
@@ -1707,7 +1709,7 @@ export function GymPrototype() {
       {/* Optimization 2: 多套常去场馆存档（预设槽位 1~3 一键切换与重命名） */}
       <div className="gym-preset-bar" data-testid="gym-preset-bar" role="region" aria-label="常去场馆存档切换">
         <div className="gym-preset-label">
-          <Bookmark size={15} />
+          <Bookmark size={14} />
           <span>常去场馆存档</span>
         </div>
         <div className="gym-preset-slots" role="tablist" aria-label="场馆存档槽位">
@@ -1779,7 +1781,7 @@ export function GymPrototype() {
               setRenamingSlot(library.activeSlot);
             }}
           >
-            <Edit3 size={13} /> 重命名当前场馆
+            <Edit3 size={14} /> 重命名当前场馆
           </button>
         )}
       </div>
@@ -1787,20 +1789,20 @@ export function GymPrototype() {
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
-          <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={17} />3D 场馆</button>
-          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={17} />2D 地图</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => switchView("list")}><LayoutGrid size={17} />精简列表</button>
+          <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={16} />3D 场馆</button>
+          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={16} />2D 地图</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => switchView("list")}><LayoutGrid size={16} />精简列表</button>
         </div>
-        <button type="button" className="gym-overview" onClick={backToOverview}><Home size={17} />回到全馆</button>
+        <button type="button" className="gym-overview" onClick={backToOverview}><Home size={16} />回到全馆</button>
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>
         <label className="gym-toggle"><input type="checkbox" checked={showCoach} onChange={event => setShowCoach(event.target.checked)} />教练</label>
       </div>
       <div className="gym-manage">
-        <button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={17}/>器材库</button>
-        <button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={17}/>{editing ? "完成摆放" : "调整摆放"}</button>
-        {editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={17}/>自动整理</button> : null}
-        <button type="button" className="gym-clear-button" data-testid="gym-clear-all" disabled={library.loading || Boolean(library.error) || library.saving || !machines.length} onClick={clearAllMachines}><Trash2 size={17}/>一键清空</button>
-        <button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error) || library.saving} onClick={async () => { if (await library.save()) setShowLibrary(false); }}><Save size={17}/>{library.saving ? "保存中…" : "保存场馆"}</button>
+        <button type="button" className="gym-add-button" disabled={library.loading || Boolean(library.error)} aria-expanded={showLibrary} onClick={() => setShowLibrary(v => !v)}><Plus size={16}/>器材库</button>
+        <button type="button" className={`gym-edit-button${editing ? " is-active" : ""}`} aria-pressed={editing} disabled={library.loading || Boolean(library.error)} onClick={() => setEditing(v => !v)}><Move size={16}/>{editing ? "完成摆放" : "调整摆放"}</button>
+        {editing ? <button type="button" className="gym-tidy-button" onClick={tidy}><LayoutGrid size={16}/>自动整理</button> : null}
+        <button type="button" className="gym-clear-button" data-testid="gym-clear-all" disabled={library.loading || Boolean(library.error) || library.saving || !machines.length} onClick={clearAllMachines}><Trash2 size={16}/>一键清空</button>
+        <button type="button" className="gym-save-button" disabled={library.loading || Boolean(library.error) || library.saving} onClick={async () => { if (await library.save()) setShowLibrary(false); }}><Save size={16}/>{library.saving ? "保存中…" : "保存场馆"}</button>
         <div className="gym-manage-status">
           <span className={`gym-save-badge ${library.dirty ? "is-dirty" : ""}`} data-testid="gym-save-badge">{library.loading ? "读取中" : library.error ? "未加载" : library.saving ? "保存中" : library.dirty ? "未保存" : "已保存"}</span>
           <p role="status">{library.saveMessage}</p>
@@ -1812,8 +1814,8 @@ export function GymPrototype() {
       {showLibrary && !library.loading && !library.error ? <GymLibraryPicker catalog={library.catalog} ids={ids} onAdd={addMachine} onLocate={locateMachine} onClose={() => setShowLibrary(false)}/> : null}
       <div className="gym-edit-status" role="status">
         {editMessage}
-        {removed ? <button type="button" onClick={undoRemove}><Undo2 size={15}/>撤销移除</button> : null}
-        {clearedBackup ? <button type="button" data-testid="gym-undo-clear" onClick={undoClearAll}><Undo2 size={15}/>撤销清空（恢复 {clearedBackup.items.length} 件器材）</button> : null}
+        {removed ? <button type="button" onClick={undoRemove}><Undo2 size={14}/>撤销移除</button> : null}
+        {clearedBackup ? <button type="button" data-testid="gym-undo-clear" onClick={undoClearAll}><Undo2 size={14}/>撤销清空（恢复 {clearedBackup.items.length} 件器材）</button> : null}
       </div>
       {unavailable ? <p className="gym-notice" role="status">三维视图暂不可用，已切换到 2D 地图，仍可点选器械和试记。</p> : null}
       {reducedMotion ? <p className="gym-notice">已跟随系统减少动态效果。</p> : null}
@@ -1827,7 +1829,7 @@ export function GymPrototype() {
               <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
               <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
               <button type="button" aria-pressed={false} onClick={() => switchView("list")} title="切换为紧凑器材列表模式">列表</button>
-              <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={18} /></button>
+              <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={16} /></button>
             </div>
             {editing && selected ? <div className="gym-float-edit" role="toolbar" aria-label="摆放微调">
               <button type="button" aria-label="向左移动 0.5 米" onClick={() => nudge(-1, 0)}><ArrowLeft size={20}/></button>
@@ -1835,7 +1837,7 @@ export function GymPrototype() {
               <button type="button" aria-label="向下移动 0.5 米" onClick={() => nudge(0, 1)}><ArrowDown size={20}/></button>
               <button type="button" aria-label="向右移动 0.5 米" onClick={() => nudge(1, 0)}><ArrowRight size={20}/></button>
               <button type="button" aria-label="旋转 90°" onClick={rotate}><RotateCw size={20}/></button>
-              <button type="button" className="gym-float-done" onClick={() => setEditing(false)}><Check size={18}/>完成</button>
+              <button type="button" className="gym-float-done" onClick={() => setEditing(false)}><Check size={16}/>完成</button>
             </div> : null}
             {!machines.length ? <div className="gym-empty-overlay" data-testid="gym-empty-overlay">
               <Box size={30}/>
@@ -1883,7 +1885,7 @@ export function GymPrototype() {
                     data-testid="gym-list-expand-3d"
                     onClick={() => switchView("3d")}
                   >
-                    <Box size={13} /> 展开 3D 地图
+                    <Box size={14} /> 展开 3D 地图
                   </button>
                 ) : (
                   <button
@@ -1892,7 +1894,7 @@ export function GymPrototype() {
                     data-testid="gym-collapse-to-list"
                     onClick={() => switchView("list")}
                   >
-                    <LayoutGrid size={13} /> 切换列表模式
+                    <LayoutGrid size={14} /> 切换列表模式
                   </button>
                 )}
               </div>
@@ -1923,7 +1925,7 @@ export function GymPrototype() {
                       <em className="gym-picker-prog-badge">视频</em>
                     ) : null}
                   </strong>
-                  <ChevronRight className="gym-picker-arrow" size={17}/>
+                  <ChevronRight className="gym-picker-arrow" size={16}/>
                 </button>;
               })}
               {view === "list" ? (
@@ -1933,7 +1935,7 @@ export function GymPrototype() {
                   data-testid="gym-list-add-equipment"
                   onClick={() => setShowLibrary(true)}
                 >
-                  <Plus size={15} />
+                  <Plus size={14} />
                   <strong>+ 增删器材</strong>
                 </button>
               ) : null}
@@ -1987,8 +1989,8 @@ export function GymPrototype() {
     </section>
     <section className={`gym-session${records.length === 0 ? " is-empty" : ""}`} aria-label="本页演示记录">
       <div><strong>本页训练与演示记录 <span data-testid="demo-total">{records.length} 组</span></strong>{records.length > 0 ? <p>通过名师计划跟练卡记录的组数已同步写入「训练记录」与「今日计划」。</p> : null}</div>
-      {records.length > 0 ? <button type="button" onClick={() => setRecords([])}><RotateCcw size={15} />清空本页列表</button> : null}
-      {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={15} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
+      {records.length > 0 ? <button type="button" onClick={() => setRecords([])}><RotateCcw size={14} />清空本页列表</button> : null}
+      {records.length ? <ul>{records.slice(-6).reverse().map(record => <li key={record.id}><Check size={14} /><span>{record.machineName} · {record.actionName}</span><b>{formatDemoSet(record)}</b></li>)}</ul> : null}
     </section>
     {demoSheetTarget ? <ExerciseDemoSheet target={demoSheetTarget} onClose={() => setDemoSheetTarget(null)} /> : null}
   </div>;
@@ -2219,8 +2221,8 @@ function MachinePanel({
         <div className="gym-inline-rest-bar" role="status" data-testid="gym-rest-timer">
           <div className="gym-inline-rest-top">
             <span className="gym-inline-rest-time">
-              <Timer size={15} />
-              ⏳ 组间休息 <b>{String(Math.floor(restRemaining / 60)).padStart(2, "0")}:{String(restRemaining % 60).padStart(2, "0")}</b>
+              <Timer size={14} />
+              <Icon as={LuHourglass} /> 组间休息 <b>{String(Math.floor(restRemaining / 60)).padStart(2, "0")}:{String(restRemaining % 60).padStart(2, "0")}</b>
             </span>
             <div className="gym-inline-rest-btns">
               <button
@@ -2289,7 +2291,7 @@ function MachinePanel({
         <span>{machine.note}</span>
       </div>
       <button type="button" className="gym-remove-button is-compact" onClick={onRemove} title="从场馆移除该器材">
-        <Trash2 size={13}/>移除器械
+        <Trash2 size={14}/>移除器械
       </button>
     </div>
 
@@ -2297,7 +2299,7 @@ function MachinePanel({
       <div><button type="button" aria-label="向左移动 0.5 米" onClick={() => onNudge(-1, 0)}><ArrowLeft size={16}/></button><button type="button" aria-label="向上移动 0.5 米" onClick={() => onNudge(0, -1)}><ArrowUp size={16}/></button><button type="button" aria-label="向下移动 0.5 米" onClick={() => onNudge(0, 1)}><ArrowDown size={16}/></button><button type="button" aria-label="向右移动 0.5 米" onClick={() => onNudge(1, 0)}><ArrowRight size={16}/></button><button type="button" className="gym-rotate" onClick={onRotate}><RotateCw size={16}/>旋转 90°</button></div></div> : null}
 
     <div className="gym-coach" data-testid="coach-guidance" data-hidden={!showCoach || viewMode === "list" || Boolean(activeCoachVideo) || undefined}>
-      <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={26} strokeWidth={2} /></span>
+      <span className="gym-coach-face" aria-hidden="true"><PersonStanding size={24} strokeWidth={2} /></span>
       <div className="gym-coach-content" data-testid="coach-demo">
         <p><strong>燃记教练{showCoach ? "" : "（已隐藏）"}</strong>{demo.specific ? `演示：${demo.label}` : demoName === "neutral" ? `动作示意：${action.name}` : "通用讲解示范"}</p>
         <small>{demo.specific ? `教练已在工位循环示范。` : "已匹配下方标准动作视频与步骤图解。"}</small>
@@ -2409,7 +2411,7 @@ function MachinePanel({
 
           {(progEx.note || action.steps || doseLabel(progEx)) ? (
             <details className="gym-prog-note-fold" data-testid="gym-prog-note-fold">
-              <summary>💡 训练法则与动作要领（点击展开）▾</summary>
+              <summary><Icon as={LuLightbulb} /> 训练法则与动作要领（点击展开）▾</summary>
               <div className="gym-prog-card-note">
                 <p><strong>建议法则：</strong>{doseLabel(progEx)}（组间休息 {progEx.rest_seconds} 秒）</p>
                 {progEx.note ? <p><strong>计划提示：</strong>{progEx.note}</p> : null}
@@ -2457,14 +2459,14 @@ function MachinePanel({
                   className="cvp-switch-pill"
                   onClick={() => handleSelectCoachVideo(v)}
                 >
-                  🎬 {v.title} ({v.durationSec}s)
+                  <Icon as={LuClapperboard} /> {v.title} ({v.durationSec}s)
                 </button>
               ))}
             </div>
           ) : null}
           {action.steps ? (
             <details className="gym-prog-note-fold" data-testid="gym-standalone-note-fold">
-              <summary>💡 动作要领与防伤步骤分解（点击展开）▾</summary>
+              <summary><Icon as={LuLightbulb} /> 动作要领与防伤步骤分解（点击展开）▾</summary>
               <div className="gym-prog-card-note">
                 <p>{action.steps}</p>
               </div>

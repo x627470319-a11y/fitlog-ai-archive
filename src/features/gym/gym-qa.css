@@ -43,7 +43,7 @@ html .gym-page .gym-asset-thumb { background: radial-gradient(circle at 50% 40%,
 html .gym-page .gym-edit-status { color: var(--gym-accent-ink); }
 html .gym-page .gym-edit-status button { border-color: #d6d4cf; }
 html .gym-page .gym-edit-button, html .gym-page .gym-tidy-button { border-color: #d6d4cf; color: #1d1f22; }
-html .gym-page .gym-save-badge { color: #4a6b58; }
+html .gym-page .gym-save-badge { color: #675a4e; }
 html .gym-page .gym-save-badge.is-dirty { color: #9b611c; }
 html .gym-page .gym-manage p { color: #5f6368; }
 html .gym-page .gym-session strong span { color: var(--gym-accent-ink); }
@@ -64,7 +64,7 @@ html .gym-page .gym-grid-machine.is-dragging { background: color-mix(in srgb, va
 html .gym-page .gym-grid-machine.is-selected .gym-grid-name { background: var(--gym-accent); color: var(--on-accent); z-index: 3; }
 html .gym-page .gym-grid-icon .gym-machine-symbol { color: #fff; }
 /* #12 地图名字：不超过格子宽度（宽度上限由 GymMap 内联设置），选中时完整显示 */
-html .gym-page .gym-grid-name { overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
+html .gym-page .gym-grid-name { overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-cap); }
 html .gym-page .gym-grid-machine:not(.is-selected) .gym-grid-name { opacity: .9; }
 /* 教练（2D 标记与 3D 同一个人物） */
 html .gym-page .gym-grid-coach-face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--gym-accent); color: var(--on-accent); box-shadow: 0 0 0 3px #fff, 0 6px 12px #0008; }
@@ -75,10 +75,10 @@ html .gym-page .gym-grid-coach[data-state="arrived"]::before { border-color: col
 html .gym-page .gym-coach { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 18px 0; padding: 12px 14px; background: var(--f1, #2a2c31); color: #fff; }
 html .gym-page .gym-coach[data-hidden] { opacity: .7; }
 html .gym-page .gym-coach-face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--gym-accent); color: var(--on-accent); }
-html .gym-page .gym-coach-content p { margin: 0; font-size: 13px; line-height: 1.5; }
-html .gym-page .gym-coach-content strong { display: block; color: #fff; opacity: .8; font-size: 12px; }
-html .gym-page .gym-coach-content small { display: block; margin-top: 4px; color: #ffffffb8; font-size: 11px; line-height: 1.5; }
-html .gym-page .gym-coach-tag { align-self: start; padding: 2px 8px; border-radius: 999px; background: #ffffff22; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
+html .gym-page .gym-coach-content p { margin: 0; font-size: var(--fs-sub); line-height: 1.5; }
+html .gym-page .gym-coach-content strong { display: block; color: #fff; opacity: .8; font-size: var(--fs-cap); }
+html .gym-page .gym-coach-content small { display: block; margin-top: 4px; color: #ffffffb8; font-size: var(--fs-cap); line-height: 1.5; }
+html .gym-page .gym-coach-tag { align-self: start; padding: 2px 8px; border-radius: 999px; background: #ffffff22; color: #fff; font-size: var(--fs-cap); font-weight: 700; white-space: nowrap; }
 html .gym-page .gym-coach-tag.is-specific { background: var(--gym-accent); color: var(--on-accent); }
 
 /* ---- #10 3D 标签：选中色跟随主题；被避让隐藏的标签真正隐藏 ---- */
@@ -91,21 +91,21 @@ html .gym-page .gym-scene-label { max-width: calc(100% - 12px); overflow: hidden
 /* ---- #4 #6 器械选择卡片：编号做角标，名字单行省略，列宽不再溢出 ---- */
 html .gym-page .gym-picker { grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); }
 html .gym-page .gym-picker button { grid-template-columns: 56px minmax(0, 1fr) 16px; gap: 8px; min-height: 68px; padding: 6px 8px 6px 6px; }
-html .gym-page .gym-picker-number { position: absolute; left: 4px; top: 4px; z-index: 1; min-width: 22px; min-height: 18px; padding: 0 5px; border-radius: 999px; background: #ffffffd9; font-size: 10px; line-height: 18px; }
+html .gym-page .gym-picker-number { position: absolute; left: 4px; top: 4px; z-index: 1; min-width: 22px; min-height: 18px; padding: 0 5px; border-radius: 999px; background: #ffffffd9; font-size: var(--fs-cap); line-height: 18px; }
 html .gym-page .gym-picker .gym-equipment-art { width: 56px; height: 54px; }
-html .gym-page .gym-picker button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+html .gym-page .gym-picker button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sub); }
 @media (max-width: 740px) {
   html .gym-page .gym-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  html .gym-page .gym-picker button { grid-template-columns: 46px minmax(0, 1fr); gap: 6px; min-height: 60px; padding: 6px; }
+  html .gym-page .gym-picker button { grid-template-columns: 46px minmax(0, 1fr); gap: 6px; min-height: var(--btn-lg); padding: 6px; }
   html .gym-page .gym-picker .gym-equipment-art { width: 46px; height: 46px; }
   html .gym-page .gym-picker-arrow { display: none; }
-  html .gym-page .gym-picker button strong { font-size: 12.5px; }
+  html .gym-page .gym-picker button strong { font-size: var(--fs-sub); }
 }
 
 /* ---- #11 工具栏：按钮等分一行，状态单独一行 ---- */
 html .gym-page .gym-manage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) ; gap: 8px; align-items: stretch; }
 html .gym-page .gym-manage:has(.gym-tidy-button) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-html .gym-page .gym-manage > button { justify-content: center; min-width: 0; min-height: 44px; padding: 8px 10px; white-space: nowrap; }
+html .gym-page .gym-manage > button { justify-content: center; min-width: 0; min-height: var(--btn-md); padding: 8px 10px; white-space: nowrap; }
 html .gym-page .gym-manage-status { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 html .gym-page .gym-manage-status p { flex: 1; min-width: 0; margin: 0; }
 @media (min-width: 900px) {
@@ -115,16 +115,16 @@ html .gym-page .gym-manage-status p { flex: 1; min-width: 0; margin: 0; }
 }
 @media (max-width: 420px) {
   html .gym-page .gym-manage:has(.gym-tidy-button) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html .gym-page .gym-manage > button { font-size: 13px; padding: 8px 6px; gap: 5px; }
+  html .gym-page .gym-manage > button { font-size: var(--fs-sub); padding: 8px 6px; gap: 5px; }
 }
 
 /* ---- #14 器材库：分类一行横向滚动、40px 高 ---- */
 html .gym-page .gym-library-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
 html .gym-page .gym-library-tabs::-webkit-scrollbar { display: none; }
-html .gym-page .gym-library-tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 13px; }
+html .gym-page .gym-library-tabs button { flex: 0 0 auto; min-height: var(--btn-md); padding: 0 14px; font-size: var(--fs-sub); }
 
 /* ---- #15 小细节：开关和「回到全馆」至少 40px ---- */
-html .gym-page .gym-toggle { min-height: 40px; padding: 0 12px; border: 1px solid #e1e0dc; border-radius: var(--r-pill, 999px); background: #fff; }
+html .gym-page .gym-toggle { min-height: var(--btn-md); padding: 0 12px; border: 1px solid #e1e0dc; border-radius: var(--r-pill, 999px); background: #fff; }
 html .gym-page .gym-toggle:has(input:checked) { border-color: var(--gym-accent-line); background: var(--gym-accent-soft); }
 html .gym-page .gym-toggle input { width: 20px; height: 20px; }
 html .gym-page .gym-overview { min-height: 40px; }
@@ -132,7 +132,7 @@ html .gym-page .gym-overview { min-height: 40px; }
   html .gym-page .gym-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   html .gym-page .gym-room-title { grid-column: 1 / -1; }
   html .gym-page .gym-view-switch { grid-column: 1 / -1; }
-  html .gym-page .gym-view-switch button { flex: 1; min-height: 40px; }
-  html .gym-page .gym-overview { grid-column: 1 / -1; margin: 0; min-height: 40px; font-size: 13px !important; }
+  html .gym-page .gym-view-switch button { flex: 1; min-height: var(--btn-md); }
+  html .gym-page .gym-overview { grid-column: 1 / -1; margin: 0; min-height: 40px; font-size: var(--fs-sub) !important; }
   html .gym-page .gym-toggle { justify-content: center; }
 }

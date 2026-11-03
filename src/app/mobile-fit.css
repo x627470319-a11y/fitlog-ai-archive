@@ -59,15 +59,15 @@ html body .gym-page .mgym-topbar-right {
   [data-testid="coach-video-speed"],
   [data-testid="coach-video-fit-toggle"],
   [data-testid="coach-video-fullscreen"] {
-    min-height: 40px;
+    min-height: var(--btn-md);
   }
   html body .gym-page .mgym-dial-step {
     min-width: 44px;
     min-height: 44px;
   }
   .food-row-add {
-    width: 40px;
-    height: 40px;
+    width: var(--btn-md);
+    height: var(--btn-md);
     flex-shrink: 0;
   }
 }
@@ -87,14 +87,14 @@ html body .gym-page .mgym-topbar-right {
   html body details > summary,
   html body a.button.small-btn,
   html body [data-testid="today-go-gym"] {
-    /* !important: mobile.css sets `.mini-action.is-compact-btn {min-height:32px !important}`
-       and `.hero-merged-panel .daily-action-buttons .button {min-height:38px}` */
-    min-height: 40px !important;
+    /* !important: mobile.css sets `.mini-action.is-compact-btn {min-height:var(--btn-sm) !important}`
+       and `.hero-merged-panel .daily-action-buttons .button {min-height:var(--btn-sm)}` */
+    min-height: var(--btn-md) !important;
   }
   html body .tiny-icon-btn,
   html body .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn,
   html body .cvp-float-pill {
-    min-width: 40px;
+    min-width: var(--btn-md);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -144,14 +144,14 @@ html body .gym-page .mgym-topbar-right {
     flex: 1 1 auto;
     min-width: 0;
     text-align: center;
-    font-size: clamp(22px, 6.4vw, 30px);
+    font-size: var(--fs-display);
   }
   html body .gym-page .mgym-dial-step {
     flex: 0 0 auto;
-    min-width: 40px;
+    min-width: var(--btn-md);
     min-height: 44px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: var(--fs-cap);
   }
 }
 
@@ -164,24 +164,24 @@ html body .app-main {
 @media (pointer: coarse), (max-width: 760px) {
   html body .meal-capture-row .button.small-btn,
   html body .meal-capture-row label.button {
-    min-height: 40px !important;
+    min-height: var(--btn-md) !important;
   }
   html body .favorite-chip {
-    min-height: 40px;
+    min-height: var(--btn-md);
   }
   html body .pg-chips .pg-chip,
   html body .pg-chip.small {
-    min-height: 40px;
+    min-height: var(--btn-md);
   }
   html body .pg-pill-cta,
   html body .pg-detail-link,
   html body [data-testid="program-detail-link"] {
-    min-height: 40px;
+    min-height: var(--btn-md);
     display: inline-flex;
     align-items: center;
   }
   html body .exercise-goto-gym-link {
-    min-height: 40px;
+    min-height: var(--btn-md);
     display: inline-flex;
     align-items: center;
   }
@@ -196,7 +196,7 @@ html body .gym-page fieldset.gym-actions label:has(input:checked) .gym-action-mu
   color: #8a3d0f; background: rgba(255, 138, 61, 0.16);
 }
 @media (max-width: 760px) {
-  html body button.pg-chip.small, html body a.pg-chip.small { min-height: 40px; }
+  html body button.pg-chip.small, html body a.pg-chip.small { min-height: var(--btn-md); }
 }
 html body .gym-page fieldset.gym-actions.is-top-pills label.is-selected .gym-action-muscle-tag {
   color: #8a3d0f; background: rgba(255, 138, 61, 0.16);

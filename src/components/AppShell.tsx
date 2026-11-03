@@ -162,11 +162,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : null}
             {user.role === "admin" ? (
               <Link href="/admin" aria-label="管理员后台" title="管理员后台">
-                <Shield size={17} />
+                <Shield size={16} />
               </Link>
             ) : null}
             <button type="button" onClick={requestLogout} aria-label="退出登录">
-              <LogOut size={17} />
+              <LogOut size={16} />
             </button>
           </div>
         ) : null}

@@ -78,7 +78,7 @@ export default function SetupPage() {
         {error ? <ErrorBlock message={error} /> : null}
 
         <button className="button primary full" type="submit" disabled={busy}>
-          <ShieldCheck size={18} />
+          <ShieldCheck size={16} />
           {busy ? "初始化中..." : "创建管理员"}
         </button>
       </form>

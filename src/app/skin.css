@@ -39,7 +39,7 @@ h3 {
 
 .brand strong {
   font-family: var(--font-head);
-  font-size: 20px;
+  font-size: var(--fs-h1);
   font-weight: var(--fw-head);
 }
 
@@ -108,7 +108,7 @@ h3 {
 }
 
 .page-header h1 {
-  font-size: 30px;
+  font-size: var(--fs-display);
   letter-spacing: -0.3px;
 }
 
@@ -208,7 +208,7 @@ h3 {
 }
 
 .button {
-  min-height: 48px;
+  min-height: var(--btn-md);
   padding: 0 20px;
 }
 
@@ -301,7 +301,7 @@ input[type="radio"] {
   gap: 6px;
   padding: 0 13px;
   border-radius: var(--r-pill);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: var(--fw-strong);
 }
 
@@ -341,7 +341,7 @@ input[type="radio"] {
 
 .theme-entry small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 
 .theme-entry-icon {
@@ -392,19 +392,19 @@ input[type="radio"] {
 
 .theme-swatch strong,
 .theme-skin-option strong {
-  font-size: 14px;
+  font-size: var(--fs-sub);
 }
 
 .theme-swatch small,
 .theme-skin-option small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-cap);
 }
 
 .theme-swatch-chip {
   display: flex;
   width: 100%;
-  height: 46px;
+  height: var(--btn-md);
   align-items: center;
   gap: 6px;
   padding: 0 10px;
@@ -446,7 +446,7 @@ input[type="radio"] {
   display: grid;
   gap: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
 }
 
@@ -464,7 +464,7 @@ input[type="radio"] {
 
 .theme-suggestions button {
   width: 30px;
-  height: 30px;
+  height: var(--btn-sm);
   border: 3px solid var(--card);
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--line);
@@ -477,7 +477,7 @@ input[type="radio"] {
 .theme-contrast {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 
 .theme-skin-grid {
@@ -507,14 +507,14 @@ input[type="radio"] {
 
 .theme-skin-sample b {
   font-family: var(--font-num);
-  font-size: 18px;
+  font-size: var(--fs-h2);
   font-weight: var(--fw-num);
 }
 
 .theme-status {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   text-align: center;
 }
@@ -551,7 +551,7 @@ input[type="radio"] {
 .theme-preview-card > strong {
   font-family: var(--font-head);
   font-weight: var(--fw-head);
-  font-size: 17px;
+  font-size: var(--fs-num);
 }
 
 .theme-pill {
@@ -560,7 +560,7 @@ input[type="radio"] {
   gap: 4px;
   padding: 4px 11px;
   border-radius: var(--r-pill);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
 }
 
@@ -621,7 +621,7 @@ input[type="radio"] {
 }
 
 .theme-preview-days b {
-  font-size: 11px;
+  font-size: var(--fs-cap);
   font-weight: 600;
 }
 
@@ -656,7 +656,7 @@ input[type="radio"] {
 
 .theme-preview-accent strong,
 .theme-preview-block strong {
-  font-size: 46px;
+  font-size: var(--fs-display);
   line-height: 1;
 }
 
@@ -685,7 +685,7 @@ input[type="radio"] {
 
 .theme-preview-eyebrow {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 
 .theme-preview-tags {
@@ -720,7 +720,7 @@ input[type="radio"] {
   border-radius: var(--r-pill);
   background: var(--card);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   box-shadow: var(--skin-shadow);
 }
@@ -735,16 +735,16 @@ input[type="radio"] {
 
 /* 训练馆（2D/3D）仍是独立样式（gym-redo 分支在改），内部区块锁回浅色基底，保证任何配色下可读 */
 .gym-page > :not(.page-header):not(nav) {
-  --text: #15201b;
+  --text: #1e1a17;
   --muted: #617168;
-  --border: #dce5dc;
-  --line: #dce5dc;
+  --border: #e5e0dc;
+  --line: #e5e0dc;
   --card: #ffffff;
-  --card-2: #fbfcfb;
+  --card-2: #fcfcfb;
   --surface: #f4f6f2;
-  --block: #15201b;
+  --block: #1e1a17;
   --on-block: #ffffff;
-  color: #15201b;
+  color: #1e1a17;
 }
 
 .theme-settings {

@@ -10,7 +10,7 @@ export default function NotFound() {
         <h1>页面不存在</h1>
         <p>这个链接可能已经失效，或者地址输错了。</p>
         <div className="status-page-actions">
-          <Link className="button primary" href="/"><Home size={18} />回到首页</Link>
+          <Link className="button primary" href="/"><Home size={16} />回到首页</Link>
           <Link className="button secondary" href="/training">去训练</Link>
         </div>
       </section>

@@ -89,7 +89,7 @@ function ProgramsList() {
         <h1>名师计划</h1>
         <p>挑一套计划，加入你的训练，再一键把器材摆进场馆。</p>
       </div>
-      <span className="pg-badge-test" data-testid="programs-tier-badge">{canViewCoachRealVideo ? "内测 · 名师实拍已解锁" : "公开 · 标准肌群示范"}</span>
+      <span className="pg-badge-test" data-testid="programs-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>
     </div>
     <nav className="pg-chips" aria-label="名师计划">
       <Link className="pg-chip" href="/programs" aria-current={tab === "library" ? "page" : undefined}>计划库</Link>
@@ -152,7 +152,7 @@ function ProgramsList() {
                 <Link className="pg-card-link pg-card-body" href={`/programs/${p.slug}`}>
                   <div className="pg-card-title-row">
                     <h2>{p.title}</h2>
-                    {flagship ? <span className="pg-flagship-pill"><Sparkles size={11} /> 主推</span> : null}
+                    {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} /> 主推</span> : null}
                   </div>
                   <p>{p.subtitle}</p>
                   <div className="pg-tags">
@@ -164,10 +164,10 @@ function ProgramsList() {
                 {flagship ? (
                   <div className="pg-row pg-flagship-cta" style={{ position: "relative", zIndex: 2 }}>
                     <button type="button" className="pg-btn accent" style={{ flex: 1 }} onClick={() => quickAdd(p)} disabled={adding === p.slug}>
-                      <Plus size={18} /> {adding === p.slug ? "正在加入…" : "加入我的训练"}
+                      <Plus size={16} /> {adding === p.slug ? "正在加入…" : "加入我的训练"}
                     </button>
                     <Link className="pg-detail-link is-dark" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
-                      查看详情 <ChevronRight size={15} />
+                      查看详情 <ChevronRight size={14} />
                     </Link>
                   </div>
                 ) : (
@@ -178,10 +178,10 @@ function ProgramsList() {
                       onClick={() => quickAdd(p)}
                       disabled={adding === p.slug}
                     >
-                      <Plus size={15} /> {adding === p.slug ? "正在加入…" : "加入训练"}
+                      <Plus size={14} /> {adding === p.slug ? "正在加入…" : "加入训练"}
                     </button>
                     <Link className="pg-detail-link" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
-                      查看详情 <ChevronRight size={15} />
+                      查看详情 <ChevronRight size={14} />
                     </Link>
                   </div>
                 )}
@@ -190,7 +190,7 @@ function ProgramsList() {
             {g.coach?.slug === "coach-a" && (goal === "全部" || goal === "减脂" || goal === "增肌") ? <article className="pg-card is-diet-tool" data-testid="diet-card" style={{ cursor: "pointer" }} onClick={(e) => { const target = e.target as HTMLElement | null; if (target?.closest("button, a")) return; router.push("/programs/diet"); }}>
               <span className="pg-weeks">饮食工具</span>
               <div className="pg-art-tile is-diet" aria-hidden="true">
-                <Utensils size={28} />
+                <Utensils size={24} />
               </div>
               <Link className="pg-card-link pg-card-body" href="/programs/diet">
                 <div className="pg-card-title-row">
@@ -205,7 +205,7 @@ function ProgramsList() {
               </Link>
               <div className="pg-row pg-diet-cta" style={{ position: "relative", zIndex: 1 }}>
                 <Link className="pg-btn pg-btn-charcoal full" style={{ flex: 1 }} href="/programs/diet">
-                  <Utensils size={18} /> 算我的饮食目标
+                  <Utensils size={16} /> 算我的饮食目标
                 </Link>
               </div>
             </article> : null}

@@ -1,7 +1,7 @@
 /* QA2 fixes (2026-10-21). Kept in its own file so it merges cleanly with other branches. */
 
 /* #9 settings: range hint + invalid state */
-.field-hint { display: block; margin-top: 4px; font-size: 12px; color: var(--muted, #7a6a5d); }
+.field-hint { display: block; margin-top: 4px; font-size: var(--fs-cap); color: var(--muted, #7a6a5d); }
 .field-invalid .field-hint { color: var(--danger, #c62828); font-weight: 600; }
 .field-invalid input { border-color: var(--danger, #c62828) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger, #c62828) 18%, transparent); }
 
@@ -9,7 +9,7 @@
 .meal-editor-error { padding: 0 16px; }
 
 /* QA2 #14 */
-.exercise-result-count { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+.exercise-result-count { margin: 0; color: var(--muted); font-size: var(--fs-sub); font-weight: 700; }
 
 /* QA2 #17: desktop food library showed 2 tall cards per row. */
 @media (min-width: 1024px) {
@@ -27,21 +27,21 @@
 .guest-logout-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px max(16px, var(--sa-right, 0px)) calc(20px + var(--safe-bottom, 0px)) max(16px, var(--sa-left, 0px)); }
 .guest-logout-backdrop { position: absolute; inset: 0; border: 0; background: rgba(0, 0, 0, 0.45); cursor: pointer; }
 .guest-logout-card { position: relative; width: min(420px, 100%); display: grid; gap: 12px; padding: 20px; border-radius: var(--r-lg); background: var(--card); color: var(--text); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6); }
-.guest-logout-card h2 { margin: 0; font-size: 18px; }
-.guest-logout-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.guest-logout-card h2 { margin: 0; font-size: var(--fs-h2); }
+.guest-logout-card p { margin: 0; color: var(--muted); font-size: var(--fs-sub); line-height: 1.6; }
 .guest-logout-actions { display: grid; gap: 8px; }
-.guest-logout-actions .button { width: 100%; min-height: 44px; justify-content: center; }
+.guest-logout-actions .button { width: 100%; min-height: var(--btn-md); justify-content: center; }
 .guest-logout-actions .button.ghost { border: 0; background: transparent; color: var(--muted); }
 
 /* QA2 #23: touch targets ≥ 40px (were 16–30px) */
-.mini-action { min-height: 40px; padding-inline: 12px; }
+.mini-action { min-height: var(--btn-md); padding-inline: 12px; }
 .auth-inline-link a,
 .checkbox-row input[type="checkbox"] { width: 22px; min-width: 22px; height: 22px; }
 /* 3D labels keep their size on purpose (overflow:hidden + 10 labels); the machine picker below (68px rows) is the touch-friendly path. */
 
 /* QA2 #20: was TrainingViews.module.css */
 .training-views { display: inline-flex; gap: 6px; align-items: center; align-self: flex-start; width: fit-content; padding: 0; background: transparent; }
-.training-views a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: var(--bw) solid var(--line); border-radius: var(--r-pill); background: var(--card); box-shadow: var(--skin-shadow); font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.training-views a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: var(--bw) solid var(--line); border-radius: var(--r-pill); background: var(--card); box-shadow: var(--skin-shadow); font-size: var(--fs-sub); font-weight: 600; color: var(--text); white-space: nowrap; }
 .training-views a[aria-current="page"] { background: var(--block); border-color: var(--block); color: var(--on-block); font-weight: 700; }
 .training-views a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 

@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
             {error ? <ErrorBlock message={error} /> : null}
             {!token ? <ErrorBlock message="重置链接缺少令牌，请联系管理员重新生成。" /> : null}
             <button className="button primary full" type="submit" disabled={busy || !token}>
-              <LockKeyhole size={18} />
+              <LockKeyhole size={16} />
               {busy ? "更新中..." : "更新密码"}
             </button>
           </>

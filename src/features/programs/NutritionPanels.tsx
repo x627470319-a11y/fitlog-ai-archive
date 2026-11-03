@@ -46,7 +46,7 @@ function ApplyTargets({ target, kg, settings, label }: { target: MacroTarget; kg
     <strong><Target size={16} /> 设为我的饮食目标</strong>
     <p className="pg-muted">按{label}，会把饮食页的目标改成：蛋白质 <b>{next.target_protein} g/天</b>，热量约 <b>{next.target_calories} 千卡/天</b>。
       {settings ? `（现在是 蛋白质 ${settings.target_protein} g、${settings.target_calories} 千卡）` : ""}</p>
-    <p className="pg-muted" style={{ fontSize: 12 }}>燃记教练 只按克数吃，不算热量；这里的千卡是燃记按碳水、蛋白质 4 千卡/克，脂肪 9 千卡/克，用区间中间值换算的，方便饮食页记录对照。</p>
+    <p className="pg-muted" style={{ fontSize: "var(--fs-cap)" }}>燃记教练 只按克数吃，不算热量；这里的千卡是燃记按碳水、蛋白质 4 千卡/克，脂肪 9 千卡/克，用区间中间值换算的，方便饮食页记录对照。</p>
     <div className="pg-row">
       <button className="pg-btn accent" onClick={apply} disabled={state === "busy" || !kg} data-testid="nu-apply-btn">{state === "busy" ? "正在保存…" : "设为饮食目标"}</button>
       {state === "done" ? <span className="pg-nu-ok" data-testid="nu-applied"><Check size={16} /> 已保存，<Link href="/food">去饮食页看看</Link></span> : null}
@@ -80,7 +80,7 @@ export function DietPlanner() {
         </div></div>
       </div>
       {kg ? <MacroTiles target={target} kg={kg} /> : <div className="pg-msg">先填体重。</div>}
-      <p className="pg-muted" style={{ fontSize: 12, margin: 0 }}>体质只影响碳水；蛋白质和脂肪按训练次数取区间。体重和训练次数默认读取你的设置，这里改动不会保存到设置。</p>
+      <p className="pg-muted" style={{ fontSize: "var(--fs-cap)", margin: 0 }}>体质只影响碳水；蛋白质和脂肪按训练次数取区间。体重和训练次数默认读取你的设置，这里改动不会保存到设置。</p>
     </section>
     {kg ? <ApplyTargets target={target} kg={kg} settings={settings} label={`${b.label}、${BODY_TYPE_LABELS[body]}的起始量`} /> : null}
     <section className="pg-section"><h2>起始表 <small>每公斤体重的克数</small></h2>
@@ -119,7 +119,7 @@ export function FatLossNutrition() {
           <td>{kg ? gramsLabel(t.fat, kg) : "—"}<br /><small>{female ? p.fat[1] : p.fat[0]} g/kg</small></td>
         </tr>; })}</tbody>
       </table></div>
-      <p className="pg-muted" style={{ fontSize: 12, margin: 0 }}>每段之间插一天高碳日，可以吃点自己喜欢吃的。碳水一天分 3–4 顿平均吃。点一行可以把那一段设为饮食目标。</p>
+      <p className="pg-muted" style={{ fontSize: "var(--fs-cap)", margin: 0 }}>每段之间插一天高碳日，可以吃点自己喜欢吃的。碳水一天分 3–4 顿平均吃。点一行可以把那一段设为饮食目标。</p>
     </div>
     {kg ? <ApplyTargets target={phaseTarget(current, female)} kg={kg} settings={settings} label={`「${current.label}」（${current.days}）`} /> : null}
   </section>;

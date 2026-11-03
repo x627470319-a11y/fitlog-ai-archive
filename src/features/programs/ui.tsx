@@ -294,11 +294,11 @@ export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarg
       <span className="pg-ex-badge">
         {coachVideo ? (
           <>
-            <Play size={10} fill="currentColor" />{" "}
-            {isCoachReal ? `名师视频 ${coachVideo.durationSec}s` : `标准视频 ${coachVideo.durationSec}s`}
+            <Play size={14} fill="currentColor" />{" "}
+            {isCoachReal ? `教练视频 ${coachVideo.durationSec}s` : `标准视频 ${coachVideo.durationSec}s`}
           </>
         ) : hasVideo ? (
-          <><Play size={10} fill="currentColor" /> 动作视频</>
+          <><Play size={14} fill="currentColor" /> 动作视频</>
         ) : (
           "动作图解"
         )}

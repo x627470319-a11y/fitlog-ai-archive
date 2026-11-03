@@ -78,9 +78,9 @@ export default function UpgradeGuestPage() {
         </div>
 
         <div className="upgrade-preserved-list">
-          <span><CheckCircle2 size={17} /> 饮食和照片记录</span>
-          <span><CheckCircle2 size={17} /> 训练和当前计划</span>
-          <span><CheckCircle2 size={17} /> 身体设置与今日额度</span>
+          <span><CheckCircle2 size={16} /> 饮食和照片记录</span>
+          <span><CheckCircle2 size={16} /> 训练和当前计划</span>
+          <span><CheckCircle2 size={16} /> 身体设置与今日额度</span>
         </div>
 
         <label>
@@ -110,7 +110,7 @@ export default function UpgradeGuestPage() {
         {error ? <ErrorBlock message={error} /> : null}
 
         <button className="button primary full" type="submit" disabled={busy}>
-          <UserPlus size={18} />
+          <UserPlus size={16} />
           {busy ? "保存中..." : "创建账号并保留记录"}
         </button>
         <p className="auth-link"><Link href="/">暂时继续试用</Link></p>

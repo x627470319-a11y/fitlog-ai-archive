@@ -76,7 +76,7 @@ export default function ThemeSettingsPage() {
         <div className="section-head">
           <div>
             <h2>
-              <Palette size={18} /> 配色
+              <Palette size={16} /> 配色
             </h2>
             <p>5 套预设，或者挑一个主色自动搭配。</p>
           </div>
@@ -153,7 +153,7 @@ export default function ThemeSettingsPage() {
         <div className="section-head">
           <div>
             <h2>
-              <Sparkles size={18} /> 皮肤
+              <Sparkles size={16} /> 皮肤
             </h2>
             <p>只换圆角、描边、字重和质感，配色不变。</p>
           </div>
@@ -173,7 +173,7 @@ export default function ThemeSettingsPage() {
               </span>
               <strong>{SKINS[id].name}</strong>
               <small>{SKINS[id].note}</small>
-              {theme.skin === id ? <Check className="theme-check" size={18} /> : null}
+              {theme.skin === id ? <Check className="theme-check" size={16} /> : null}
             </button>
           ))}
         </div>
@@ -216,7 +216,7 @@ function SwatchButton({
       </span>
       <strong>{name}</strong>
       <small>{note}</small>
-      {active ? <Check className="theme-check" size={18} /> : null}
+      {active ? <Check className="theme-check" size={16} /> : null}
     </button>
   );
 }
@@ -263,10 +263,10 @@ function ThemePreviewCard() {
         </button>
         <div className="theme-preview-tags">
           <span className="theme-pill accent">
-            <Check size={12} /> 早餐
+            <Check size={14} /> 早餐
           </span>
           <span className="theme-pill line">
-            <Plus size={12} /> 晚餐
+            <Plus size={14} /> 晚餐
           </span>
         </div>
       </div>

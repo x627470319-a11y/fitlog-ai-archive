@@ -1,0 +1,33 @@
+.button.small-btn
+.daily-action-eyebrow .module-icon
+.gym-compact-pill,
+.workout-reminder-trigger
+.gym-edit-status button
+.gym-float-view button
+.gym-library-actions button
+.gym-library-heading button
+.gym-place-tools button
+.gym-prog-next-btn
+.gym-teaching button
+.hero-merged-panel .daily-action-buttons .button
+.mini-action
+.mini-action.is-compact-btn
+.pg-btn.small
+.pg-chip
+.pg-chip.small
+.pg-pill-cta
+.theme-suggestions button
+.topbar-user button
+.training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-timer-btn,
+.training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn
+/* !important: mobile.css sets `.mini-action.is-compact-btn
+/* #18 chips and small buttons reach 40–44px */
+.pg-chip.small
+`
+       and `.hero-merged-panel .daily-action-buttons .button
+html .gym-page .gym-picker.is-icon-grid > button
+html .gym-page .gym-prog-btn-row .gym-primary.is-mini-demo
+html .gym-page .gym-prog-btn-row .gym-prog-log-btn
+html .gym-page .gym-prog-log-btn.is-during-rest
+html .gym-page .gym-teaching-button.is-compact-fold
+html .gym-page fieldset.gym-actions.is-top-pills label

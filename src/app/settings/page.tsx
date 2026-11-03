@@ -180,7 +180,7 @@ export default function SettingsPage() {
           <strong>主题与外观</strong>
           <small>5 套配色 + 自定义主色，柔和 / 扁平两种皮肤</small>
         </span>
-        <ChevronRight size={18} />
+        <ChevronRight size={16} />
       </Link>
       <Link className="panel theme-entry" href="/onboarding" data-testid="settings-onboarding">
         <span className="theme-entry-icon">
@@ -190,7 +190,7 @@ export default function SettingsPage() {
           <strong>重新做入门问卷</strong>
           <small>重新推荐训练计划，并更新每日热量和蛋白目标</small>
         </span>
-        <ChevronRight size={18} />
+        <ChevronRight size={16} />
       </Link>
       {error ? <ErrorBlock message={error} /> : null}
 
@@ -297,7 +297,7 @@ export default function SettingsPage() {
           {message ? <div className="inline-message">{message}</div> : null}
           {error ? <ErrorBlock message={error} /> : null}
           <button className="button primary full" type="submit" disabled={busy}>
-            <Save size={18} />
+            <Save size={16} />
             {busy ? "保存中..." : "保存设置"}
           </button>
         </form>
@@ -319,7 +319,7 @@ export default function SettingsPage() {
             </label>
             <NumberField label="体重 kg" value={weightValue || settings.weight_kg} onChange={setWeightValue} />
             <button className="button secondary" type="submit" disabled={weightBusy}>
-              <Plus size={18} />
+              <Plus size={16} />
               {weightBusy ? "保存中..." : "保存体重"}
             </button>
           </form>
@@ -352,7 +352,7 @@ export default function SettingsPage() {
 
       {/* Mobile #19: logout lives at the bottom of 我的 (with confirmation), not only as the top-bar icon. */}
       <button className="button secondary full settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("fitlog:logout-request"))}>
-        <LogOut size={18} />
+        <LogOut size={16} />
         退出登录
       </button>
     </div>

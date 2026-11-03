@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { BookOpen as LuBookOpen, CircleHelp as LuCircleHelp, Hand as LuHand, Lightbulb as LuLightbulb, Plus as LuPlus, Timer as LuTimer, Trophy as LuTrophy } from "lucide-react";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -416,16 +418,16 @@ export default function TrainingPage() {
         <TrainingViews active="records" />
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
           <WorkoutReminderTrigger />
-          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}>
+          <Link className="gym-compact-pill" href="/exercises" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid var(--line, #d5dce4)", background: "var(--surface-muted, #f4f6f9)", color: "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}>
             <Library size={14} /> 动作库
           </Link>
           <button
             type="button"
             data-testid="training-guide-reopen"
             onClick={toggleTrainingGuide}
-            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showTrainingGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showTrainingGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, lineHeight: 1.2 }}
           >
-            ❓ 玩法引导
+            <Icon as={LuCircleHelp} /> 玩法引导
           </button>
         </div>
       </header>
@@ -433,11 +435,11 @@ export default function TrainingPage() {
       {showTrainingGuide ? (
         <section data-testid="training-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "11px 13px", borderRadius: "14px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-            <strong style={{ fontSize: "13px", fontWeight: 800, color: "#181c22" }}>👋 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
+            <strong style={{ fontSize: "var(--fs-sub)", fontWeight: 700, color: "#181c22" }}><Icon as={LuHand} /> 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
-            <span style={{ fontSize: "12px", color: "#654328", fontWeight: 600 }}>💡 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 ❓ 重看）</span>
-            <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} style={{ padding: "5px 12px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "12px", fontWeight: 800, cursor: "pointer" }}>
+            <span style={{ fontSize: "var(--fs-cap)", color: "#654328", fontWeight: 600 }}><Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 <Icon as={LuCircleHelp} /> 重看）</span>
+            <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} style={{ padding: "5px 12px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}>
               ✕ 我熟悉了，收起引导
             </button>
           </div>
@@ -464,7 +466,7 @@ export default function TrainingPage() {
                   onClick={() => deleteTemplate(template)}
                   disabled={deletingTemplateId === template.id}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={14} />
                 </button>
               </div>
             ))}
@@ -556,7 +558,7 @@ export default function TrainingPage() {
 
         <div className="sticky-save-bar">
           <button className="button primary full" type="submit" disabled={busy}>
-            <Save size={17} />
+            <Save size={16} />
             {busy ? "保存中..." : "保存训练记录"}
           </button>
         </div>
@@ -565,7 +567,7 @@ export default function TrainingPage() {
         <div className="rest-timer is-compact-bar">
           <div className="rest-timer-head">
             <div className="rest-timer-inline-title">
-              <span>⏱ 组间休息</span>
+              <span><Icon as={LuTimer} /> 组间休息</span>
               <strong>{formatTimer(timerRemaining || timerSeconds)}</strong>
               <em className={timerCompleted ? "timer-status done" : timerRunning ? "timer-status running" : "timer-status"}>
                 {timerCompleted ? "休息结束" : timerRunning ? "计时中" : timerRemaining > 0 ? "已暂停" : "点秒数开始"}
@@ -579,15 +581,15 @@ export default function TrainingPage() {
               ))}
               {timerRunning ? (
                 <button className="icon-button ghost tiny-icon-btn" type="button" onClick={pauseTimer} aria-label="暂停计时器">
-                  <Pause size={15} />
+                  <Pause size={14} />
                 </button>
               ) : timerRemaining > 0 ? (
                 <button className="icon-button ghost tiny-icon-btn" type="button" onClick={resumeTimer} aria-label="继续计时器">
-                  <Play size={15} />
+                  <Play size={14} />
                 </button>
               ) : null}
               <button className="icon-button ghost tiny-icon-btn" type="button" onClick={resetTimer} aria-label="重置计时器">
-                <TimerReset size={15} />
+                <TimerReset size={14} />
               </button>
             </div>
           </div>
@@ -600,7 +602,7 @@ export default function TrainingPage() {
 
         {/* 选填项（时长、备注、保存模板）默认收起 */}
         <details className="training-optional-fold" data-testid="training-optional-fold">
-          <summary>➕ 选填：时长 / 训练备注 / 存为常用模板 ▾</summary>
+          <summary><Icon as={LuPlus} /> 选填：时长 / 训练备注 / 存为常用模板 ▾</summary>
           <div className="training-optional-body">
             {logMode !== "timed" ? (
               <NumberField
@@ -636,7 +638,7 @@ export default function TrainingPage() {
         {selectedExercise ? (
           <details className="selected-exercise-fold" data-testid="selected-exercise-fold">
             <summary>
-              <span>📖 动作要领与图解：{selectedExercise.name}</span>
+              <span><Icon as={LuBookOpen} /> 动作要领与图解：{selectedExercise.name}</span>
               <small>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · 展开 ▾</small>
             </summary>
             <div className="selected-exercise">
@@ -674,7 +676,7 @@ export default function TrainingPage() {
 
       <details className="panel dashboard-details compact-fold" data-testid="training-stats-fold">
         <summary>
-          <span>🏆 本周部位覆盖与动作最大重量 PR</span>
+          <span><Icon as={LuTrophy} /> 本周部位覆盖与动作最大重量 PR</span>
           <small>点击展开</small>
         </summary>
         <div className="dashboard-details-body">

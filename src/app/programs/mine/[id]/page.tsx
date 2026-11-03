@@ -114,7 +114,7 @@ export default function MyProgramPage() {
 
     <section className="pg-card tone-block pg-hero">
       <label className="pg-muted" style={{ color: "inherit", opacity: .7 }} htmlFor="pg-title">计划名称</label>
-      <input id="pg-title" className="pg-input" style={{ fontSize: 20, fontWeight: 800, background: "transparent", color: "inherit", borderColor: "var(--f2)" }} value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
+      <input id="pg-title" className="pg-input" style={{ fontSize: "var(--fs-h1)", fontWeight: 700, background: "transparent", color: "inherit", borderColor: "var(--f2)" }} value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
       <div className="pg-tags">
         {program.customized || dirty ? <span className="pg-tag">已个性化</span> : <span className="pg-tag ghost">原版</span>}
         <span className="pg-tag ghost">{program.coach_display_name || "燃记编辑部"} · {program.source_title}</span>
@@ -175,15 +175,15 @@ export default function MyProgramPage() {
           {e.reps_label ? <span className="pg-muted">原计划：{doseLabel(e)}</span> : null}
           {e.match === "none" ? <span className="pg-muted">动作库暂无这个动作：可以照常训练，或点「换」选库里的动作，场馆才能关联器材。</span> : null}
         </div>)}
-        <button className="pg-btn ghost full" onClick={() => setPicker({ day: day.day_index })}><Plus size={18} /> 添加动作</button>
+        <button className="pg-btn ghost full" onClick={() => setPicker({ day: day.day_index })}><Plus size={16} /> 添加动作</button>
       </div>)}
     </section>
 
     {error ? <ErrorBlock message={error} /> : null}
     {message ? <div className="pg-msg ok" role="status">{message}</div> : null}
     <div className="pg-actions pg-actions-sticky">
-      <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={18} /> 一键加入场馆</button>
-      <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={18} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
+      <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={16} /> 一键加入场馆</button>
+      <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={16} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
     </div>
     <button className="pg-btn ghost small" style={{ justifySelf: "start" }} onClick={removeCopy}><Trash2 size={14} /> 删除这份计划</button>
 

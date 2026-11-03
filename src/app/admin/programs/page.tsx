@@ -49,7 +49,7 @@ export default function AdminProgramsPage() {
   return <div className="pg-page" data-testid="admin-programs">
     <div className="pg-row"><Link className="pg-icon-btn" href="/admin" aria-label="返回管理员后台"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">管理员后台</span><span className="pg-spacer" />
-      <button className="pg-icon-btn" onClick={load} aria-label="刷新"><RefreshCw size={15} /></button></div>
+      <button className="pg-icon-btn" onClick={load} aria-label="刷新"><RefreshCw size={14} /></button></div>
     <div className="pg-head"><div><h1>名师计划 · 内测</h1><p>名师入驻、计划内容和内测名单。未授权的名师和计划不会出现在用户端。</p></div></div>
     {error ? <ErrorBlock message={error} /> : null}
     {message ? <div className="pg-msg ok" role="status">{message}</div> : null}
@@ -137,7 +137,7 @@ export default function AdminProgramsPage() {
 
     <section className="pg-section" data-testid="nutrition-admin-notes">
       <h2>饮食内容 · 内部备注 <small>只在管理后台显示</small></h2>
-      {NUTRITION_ADMIN_NOTES.map((n) => <div key={n.title} className="pg-card"><strong style={{ fontSize: 14 }}>{n.title}</strong>
+      {NUTRITION_ADMIN_NOTES.map((n) => <div key={n.title} className="pg-card"><strong style={{ fontSize: "var(--fs-sub)" }}>{n.title}</strong>
         <ul className="pg-list pg-muted">{n.lines.map((l) => <li key={l}>{l}</li>)}</ul></div>)}
     </section>
 

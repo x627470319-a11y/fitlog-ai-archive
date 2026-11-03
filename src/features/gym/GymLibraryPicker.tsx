@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Clapperboard as LuClapperboard } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, X, Check, Sparkles, MapPin, Layers, Film } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
@@ -38,10 +40,10 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
     z => z === "all" || z === "coach" || z === "featured" || catalog.some(m => gymAsset(m.kind).zone === z)
   );
   return <section className="gym-library" aria-label="器材库">
-    <div className="gym-library-heading"><div><h2>器材库</h2><p>每件器材包含三维模型、占地尺寸与关联动作。已摆放的器材点击即可定位并观看名师真人示范长视频。</p></div><button type="button" aria-label="收起器材库" onClick={onClose}><X size={18} /></button></div>
-    <label className="gym-library-search"><Search size={18} /><input ref={searchRef} type="search" enterKeyHint="search" aria-label="搜索器材或动作" placeholder="搜索器材或动作，例如胸推、下拉、深蹲" value={query} onChange={e => setQuery(e.target.value)} /></label>
+    <div className="gym-library-heading"><div><h2>器材库</h2><p>每件器材包含三维模型、占地尺寸与关联动作。已摆放的器材点击即可定位并观看名师真人示范长视频。</p></div><button type="button" aria-label="收起器材库" onClick={onClose}><X size={16} /></button></div>
+    <label className="gym-library-search"><Search size={16} /><input ref={searchRef} type="search" enterKeyHint="search" aria-label="搜索器材或动作" placeholder="搜索器材或动作，例如胸推、下拉、深蹲" value={query} onChange={e => setQuery(e.target.value)} /></label>
     <div className="gym-library-tabs" role="tablist" aria-label="器材分类">
-      {zones.map(z => <button key={z} type="button" role="tab" aria-selected={zone === z} onClick={() => setZone(z)}>{z === "all" ? "全部" : z === "coach" ? "🎬 含名师视频" : z === "featured" ? "常用精细" : ZONE_LABELS[z]}</button>)}
+      {zones.map(z => <button key={z} type="button" role="tab" aria-selected={zone === z} onClick={() => setZone(z)}>{z === "all" ? "全部" : z === "coach" ? "含教练视频" : z === "featured" ? "常用精细" : ZONE_LABELS[z]}</button>)}
     </div>
     {actionHits.length ? <div className="gym-library-actions" aria-label="匹配的动作">
       <p>匹配的动作 · 在哪个训练区做</p>
@@ -51,11 +53,11 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
         return <li key={`${machine.id}:${action.id}`}>
           <Thumb machine={machine} />
           <span>
-            <strong>{action.name}{cv ? <em className={`gym-lib-coach-pill${cv.sourceType === "standard-demo" ? " is-standard" : ""}`}>🎬 {cv.sourceType === "standard-demo" ? "标准示范" : "名师视频"} {cv.durationSec}s</em> : null}</strong>
-            <small><MapPin size={12} />{machine.name} · {ZONE_LABELS[asset.zone]}{count ? ` · 场馆已有 ${count} ${machine.kind === "mat" ? "块" : asset.multi ? "个" : "件"}` : ""}</small>
+            <strong>{action.name}{cv ? <em className={`gym-lib-coach-pill${cv.sourceType === "standard-demo" ? " is-standard" : ""}`}><Icon as={LuClapperboard} /> {cv.sourceType === "standard-demo" ? "标准示范" : "教练视频"} {cv.durationSec}s</em> : null}</strong>
+            <small><MapPin size={14} />{machine.name} · {ZONE_LABELS[asset.zone]}{count ? ` · 场馆已有 ${count} ${machine.kind === "mat" ? "块" : asset.multi ? "个" : "件"}` : ""}</small>
           </span>
-          {canAdd ? <button type="button" className="is-add" aria-label={`添加${machine.name}（${action.name}）`} onClick={() => onAdd(machine.id)}><Plus size={15} />{count ? (machine.kind === "mat" ? "再加一块" : "再加一个") : "添加"}</button>
-            : <button type="button" aria-label={`定位${machine.name}（${action.name}）`} onClick={() => onLocate?.(machine.id, action.name)}><MapPin size={15} />定位看视频</button>}
+          {canAdd ? <button type="button" className="is-add" aria-label={`添加${machine.name}（${action.name}）`} onClick={() => onAdd(machine.id)}><Plus size={14} />{count ? (machine.kind === "mat" ? "再加一块" : "再加一个") : "添加"}</button>
+            : <button type="button" aria-label={`定位${machine.name}（${action.name}）`} onClick={() => onLocate?.(machine.id, action.name)}><MapPin size={14} />定位看视频</button>}
         </li>;
       })}</ul>
     </div> : null}
@@ -75,18 +77,18 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
           <strong>{machine.name}</strong>
           <small>{asset.footprint.w} × {asset.footprint.d} 米 · {machine.actions.length} 个动作</small>
           {coachVids.length ? (
-            <em className={`is-coach-video${coachVids.every(v => v.sourceType === "standard-demo") ? " is-standard" : ""}`}><Film size={11} /> {coachVids.every(v => v.sourceType === "standard-demo") ? "标准示范" : "示范视频"}：{coachVids.slice(0, 2).map(v => v.title).join("、")}{coachVids.length > 2 ? `等${coachVids.length}个` : ""}</em>
+            <em className={`is-coach-video${coachVids.every(v => v.sourceType === "standard-demo") ? " is-standard" : ""}`}><Film size={14} /> {coachVids.every(v => v.sourceType === "standard-demo") ? "标准示范" : "示范视频"}：{coachVids.slice(0, 2).map(v => v.title).join("、")}{coachVids.length > 2 ? `等${coachVids.length}个` : ""}</em>
           ) : asset.multi ? (
-            <em className="is-multi"><Layers size={11} />{machine.kind === "mat" ? "可放多块" : "可放多个"}{count ? ` · 已放 ${count}` : ""}</em>
+            <em className="is-multi"><Layers size={14} />{machine.kind === "mat" ? "可放多块" : "可放多个"}{count ? ` · 已放 ${count}` : ""}</em>
           ) : asset.featured ? (
-            <em className="is-featured"><Sparkles size={11} />精细模型</em>
+            <em className="is-featured"><Sparkles size={14} />精细模型</em>
           ) : machine.kind === "generic" ? (
             <em>通用模型</em>
           ) : (
             <em>{ZONE_LABELS[asset.zone]}</em>
           )}
         </span>
-        {added ? <span className="gym-lib-locate-tag"><Check size={14} /> 定位</span> : <Plus size={17} />}
+        {added ? <span className="gym-lib-locate-tag"><Check size={14} /> 定位</span> : <Plus size={16} />}
       </button>;
     })}</div>
     {!filtered.length ? <p className="gym-empty">没有匹配的器材，换个词试试。</p> : null}

@@ -30,7 +30,7 @@ export default function CoachDietPage() {
         <section className="pg-card tone-block pg-hero">
           <div className="pg-coach" style={{ padding: 0 }}>
             <CoachAvatar coach={coach} size={38} />
-            <div><strong style={{ fontSize: 14 }}>{coach.display_name}</strong><small style={{ color: "inherit", opacity: .7 }}>{coach.title}</small></div>
+            <div><strong style={{ fontSize: "var(--fs-sub)" }}>{coach.display_name}</strong><small style={{ color: "inherit", opacity: .7 }}>{coach.title}</small></div>
           </div>
           <h1>饮食计划</h1>
           <p>按体重给碳水、蛋白、脂肪一个起始量，吃 7–10 天看变化，主要调碳水。</p>
@@ -45,7 +45,7 @@ export default function CoachDietPage() {
         <section className="pg-section"><h2>{SAMPLE_DAY.title}</h2>
           <div className="pg-card">
             <div className="pg-meals">{SAMPLE_DAY.meals.map((m) => <div key={m.name}><b>{m.name}</b><span>{m.items}</span></div>)}</div>
-            <p className="pg-muted" style={{ fontSize: 12, margin: 0 }}>{SAMPLE_DAY.note}</p>
+            <p className="pg-muted" style={{ fontSize: "var(--fs-cap)", margin: 0 }}>{SAMPLE_DAY.note}</p>
           </div>
         </section>
         <section className="pg-section"><h2>吃什么</h2>

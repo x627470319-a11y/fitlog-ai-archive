@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Maximize2 as LuMaximize2, PersonStanding as LuPersonStanding, Play as LuPlay, Target as LuTarget } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -174,7 +176,7 @@ export function MinimalGymView({
       {/* Top 1-line ultra-clean status bar */}
       <header className="mgym-topbar" data-testid="mgym-topbar">
         <div className="mgym-topbar-left">
-          <span className="mgym-day-badge">🔥 今日 · {dayTitle}</span>
+          <span className="mgym-day-badge"><Icon as={LuFlame} /> 今日 · {dayTitle}</span>
           {programTitle ? <small className="mgym-prog-sub">{programTitle}</small> : null}
         </div>
         <div className="mgym-topbar-right">
@@ -188,7 +190,7 @@ export function MinimalGymView({
               if (starting) setFocusOpen(true);
             }}
           >
-            <Timer size={13} />
+            <Timer size={14} />
             <span>{workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
           </button>
           <button
@@ -201,7 +203,7 @@ export function MinimalGymView({
             }}
             title="全屏专注训练：计时 + 动作循环演示"
           >
-            ⛶ 专注
+            <Icon as={LuMaximize2} /> 专注
           </button>
           <button
             type="button"
@@ -210,7 +212,7 @@ export function MinimalGymView({
             onClick={() => onSwitchToFullVenue("3d")}
             title="切换到完整 3D/2D 场馆模式"
           >
-            🏢 3D场馆
+            <Icon as={LuBuilding2} /> 3D场馆
           </button>
         </div>
       </header>
@@ -242,7 +244,7 @@ export function MinimalGymView({
           data-testid="mgym-open-muscle-drawer"
           onClick={() => setDrawerOpen((v) => !v)}
         >
-          <Plus size={13} />
+          <Plus size={14} />
           <span>换动作/选部位</span>
         </button>
       </nav>
@@ -256,8 +258,8 @@ export function MinimalGymView({
           <div className="mgym-exercise-head">
             <div>
               <div className="mgym-exercise-tags">
-                <span className="mgym-tag-muscle">🎯 {currentStep.muscleBadge}</span>
-                <span className="mgym-tag-machine">📍 {currentStep.machineName}</span>
+                <span className="mgym-tag-muscle"><Icon as={LuTarget} /> {currentStep.muscleBadge}</span>
+                <span className="mgym-tag-machine"><Icon as={LuMapPin} /> {currentStep.machineName}</span>
               </div>
               <h2 className="mgym-exercise-title">{currentStep.name}</h2>
             </div>
@@ -268,7 +270,7 @@ export function MinimalGymView({
           </div>
 
           {currentStep.coachNote ? (
-            <p className="mgym-coach-cue">💡 要点：{currentStep.coachNote}</p>
+            <p className="mgym-coach-cue"><Icon as={LuLightbulb} /> 要点：{currentStep.coachNote}</p>
           ) : null}
 
           {/* Giant thumb-friendly Weight & Reps Dials */}
@@ -335,7 +337,7 @@ export function MinimalGymView({
             <div className="mgym-rest-transformed" data-testid="mgym-rest-transformed">
               <div className="mgym-rest-bar-main">
                 <div className="mgym-rest-clock">
-                  <span className="mgym-rest-icon">⏳</span>
+                  <span className="mgym-rest-icon"><Icon as={LuHourglass} /> </span>
                   <div>
                     <strong>组间休息 {restMm}:{restSs}</strong>
                     <small>下一组：第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 · {doseText}</small>
@@ -361,7 +363,7 @@ export function MinimalGymView({
                 onClick={onCompleteSet}
                 disabled={!ready}
               >
-                <Check size={15} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({doseText})
+                <Check size={14} /> 休息够了，直接完成第 {Math.min(currentStep.targetSets, currentStep.doneSets + 1)} 组 ({doseText})
               </button>
             </div>
           ) : (
@@ -426,7 +428,7 @@ export function MinimalGymView({
                 {videoExpanded ? (
                   <>收起视频 <ChevronUp size={14} /></>
                 ) : (
-                  <>▶ 点击展开视频</>
+                  <><Icon as={LuPlay} /> 点击展开视频</>
                 )}
               </span>
             </button>
@@ -454,7 +456,7 @@ export function MinimalGymView({
               className={foldRightTab === "video" ? "is-active" : ""}
               onClick={() => setFoldRightTab("video")}
             >
-              🎬 名师实拍示范 + 肌肉速选
+              <Icon as={LuClapperboard} /> 教练实拍示范 + 肌肉速选
             </button>
             <button
               type="button"
@@ -463,7 +465,7 @@ export function MinimalGymView({
               className={foldRightTab === "muscle" ? "is-active" : ""}
               onClick={() => setFoldRightTab("muscle")}
             >
-              🧍 2D 全身肌肉图
+              <Icon as={LuPersonStanding} /> 2D 全身肌肉图
             </button>
             <button
               type="button"
@@ -472,7 +474,7 @@ export function MinimalGymView({
               className={foldRightTab === "3d" ? "is-active" : ""}
               onClick={() => onSwitchToFullVenue("3d")}
             >
-              🏢 展开 3D 场馆
+              <Icon as={LuBuilding2} /> 展开 3D 场馆
             </button>
           </div>
 
@@ -553,7 +555,7 @@ export function MinimalGymView({
           <div className="mgym-drawer-sheet">
             <div className="mgym-drawer-head">
               <div>
-                <strong>🎯 按肌肉部位换动作 / 找器械</strong>
+                <strong><Icon as={LuTarget} /> 按肌肉部位换动作 / 找器械</strong>
                 <small>选大肌群 → 细分小肌群 → 点动作立即返回记组</small>
               </div>
               <button

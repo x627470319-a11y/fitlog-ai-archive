@@ -8,6 +8,7 @@ import "./polish.css";
 import "./qa2.css";
 import "./mobile.css";
 import "./mobile-fit.css";
+import "./design-system.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/shared/theme";
 
 export const metadata: Metadata = {

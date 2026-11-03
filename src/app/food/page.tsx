@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Star as LuStar } from "lucide-react";
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
@@ -698,7 +700,7 @@ export default function FoodPage() {
           {description ? <p>{description}</p> : null}
         </div>
         <Link className="icon-button ghost" href="/foods" aria-label="查看完整食物库">
-          <BookOpen size={18} />
+          <BookOpen size={16} />
         </Link>
       </div>
       {withSearch ? renderLibrarySearch() : null}
@@ -725,7 +727,7 @@ export default function FoodPage() {
   function renderLibrarySearch(sticky = false) {
     const searchBox = (
       <div className="search-box compact">
-        <Search size={17} />
+        <Search size={16} />
         <input
           type="search"
           enterKeyHint="search"
@@ -825,7 +827,7 @@ export default function FoodPage() {
               <img src={previewUrl} alt="饮食照片预览" />
             </label>
             <button className="button primary full" type="button" onClick={analyzeImage} disabled={busy}>
-              <UploadCloud size={18} />
+              <UploadCloud size={16} />
               {busyAction === "image" ? "分析中..." : "分析照片"}
             </button>
             <p className="estimate-warning">AI 识别仅为估算值，热量和营养素请根据实际重量手动修正。</p>
@@ -878,7 +880,7 @@ export default function FoodPage() {
                 <h3>文字快速录入</h3>
                 <p>例如“米饭150g、鸡胸肉200g、无糖豆浆一杯”。</p>
               </div>
-              <FileText size={18} />
+              <FileText size={16} />
             </div>
             <textarea
               value={mealText}
@@ -888,7 +890,7 @@ export default function FoodPage() {
               placeholder="例如：米饭150g、鸡胸肉200g、无糖豆浆一杯"
             />
             <button className="button secondary full" type="button" onClick={analyzeTextMeal} disabled={busy || mealText.trim().length < 2}>
-              <Sparkles size={18} />
+              <Sparkles size={16} />
               {busyAction === "text" ? "估算中..." : "解析文字并加入本餐"}
             </button>
           </div>
@@ -906,7 +908,7 @@ export default function FoodPage() {
                 改克重
               </button>
               <button className="mini-action primary" type="button" onClick={saveCurrentLog} disabled={busy}>
-                <Save size={13} /> 保存本餐
+                <Save size={14} /> 保存本餐
               </button>
             </div>
           </div>
@@ -915,7 +917,7 @@ export default function FoodPage() {
         {/* 常用食物单行胶囊条（若有） */}
         {favoriteFoods.length ? (
           <div className="favorite-food-strip" data-testid="favorite-food-strip">
-            <span className="favorite-strip-label"><Star size={13} /> 常用</span>
+            <span className="favorite-strip-label"><Star size={14} /> 常用</span>
             <div className="favorite-strip-scroll">
               {favoriteFoods.slice(0, 10).map((food) => (
                 <button
@@ -943,7 +945,7 @@ export default function FoodPage() {
               <p>已生成 {items.length} 项估算，打开后修正并保存。</p>
             </div>
             <button className="icon-button" type="button" onClick={() => setEditorOpen(true)} aria-label="打开本餐估算">
-              <FileText size={18} />
+              <FileText size={16} />
             </button>
           </div>
 
@@ -969,15 +971,15 @@ export default function FoodPage() {
 
           <div className="draft-action-row">
             <button className="button primary full" type="button" onClick={saveCurrentLog} disabled={busy || !items.length}>
-              <Save size={18} />
+              <Save size={16} />
               保存饮食
             </button>
             <button className="button secondary full" type="button" onClick={() => setEditorOpen(true)}>
-              <FileText size={18} />
+              <FileText size={16} />
               编辑本餐
             </button>
             <button className="button secondary full" type="button" onClick={clearDraft}>
-              <Trash2 size={18} />
+              <Trash2 size={16} />
               清空草稿
             </button>
           </div>
@@ -986,14 +988,14 @@ export default function FoodPage() {
 
       <details className="panel dashboard-details compact-fold" data-testid="food-favorites-fold">
         <summary>
-          <span>⭐ 管理常用食物与自定义食物 ({favoriteFoods.length})</span>
+          <span><Icon as={LuStar} /> 管理常用食物与自定义食物 ({favoriteFoods.length})</span>
           <small>点击展开</small>
         </summary>
         <div className="dashboard-details-body">
           <div className="section-head compact-in-fold">
             <p className="muted-inline">保存过的食物会自动沉淀；也可直接添加自定义食物</p>
             <button className="button secondary small-btn" type="button" onClick={addItem} aria-label="添加食物">
-              <Plus size={15} /> 添加自定义
+              <Plus size={14} /> 添加自定义
             </button>
           </div>
 
@@ -1004,7 +1006,7 @@ export default function FoodPage() {
                 <h3>常用食物</h3>
                 <p>保存过的食物会自动沉淀到这里</p>
               </div>
-              <Star size={18} />
+              <Star size={16} />
             </div>
             <div className="quick-grid">
               {favoriteFoods.slice(0, 8).map((food) => {
@@ -1029,7 +1031,7 @@ export default function FoodPage() {
                         onClick={() => deleteFavoriteFood(food)}
                         disabled={deletingFavoriteId === food.id}
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={14} />
                         {deletingFavoriteId === food.id ? "删除中" : "删除"}
                       </button>
                     </div>
@@ -1042,7 +1044,7 @@ export default function FoodPage() {
           <div className="quick-section empty-quick-section">
             <p>还没有常用食物。保存几次饮食记录后，这里会自动出现高频食物。</p>
             <button className="button secondary full" type="button" onClick={addItem}>
-              <Plus size={18} />
+              <Plus size={16} />
               添加自定义食物
             </button>
           </div>
@@ -1061,7 +1063,7 @@ export default function FoodPage() {
               </div>
               <div className="meal-editor-header-actions">
                 <button className="icon-button ghost" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭">
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
@@ -1129,15 +1131,15 @@ export default function FoodPage() {
             {error ? <div className="meal-editor-error"><ErrorBlock message={error} /></div> : null}
             <div className="meal-editor-actions">
               <button className="button secondary" type="button" onClick={addItem} aria-label="添加食物">
-                <Plus size={18} />
+                <Plus size={16} />
                 <span className="label-long">添加食物</span>
               </button>
               <Link className="button secondary" href="/foods" aria-label="完整食物库">
-                <BookOpen size={18} />
+                <BookOpen size={16} />
                 <span className="label-long">完整食物库</span>
               </Link>
               <button className="button primary" type="submit" disabled={busy || !items.length}>
-                <Save size={18} />
+                <Save size={16} />
                 保存饮食
               </button>
             </div>
@@ -1164,11 +1166,11 @@ export default function FoodPage() {
                 </div>
                 <div className="history-actions">
                   <button className="mini-action" type="button" onClick={() => copyFoodLog(log)}>
-                    <Copy size={15} />
+                    <Copy size={14} />
                     复制
                   </button>
                   <button className="mini-action danger" type="button" onClick={() => deleteLog(log)} disabled={deletingLogId === log.id}>
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                     删除
                   </button>
                 </div>
@@ -1373,7 +1375,7 @@ function FoodDetailModal({
         <div className="food-detail-image">
           <img src={assetPath(food.image_url)} alt={`${food.name} 图示`} onError={(event) => useFallbackFoodImage(event, food)} />
           <button className="icon-button ghost" type="button" onClick={onClose} aria-label="关闭">
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -1465,7 +1467,7 @@ function FoodDetailModal({
               关闭
             </button>
             <button className="button primary" type="button" onClick={() => onAdd(portionItem, food.name)}>
-              <Plus size={17} />
+              <Plus size={16} />
               加入本餐
             </button>
           </div>

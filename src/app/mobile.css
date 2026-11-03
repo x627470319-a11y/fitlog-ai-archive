@@ -56,7 +56,7 @@ html[data-wx] .page-header p {
     gap: 3px;
     padding: 0 2px;
     border-radius: var(--r-md);
-    font-size: 12px;
+    font-size: var(--fs-cap);
     line-height: 1;
   }
   .bottom-nav .nav-item span {
@@ -86,7 +86,7 @@ html[data-wx] .page-header p {
     gap: 8px;
   }
   .guest-logout-actions .button {
-    min-height: 48px;
+    min-height: var(--btn-md);
   }
 }
 .settings-logout {
@@ -129,7 +129,7 @@ html[data-wx] .page-header p {
     padding-top: 10px;
   }
   .meal-editor-actions .button {
-    min-height: 48px;
+    min-height: var(--btn-md);
     padding: 0;
   }
   .meal-editor-actions .label-long {
@@ -175,7 +175,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
 }
 .meal-capture-row .button {
-  min-height: 46px;
+  min-height: var(--btn-md);
   cursor: pointer;
 }
 .meal-capture-row .button.is-active {
@@ -186,7 +186,7 @@ html[data-kb="open"] .sticky-save-bar {
   margin: 2px 0;
   line-height: 1.4;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 .meal-photo-preview {
   display: grid;
@@ -290,7 +290,7 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .food-row-title strong {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--fs-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -298,12 +298,12 @@ html[data-kb="open"] .sticky-save-bar {
   flex: 0 0 auto;
   min-height: 0;
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 .food-row-text small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -355,12 +355,12 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .chip-scroller .filter-chip {
   flex: 0 0 auto;
-  min-height: 40px;
+  min-height: var(--btn-md);
   padding: 0 14px;
   border: var(--bw, 1px) solid var(--line);
   background: var(--card);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -381,20 +381,20 @@ html[data-kb="open"] .sticky-save-bar {
 .food-count-line {
   margin: -4px 2px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
 }
 .food-data-note-fold summary {
   min-height: var(--tap);
   display: flex;
   align-items: center;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .food-data-note-fold p {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-sub);
   line-height: 1.6;
 }
 .back-to-top {
@@ -411,8 +411,8 @@ html[data-kb="open"] .sticky-save-bar {
   border-radius: var(--r-pill);
   background: var(--block);
   color: var(--on-block);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--fs-sub);
+  font-weight: 700;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
   transform: translateX(-50%);
   cursor: pointer;
@@ -470,7 +470,7 @@ html[data-kb="open"] .sticky-save-bar {
 @media (max-width: 380px) {
   .theme-preview-accent strong,
   .theme-preview-block strong {
-    font-size: 38px;
+    font-size: var(--fs-display);
   }
 }
 
@@ -486,7 +486,7 @@ html[data-kb="open"] .sticky-save-bar {
     margin-bottom: 0;
   }
   .meal-entry-panel .inline-library-section .section-head h3 {
-    font-size: 16px;
+    font-size: var(--fs-h3);
   }
 }
 @media (max-width: 1023px) {
@@ -529,7 +529,7 @@ html[data-kb="open"] .sticky-save-bar {
   .admin-food-row small,
   .admin-food-row span,
   .admin-food-status {
-    font-size: 12px;
+    font-size: var(--fs-cap);
   }
 }
 
@@ -569,7 +569,7 @@ html[data-kb="open"] .sticky-save-bar {
   [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   [role="dialog"] select,
   [role="dialog"] textarea {
-    font-size: 16px !important;
+    font-size: var(--fs-h3) !important;
   }
 }
 
@@ -585,7 +585,7 @@ html[data-kb="open"] .sticky-save-bar {
   display: flex;
   min-height: var(--tap);
   align-items: center;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .training-method-fold[open] summary {
@@ -610,7 +610,7 @@ html[data-kb="open"] .sticky-save-bar {
     margin-bottom: -2px;
   }
   .page-header h1 {
-    font-size: 20px;
+    font-size: var(--fs-h1);
     line-height: 1.25;
   }
   /* Omit verbose explanatory subtitle paragraphs under page titles on mobile */
@@ -622,10 +622,10 @@ html[data-kb="open"] .sticky-save-bar {
     gap: 8px;
   }
   .section-head h2 {
-    font-size: 16px;
+    font-size: var(--fs-h3);
   }
   .section-head p {
-    font-size: 12px;
+    font-size: var(--fs-cap);
     margin-top: 2px;
   }
 }
@@ -643,17 +643,17 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
 }
 .hero-merged-panel .daily-action-copy h2 {
-  font-size: 18px;
+  font-size: var(--fs-h2);
   line-height: 1.25;
   margin: 4px 0 2px;
 }
 .hero-merged-panel .daily-action-copy p {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   line-height: 1.4;
   margin: 0;
 }
 .hero-merged-panel .daily-action-number strong {
-  font-size: 24px;
+  font-size: var(--fs-display);
   line-height: 1.1;
 }
 .hero-merged-panel .daily-action-buttons {
@@ -663,9 +663,9 @@ html[data-kb="open"] .sticky-save-bar {
   margin: 0;
 }
 .hero-merged-panel .daily-action-buttons .button {
-  min-height: 38px;
+  min-height: var(--btn-sm);
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: var(--fs-sub);
 }
 
 .hero-progress-merged {
@@ -686,15 +686,15 @@ html[data-kb="open"] .sticky-save-bar {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 .hero-progress-head span {
   color: var(--muted);
   font-weight: 600;
 }
 .hero-progress-head strong {
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--fs-cap);
+  font-weight: 700;
 }
 .progress-track.slim {
   height: 6px;
@@ -713,16 +713,16 @@ html[data-kb="open"] .sticky-save-bar {
   justify-content: center;
   gap: 2px;
   padding: 6px 4px;
-  min-height: 44px;
+  min-height: var(--btn-md);
   border-radius: 10px;
   text-align: center;
 }
 .meal-pill.compact strong {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   line-height: 1.15;
 }
 .meal-pill.compact span {
-  font-size: 11px;
+  font-size: var(--fs-cap);
   line-height: 1.15;
 }
 
@@ -734,7 +734,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 6px 10px;
   padding-top: 6px;
   border-top: 1px dashed var(--line);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   color: var(--muted);
 }
 .hero-mini-meta-strip b {
@@ -757,8 +757,8 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
   min-height: 44px;
   padding: 8px 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--fs-sub);
+  font-weight: 700;
   list-style: none;
   cursor: pointer;
 }
@@ -767,7 +767,7 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .dashboard-details.compact-fold > summary small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -798,7 +798,7 @@ html[data-kb="open"] .sticky-save-bar {
   border: 1px solid var(--line);
   background: var(--surface-soft, rgba(255, 255, 255, 0.04));
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
 }
@@ -808,7 +808,7 @@ html[data-kb="open"] .sticky-save-bar {
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 .my-program-meta-links {
   display: inline-flex;
@@ -846,17 +846,17 @@ html[data-kb="open"] .sticky-save-bar {
   flex: 1;
 }
 .plan-exercise-inline-info strong {
-  font-size: 13px;
+  font-size: var(--fs-sub);
   line-height: 1.25;
 }
 .plan-ex-dose-inline {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   color: var(--muted);
 }
 .mini-action.is-compact-btn {
-  min-height: 32px !important;
+  min-height: var(--btn-sm) !important;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
   flex-shrink: 0;
 }
 
@@ -874,8 +874,8 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--fs-cap);
+  font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
   flex-shrink: 0;
@@ -908,13 +908,13 @@ html[data-kb="open"] .sticky-save-bar {
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   cursor: pointer;
   white-space: nowrap;
 }
 .training-template-chip span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-cap);
 }
 .training-template-chip-del {
   display: inline-flex;
@@ -934,7 +934,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
 }
 .training-form-panel .training-metrics-3col label {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   gap: 4px;
 }
 .training-form-panel .training-metrics-3col input {
@@ -954,7 +954,7 @@ html[data-kb="open"] .sticky-save-bar {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -987,10 +987,10 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-sub);
 }
 .rest-timer-compact-left strong {
-  font-size: 16px;
+  font-size: var(--fs-h3);
   font-variant-numeric: tabular-nums;
 }
 .rest-timer-compact-presets {
@@ -1004,7 +1004,7 @@ html[data-kb="open"] .sticky-save-bar {
   border: 1px solid var(--line);
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   cursor: pointer;
 }
@@ -1013,9 +1013,9 @@ html[data-kb="open"] .sticky-save-bar {
   color: var(--accent);
 }
 .button.small-btn {
-  min-height: 34px;
+  min-height: var(--btn-sm);
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
 }
 
 /* 4. Food Page (`/food`) Top Draft Bar, Favorite Strip & Ultra-Compact Food Rows */
@@ -1032,7 +1032,7 @@ html[data-kb="open"] .sticky-save-bar {
   padding: 8px 12px;
   border-radius: 12px;
   border: 1px solid var(--accent);
-  background: rgba(16, 185, 129, 0.1);
+  background: rgba(189, 80, 12, 0.1);
 }
 .meal-top-draft-info {
   display: grid;
@@ -1041,11 +1041,11 @@ html[data-kb="open"] .sticky-save-bar {
   cursor: pointer;
 }
 .meal-top-draft-info strong {
-  font-size: 13px;
+  font-size: var(--fs-sub);
   line-height: 1.2;
 }
 .meal-top-draft-info span {
-  font-size: 11px;
+  font-size: var(--fs-cap);
   color: var(--muted);
 }
 .meal-top-draft-actions {
@@ -1066,8 +1066,8 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--fs-cap);
+  font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1090,13 +1090,13 @@ html[data-kb="open"] .sticky-save-bar {
   border: 1px solid var(--line);
   background: var(--surface-soft, rgba(255, 255, 255, 0.04));
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-cap);
   white-space: nowrap;
   cursor: pointer;
 }
 .favorite-chip span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-cap);
 }
 
 @media (max-width: 760px) {
@@ -1112,10 +1112,10 @@ html[data-kb="open"] .sticky-save-bar {
     height: 32px;
   }
   .food-row-title strong {
-    font-size: 13px;
+    font-size: var(--fs-sub);
   }
   .food-row-text small {
-    font-size: 11px;
+    font-size: var(--fs-cap);
   }
   .food-row-add {
     width: 34px;
@@ -1136,11 +1136,11 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 10px;
 }
 .plan-hero.is-compact h2 {
-  font-size: 17px;
+  font-size: var(--fs-num);
   margin: 2px 0;
 }
 .plan-hero.is-compact p {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   margin: 0;
 }
 .plan-hero-mini-stats {
@@ -1149,7 +1149,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 6px;
   padding-top: 8px;
   border-top: 1px dashed var(--line);
-  font-size: 11px;
+  font-size: var(--fs-cap);
   color: var(--muted);
 }
 .plan-hero-mini-stats b {
@@ -1178,16 +1178,16 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
 }
 .plan-day-summary-left h2 {
-  font-size: 15px;
+  font-size: var(--fs-body);
   margin: 0;
 }
 .plan-day-summary-left p {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   color: var(--muted);
   margin: 1px 0 0;
 }
 .plan-day-fold-hint {
-  font-size: 11px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -1204,7 +1204,7 @@ html[data-kb="open"] .sticky-save-bar {
   gap: 8px;
 }
 .plan-tip-list.is-compact p {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   margin: 2px 0;
 }
 
@@ -1213,7 +1213,7 @@ html[data-kb="open"] .sticky-save-bar {
   margin-top: 4px;
 }
 .pg-ex-kp-fold > summary {
-  font-size: 11px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -1245,20 +1245,20 @@ html[data-kb="open"] .sticky-save-bar {
     align-items: center !important;
     justify-content: center !important;
     padding: 4px 2px !important;
-    min-height: 40px !important;
+    min-height: var(--btn-md) !important;
     gap: 2px !important;
     text-align: center !important;
   }
 
   html body .pg-wd > span,
   html body .my-program-wd-pill > span {
-    font-size: 10px !important;
+    font-size: var(--fs-cap) !important;
     line-height: 1.1 !important;
   }
 
   html body .pg-wd > b,
   html body .my-program-wd-pill > b {
-    font-size: 11px !important;
+    font-size: var(--fs-cap) !important;
     line-height: 1.15 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
@@ -1357,12 +1357,12 @@ html[data-kb="open"] .sticky-save-bar {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 30px;
+  min-height: var(--btn-sm);
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--line, #e6dccb);
   background: #ffffff;
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   line-height: 1.2;
   color: var(--ink, #1e1812);
@@ -1414,8 +1414,8 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
-  font-weight: 800;
+  font-size: var(--fs-cap);
+  font-weight: 700;
   line-height: 1.2;
   color: #9a3412;
   background: #ffedd5;
@@ -1453,7 +1453,7 @@ html[data-kb="open"] .sticky-save-bar {
   border: 0;
   background: transparent;
   padding: 5px 10px 5px 12px;
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   line-height: 1.2;
   color: var(--ink, #1e1812);
@@ -1501,10 +1501,10 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .compact-form-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-h3);
 }
 .muted-inline {
-  font-size: 12px;
+  font-size: var(--fs-cap);
   font-weight: 600;
   color: var(--muted, #6e6256);
 }
@@ -1526,13 +1526,13 @@ html[data-kb="open"] .sticky-save-bar {
 .training-compact-form .training-metrics-3col label,
 .training-compact-form .training-top-selects label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-cap);
   min-width: 0;
 }
 .training-compact-form .training-metrics-3col input {
   min-height: 40px;
   padding: 6px 10px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 700;
   width: 100%;
 }
@@ -1562,11 +1562,11 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-sub);
   color: var(--ink, #1e1812);
 }
 .rest-timer-inline-title strong {
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-variant-numeric: tabular-nums;
   color: #ea580c;
 }
@@ -1579,7 +1579,7 @@ html[data-kb="open"] .sticky-save-bar {
   color: var(--ink, #1e1812);
   border-radius: 999px;
   padding: 4px 9px;
-  font-size: 11.5px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   line-height: 1.2;
   display: inline-flex;
@@ -1607,7 +1607,7 @@ html[data-kb="open"] .sticky-save-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: var(--fs-sub);
   min-width: 0;
 }
 .my-program-today-title strong {
@@ -1625,7 +1625,7 @@ html[data-kb="open"] .sticky-save-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
+  font-size: var(--fs-cap);
   font-weight: 700;
   line-height: 1.2;
   padding: 3px 8px;
@@ -1658,7 +1658,7 @@ html[data-kb="open"] .sticky-save-bar {
   padding: 5px 2px;
   border-radius: 8px;
   background: rgba(15, 23, 32, 0.03);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   color: var(--muted);
 }
 .my-program-wd-pill.is-scheduled {
@@ -1670,7 +1670,7 @@ html[data-kb="open"] .sticky-save-bar {
   outline: 1.5px solid #ff6a1a;
   background: rgba(255, 106, 26, 0.16);
   color: #9a3412;
-  font-weight: 800;
+  font-weight: 700;
 }
 .my-program-progress-track {
   height: 6px;
@@ -1692,8 +1692,8 @@ html[data-kb="open"] .sticky-save-bar {
   border-radius: 999px;
   background: rgba(255, 106, 26, 0.14);
   color: #c94700;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--fs-cap);
+  font-weight: 700;
   margin-right: 5px;
 }
 .my-program-footer-actions {
@@ -1729,12 +1729,12 @@ html[data-kb="open"] .sticky-save-bar {
 .training-compact-form .rest-timer.is-compact-bar .rest-timer-inline-title span {
   display: inline;
   color: var(--muted, #6b5e50);
-  font-size: 12.5px;
+  font-size: var(--fs-sub);
 }
 .training-compact-form .rest-timer.is-compact-bar .rest-timer-inline-title strong {
   display: inline;
   margin-top: 0;
-  font-size: 16px;
+  font-size: var(--fs-h3);
 }
 .training-compact-form .rest-timer.is-compact-bar .timer-status {
   min-height: 22px;
@@ -1750,7 +1750,7 @@ html[data-kb="open"] .sticky-save-bar {
 .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-timer-btn,
 .training-compact-form .rest-timer.is-compact-bar .timer-actions .tiny-icon-btn {
   height: auto;
-  min-height: 36px;
+  min-height: var(--btn-sm);
   min-width: 44px;
   padding: 4px 10px;
   border: 1px solid #e2d6c5;
@@ -1775,7 +1775,7 @@ html[data-kb="open"] .sticky-save-bar {
 }
 .my-program-today-title > h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-num);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }

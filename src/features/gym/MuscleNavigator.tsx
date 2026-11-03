@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { ArrowDown as LuArrowDown, Clapperboard as LuClapperboard, PersonStanding as LuPersonStanding, Pointer as LuPointer, RefreshCw as LuRefreshCw, Target as LuTarget } from "lucide-react";
 
 import { useMemo, useState } from "react";
 import {
@@ -272,7 +274,7 @@ export function MuscleNavigator({
       >
         <div className="mnav-collapsed-left">
           <span className="mnav-collapsed-badge">
-            🎯 部位筛选：
+            <Icon as={LuTarget} /> 部位筛选：
             <b>
               {activeMuscleMeta.fullLabel}
               {selectedSubMuscle !== "all" && activeSubMuscleMeta
@@ -319,7 +321,7 @@ export function MuscleNavigator({
             data-testid="muscle-nav-expand-btn"
             onClick={() => onToggleCollapsed?.(false)}
           >
-            🧍 展开肌肉图/细分部位 <ChevronDown size={14} />
+            <Icon as={LuPersonStanding} /> 展开肌肉图/细分部位 <ChevronDown size={14} />
           </button>
         </div>
       </section>
@@ -356,7 +358,7 @@ export function MuscleNavigator({
               className={`mnav-mode-btn${inputMode === "map" ? " is-active" : ""}`}
               onClick={() => setInputMode("map")}
             >
-              <User size={13} /> 2D 肌肉图选
+              <User size={14} /> 2D 肌肉图选
             </button>
             <button
               type="button"
@@ -366,7 +368,7 @@ export function MuscleNavigator({
               className={`mnav-mode-btn${inputMode === "text" ? " is-active" : ""}`}
               onClick={() => setInputMode("text")}
             >
-              <Type size={13} /> 文字胶囊选
+              <Type size={14} /> 文字胶囊选
             </button>
           </div>
 
@@ -378,7 +380,7 @@ export function MuscleNavigator({
               onClick={() => onToggleCollapsed(true)}
               title="收起肌肉图，留出更大空间记组"
             >
-              收起 <ChevronUp size={13} />
+              收起 <ChevronUp size={14} />
             </button>
           ) : null}
         </div>
@@ -424,7 +426,7 @@ export function MuscleNavigator({
                 className={`mnav-tool-btn${bodySide === "front" ? " is-active" : ""}`}
                 onClick={() => setBodySide("front")}
               >
-                🧍 正面肌群 (胸/肩/腹/前腿/二头)
+                <Icon as={LuPersonStanding} /> 正面肌群 (胸/肩/腹/前腿/二头)
               </button>
               <button
                 type="button"
@@ -432,7 +434,7 @@ export function MuscleNavigator({
                 className={`mnav-tool-btn${bodySide === "back" ? " is-active" : ""}`}
                 onClick={() => setBodySide("back")}
               >
-                🔄 背面肌群 (背阔/上背/臀/后腿/三头)
+                <Icon as={LuRefreshCw} /> 背面肌群 (背阔/上背/臀/后腿/三头)
               </button>
             </div>
 
@@ -453,7 +455,7 @@ export function MuscleNavigator({
                   }
                 }}
               >
-                {zoom > 1 ? <ZoomOut size={13} /> : <ZoomIn size={13} />}
+                {zoom > 1 ? <ZoomOut size={14} /> : <ZoomIn size={14} />}
                 {zoom > 1 ? "1.8x 已放大 (点此还原)" : "放大看精细肌群"}
               </button>
               {zoom > 1 ? (
@@ -485,7 +487,7 @@ export function MuscleNavigator({
                     setZoomFocus("full");
                   }}
                 >
-                  <RotateCcw size={12} /> 全部部位
+                  <RotateCcw size={14} /> 全部部位
                 </button>
               ) : null}
             </div>
@@ -770,7 +772,7 @@ export function MuscleNavigator({
                 )}
               </svg>
               <span className="mnav-svg-caption">
-                👆 直接点击图中肌肉区域或两侧标签，立即展开细分小肌群
+                <Icon as={LuPointer} /> 直接点击图中肌肉区域或两侧标签，立即展开细分小肌群
               </span>
             </div>
 
@@ -906,7 +908,7 @@ export function MuscleNavigator({
                 」的推荐动作与器械（{matchedActions.length} 个动作 / {matchedMachines.length} 台器械）
               </strong>
             </div>
-            <span className="mnav-results-hint">点击任意动作，下方直接开练记组 👇</span>
+            <span className="mnav-results-hint">点击任意动作，下方直接开练记组 <Icon as={LuArrowDown} /> </span>
           </div>
 
           {matchedActions.length > 0 ? (
@@ -927,12 +929,12 @@ export function MuscleNavigator({
                       {item.isProgram ? (
                         <span className="mnav-action-prog-badge">计划跟练</span>
                       ) : item.hasVideo ? (
-                        <span className="mnav-action-vid-badge">🎬 实拍</span>
+                        <span className="mnav-action-vid-badge"><Icon as={LuClapperboard} /> 实拍</span>
                       ) : null}
                     </div>
                     <strong className="mnav-action-card-name">{item.action.name}</strong>
                     <span className="mnav-action-card-machine">
-                      <Dumbbell size={11} /> {item.machineName}
+                      <Dumbbell size={14} /> {item.machineName}
                     </span>
                   </button>
                 );
@@ -958,7 +960,7 @@ export function MuscleNavigator({
                     </div>
                     <strong className="mnav-action-card-name">{item.action.name}</strong>
                     <span className="mnav-action-card-machine">
-                      <Dumbbell size={11} /> {item.machineName}
+                      <Dumbbell size={14} /> {item.machineName}
                     </span>
                   </button>
                 ))}

@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Lightbulb as LuLightbulb } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -44,7 +46,7 @@ export default function ProgramDetailPage() {
   return <div className="pg-page" data-testid="program-detail">
     <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回名师计划"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">发现 · 名师计划</span><span className="pg-spacer" />
-      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "内测 · 名师实拍已解锁" : "公开 · 标准肌群示范"}</span>}</div>
+      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>}</div>
 
     <div className="pg-detail-cols">
       <div className="pg-section">
@@ -52,7 +54,7 @@ export default function ProgramDetailPage() {
           <span className="pg-weeks">{weeksLabel(program.duration_weeks)}</span>
           <div className="pg-coach" style={{ padding: 0 }}>
             <CoachAvatar coach={program.coach} size={38} />
-            <div><strong style={{ fontSize: 14 }}>{program.coach?.display_name ?? "燃记编辑部"}</strong><small style={{ color: "inherit", opacity: .7 }}>{program.coach?.title || "燃记原创"}</small></div>
+            <div><strong style={{ fontSize: "var(--fs-sub)" }}>{program.coach?.display_name ?? "燃记编辑部"}</strong><small style={{ color: "inherit", opacity: .7 }}>{program.coach?.title || "燃记原创"}</small></div>
           </div>
           <h1>{program.title}</h1>
           <p>{program.subtitle}</p>
@@ -64,17 +66,17 @@ export default function ProgramDetailPage() {
             {program.tags.map((t) => <span key={t} className="pg-tag ghost">{t}</span>)}
           </div>
           <WeekStrip schedule={program.schedule} label={labelOf} />
-          {program.schedule_note ? <p style={{ fontSize: 12 }}>{program.schedule_note}</p> : null}
+          {program.schedule_note ? <p style={{ fontSize: "var(--fs-cap)" }}>{program.schedule_note}</p> : null}
         </section>
 
         <div className="pg-actions pg-actions-sticky" data-testid="program-actions">
-          <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={18} /> 一键加入场馆</button>
-          <button className="pg-btn accent" onClick={() => addToPlan(false)} disabled={busy} data-testid="btn-add-plan"><ClipboardPlus size={18} /> {busy ? "正在加入…" : mine ? "打开我的这份" : "一键加入我的训练计划"}</button>
+          <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={16} /> 一键加入场馆</button>
+          <button className="pg-btn accent" onClick={() => addToPlan(false)} disabled={busy} data-testid="btn-add-plan"><ClipboardPlus size={16} /> {busy ? "正在加入…" : mine ? "打开我的这份" : "一键加入我的训练计划"}</button>
         </div>
         {mine ? <p className="pg-muted" style={{ margin: "-4px 4px 0" }}>你已经加入过这套计划。<button className="pg-chip small" onClick={() => addToPlan(true)} disabled={busy}>再加一份新的</button></p> : null}
         {error ? <ErrorBlock message={error} /> : null}
 
-        <section className="pg-card"><p style={{ opacity: 1, fontSize: 14, lineHeight: 1.6 }}>{program.summary}</p></section>
+        <section className="pg-card"><p style={{ opacity: 1, fontSize: "var(--fs-sub)", lineHeight: 1.6 }}>{program.summary}</p></section>
 
         <section className="pg-section">
           <h2>训练日 <small>{program.days.length} 个训练日 · {program.exercise_count} 个动作</small></h2>
@@ -105,7 +107,7 @@ export default function ProgramDetailPage() {
                       onOpen={setDemoTarget}
                     />
                   </div>
-                  {e.key_points.length ? <details className="pg-ex-kp-fold"><summary>💡 动作要领 ({e.key_points.length}条) ▾</summary><ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul></details> : null}
+                  {e.key_points.length ? <details className="pg-ex-kp-fold"><summary><Icon as={LuLightbulb} /> 动作要领 ({e.key_points.length}条) ▾</summary><ul>{e.key_points.map((k) => <li key={k}>{k}</li>)}</ul></details> : null}
                 </div>
               </div>)}
               {day.notes ? <div className="pg-note"><b>要点</b>{day.notes}</div> : null}

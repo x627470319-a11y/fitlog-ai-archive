@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { CircleHelp as LuCircleHelp, Hand as LuHand, Lightbulb as LuLightbulb } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -170,12 +172,12 @@ export default function DashboardPage() {
               type="button"
               data-testid="home-guide-reopen"
               onClick={toggleHomeGuide}
-              style={{ padding: "5px 9px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showHomeGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showHomeGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "5px 9px", borderRadius: "999px", border: "1px solid rgba(255, 106, 26, 0.45)", background: showHomeGuide ? "rgba(255, 106, 26, 0.14)" : "var(--surface-muted, #f4f6f9)", color: showHomeGuide ? "#c94700" : "var(--ink, #1e242b)", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}
             >
-              ❓ 引导
+              <Icon as={LuCircleHelp} /> 引导
             </button>
             <Link className="icon-button primary" href="/food" aria-label="新增饮食">
-              <Plus size={18} />
+              <Plus size={16} />
             </Link>
           </div>
         }
@@ -184,22 +186,22 @@ export default function DashboardPage() {
       {onboardingStatus === "none" ? (
         <section data-testid="home-onboarding-offer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "12px 14px", borderRadius: "14px", background: "#17120E", color: "#FAF7F2" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-            <strong style={{ fontSize: "13px", fontWeight: 800 }}>1 分钟问卷，帮你挑一个训练计划</strong>
-            <span style={{ fontSize: "11px", opacity: 0.7 }}>同时重新估算每日热量和蛋白目标</span>
+            <strong style={{ fontSize: "var(--fs-sub)", fontWeight: 700 }}>1 分钟问卷，帮你挑一个训练计划</strong>
+            <span style={{ fontSize: "var(--fs-cap)", opacity: 0.7 }}>同时重新估算每日热量和蛋白目标</span>
           </div>
           <div style={{ display: "flex", gap: "6px", flex: "none" }}>
-            <Link href="/onboarding" data-testid="home-onboarding-start" style={{ padding: "6px 12px", borderRadius: "999px", background: "#FF5A1F", color: "#fff", fontSize: "12px", fontWeight: 800, textDecoration: "none" }}>开始</Link>
-            <button type="button" data-testid="home-onboarding-dismiss" onClick={dismissOnboardingOffer} style={{ padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(250,247,242,.3)", background: "transparent", color: "#FAF7F2", fontSize: "12px", cursor: "pointer" }}>不用了</button>
+            <Link href="/onboarding" data-testid="home-onboarding-start" style={{ padding: "6px 12px", borderRadius: "999px", background: "#FF5A1F", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, textDecoration: "none" }}>开始</Link>
+            <button type="button" data-testid="home-onboarding-dismiss" onClick={dismissOnboardingOffer} style={{ padding: "6px 10px", borderRadius: "999px", border: "1px solid rgba(250,247,242,.3)", background: "transparent", color: "#FAF7F2", fontSize: "var(--fs-cap)", cursor: "pointer" }}>不用了</button>
           </div>
         </section>
       ) : null}
 
       {showHomeGuide ? (
         <section data-testid="home-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 12px", borderRadius: "12px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>
-          <strong style={{ fontSize: "12px", fontWeight: 800, color: "#181c22" }}>👋 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
+          <strong style={{ fontSize: "var(--fs-cap)", fontWeight: 700, color: "#181c22" }}><Icon as={LuHand} /> 快速指南：① 看今日热量与蛋白缺口 → ② 点快捷入口记饮食/去训练馆跟练</strong>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "4px", borderTop: "1px dashed rgba(255, 106, 26, 0.25)" }}>
-            <span style={{ fontSize: "11px", color: "#654328", fontWeight: 600 }}>💡 默认已收起，随时点右上角 ❓ 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding" style={{ color: "#c94700" }}>{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
-            <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} style={{ padding: "4px 10px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "11px", fontWeight: 800, cursor: "pointer" }}>
+            <span style={{ fontSize: "var(--fs-cap)", color: "#654328", fontWeight: 600 }}><Icon as={LuLightbulb} /> 默认已收起，随时点右上角 <Icon as={LuCircleHelp} /> 查看 · <Link href="/onboarding" data-testid="home-guide-onboarding" style={{ color: "#c94700" }}>{onboardingStatus === "completed" ? "重新做入门问卷" : "做入门问卷"}</Link></span>
+            <button type="button" data-testid="home-guide-dismiss" onClick={dismissHomeGuide} style={{ padding: "4px 10px", borderRadius: "999px", border: "none", background: "#1b2026", color: "#fff", fontSize: "var(--fs-cap)", fontWeight: 700, cursor: "pointer" }}>
               ✕ 收起引导
             </button>
           </div>
@@ -240,7 +242,7 @@ export default function DashboardPage() {
         <div className="hero-progress-merged" data-testid="dashboard-merged-progress">
           <div className="hero-progress-item">
             <div className="hero-progress-head">
-              <span><Flame size={13} style={{ verticalAlign: -2, marginRight: 3 }} />热量 ({caloriePercent}%)</span>
+              <span><Flame size={14} style={{ verticalAlign: -2, marginRight: 3 }} />热量 ({caloriePercent}%)</span>
               <strong>{Math.round(data.today.calories)} / {data.settings.target_calories} kcal</strong>
             </div>
             <div className="progress-track slim">
@@ -249,7 +251,7 @@ export default function DashboardPage() {
           </div>
           <div className="hero-progress-item">
             <div className="hero-progress-head">
-              <span><Beef size={13} style={{ verticalAlign: -2, marginRight: 3 }} />蛋白质 ({proteinPercent}%)</span>
+              <span><Beef size={14} style={{ verticalAlign: -2, marginRight: 3 }} />蛋白质 ({proteinPercent}%)</span>
               <strong>{Math.round(data.today.protein)} / {data.settings.target_protein} g</strong>
             </div>
             <div className="progress-track slim">
@@ -279,7 +281,7 @@ export default function DashboardPage() {
       <details className="panel advice-panel dashboard-details compact-fold" data-testid="dashboard-coach-fold">
         <summary>
           <span>
-            <Sparkles size={15} style={{ verticalAlign: -2, marginRight: 5 }} />
+            <Sparkles size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             AI 饮食与训练建议
           </span>
           <small>{displayedAdvice ? displayedAdvice.title : `目标：${data.settings.goal}`} ▾</small>
@@ -348,7 +350,7 @@ export default function DashboardPage() {
       <details className="panel dashboard-details compact-fold" data-testid="dashboard-trends-fold">
         <summary>
           <span>
-            <ListChecks size={15} style={{ verticalAlign: -2, marginRight: 5 }} />
+            <ListChecks size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             近 7 日趋势与最近记录
           </span>
           <small>饮食 {data.recent_food_logs.length} 条 · 热量/体重图 ▾</small>
@@ -387,7 +389,7 @@ export default function DashboardPage() {
               <div>
                 <h2>最近饮食</h2>
               </div>
-              <Utensils size={18} />
+              <Utensils size={16} />
             </div>
             <div className="list-stack">
               {data.recent_food_logs.length ? (
@@ -412,7 +414,7 @@ export default function DashboardPage() {
       <details className="panel dashboard-details compact-fold" data-testid="dashboard-macros-fold">
         <summary>
           <span>
-            <Flame size={15} style={{ verticalAlign: -2, marginRight: 5 }} />
+            <Flame size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             代谢拆解、宏量营养与 AI 额度
           </span>
           <small>碳水 {Math.round(data.today.carbs)}g · 脂肪 {Math.round(data.today.fat)}g ▾</small>

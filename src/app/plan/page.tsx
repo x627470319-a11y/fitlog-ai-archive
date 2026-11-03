@@ -148,7 +148,7 @@ export default function PlanPage() {
                 {quota?.plan === "guest" ? <p className="estimate-note plan-quota-live">今日 AI 试用剩余 {quota.remaining_today}/{quota.daily_quota} 次</p> : null}
               </div>
               <button className="button secondary small-btn" type="button" onClick={regeneratePlan} disabled={generating}>
-                {generating ? <RefreshCcw size={15} /> : <Sparkles size={15} />}
+                {generating ? <RefreshCcw size={14} /> : <Sparkles size={14} />}
                 {generating ? "生成中..." : "重新生成"}
               </button>
             </div>
@@ -165,7 +165,7 @@ export default function PlanPage() {
               <details className="panel plan-day-card compact-day-fold" key={day.day_index} open={idx === 0} data-testid={`plan-day-${day.day_index}`}>
                 <summary className="plan-day-summary">
                   <div className="plan-day-summary-left">
-                    <CalendarDays size={17} />
+                    <CalendarDays size={16} />
                     <div>
                       <h2>{day.day_label} · {day.focus}</h2>
                       <p>{day.exercises.length} 个动作 · 约 {day.duration_minutes} 分钟 · {day.intensity}</p>
@@ -191,7 +191,7 @@ export default function PlanPage() {
                           </span>
                         </div>
                         <button className="mini-action primary is-compact-btn" type="button" onClick={() => applyExercise(day, exercise)}>
-                          <Dumbbell size={13} />
+                          <Dumbbell size={14} />
                           记录
                         </button>
                       </div>
@@ -215,7 +215,7 @@ export default function PlanPage() {
 
           <details className="panel dashboard-details compact-fold" data-testid="plan-watchouts-fold">
             <summary>
-              <span><AlertTriangle size={15} style={{ verticalAlign: -2, marginRight: 5 }} />训练安全与恢复注意事项</span>
+              <span><AlertTriangle size={14} style={{ verticalAlign: -2, marginRight: 5 }} />训练安全与恢复注意事项</span>
               <small>点击展开</small>
             </summary>
             <div className="dashboard-details-body">

@@ -143,14 +143,14 @@ export default function FoodsPage() {
     <div className="page-stack">
       {/* Mobile #6: in-app back (WeChat has no browser back button), compact header. */}
       <Link className="theme-back page-back-link" href="/food">
-        <ChevronLeft size={18} />
+        <ChevronLeft size={16} />
         饮食记录
       </Link>
       <PageHeader title="食物库" description="查看常见食物热量、营养和减脂期建议" />
 
       <section className="food-library-tools food-search-sticky">
         <div className="search-box">
-          <Search size={18} />
+          <Search size={16} />
           <input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." aria-label="搜索食物" />
         </div>
         <div className="chip-scroller" role="group" aria-label="分类">
@@ -212,7 +212,7 @@ export default function FoodsPage() {
 
       {showTop ? (
         <button className="back-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <ArrowUp size={18} />
+          <ArrowUp size={16} />
           回到顶部
         </button>
       ) : null}
@@ -245,7 +245,7 @@ function FoodDetailModal({
         <div className="food-detail-image">
           <img src={assetPath(food.image_url)} alt={`${food.name} 图示`} onError={(event) => useFallbackFoodImage(event, food)} />
           <button className="icon-button ghost" type="button" onClick={onClose} aria-label="关闭">
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -338,7 +338,7 @@ function FoodDetailModal({
               关闭
             </button>
             <button className="button primary" type="button" onClick={() => onAdd(portionItem, food.name)}>
-              <Plus size={17} />
+              <Plus size={16} />
               加入本餐
             </button>
           </div>

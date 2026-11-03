@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { AlarmClock as LuAlarmClock, CalendarDays as LuCalendarDays, Lightbulb as LuLightbulb, Salad as LuSalad } from "lucide-react";
 
 import { useCallback, useEffect, useState } from "react";
 import { AlarmClock, Bell, BellRing, CalendarCheck, Check, Clock, Smartphone, Volume2, X } from "lucide-react";
@@ -141,7 +143,7 @@ export function WorkoutReminderTrigger({
         playAlarmChime();
         if ("Notification" in window && Notification.permission === "granted") {
           try {
-            new Notification("🔥 燃记训练打卡时间到！", {
+            new Notification("燃记训练打卡时间到！", {
               body: `今日计划：${config.programTitle || "力量/减脂训练"} · 点击进入 3D 训练馆开练`,
               icon: "/fitlog/icon-192.png"
             });
@@ -180,8 +182,8 @@ export function WorkoutReminderTrigger({
     playAlarmChime();
     setStatusMsg(
       perm === "granted"
-        ? `✅ 已开启 ${updated.time} 到点响铃 + 系统通知提醒！建议同时点下方「添加到手机日历闹钟」实现锁屏必响。`
-        : `✅ 已开启应用内 ${updated.time} 响铃震动提醒（试听已播放）！强烈建议点上方「添加到手机日历闹钟」锁屏必响。`
+        ? `已开启 ${updated.time} 到点响铃 + 系统通知提醒！建议同时点下方「添加到手机日历闹钟」实现锁屏必响。`
+        : `已开启应用内 ${updated.time} 响铃震动提醒（试听已播放）！强烈建议点上方「添加到手机日历闹钟」锁屏必响。`
     );
   };
 
@@ -199,9 +201,9 @@ export function WorkoutReminderTrigger({
     const summary = `【燃记训练闹钟】每天 ${config.time}（${dayText}）· ${config.programTitle || "力量与减脂打卡"} https://prompttomotion.com.cn/fitlog/training/gym`;
     try {
       await navigator.clipboard.writeText(summary);
-      setStatusMsg("✅ 已复制闹钟标签与直达链接，可直接粘贴到手机自带「时钟/闹钟」备注中！");
+      setStatusMsg("已复制闹钟标签与直达链接，可直接粘贴到手机自带「时钟/闹钟」备注中！");
     } catch {
-      setStatusMsg(`⏰ 请在手机闹钟设置 ${config.time}（${dayText}）`);
+      setStatusMsg(`请在手机闹钟设置 ${config.time}（${dayText}）`);
     }
   };
 
@@ -225,13 +227,13 @@ export function WorkoutReminderTrigger({
                 border: "1px solid rgba(255, 106, 26, 0.45)",
                 background: config.enabled ? "#1b2026" : "rgba(255, 106, 26, 0.12)",
                 color: config.enabled ? "#fff" : "#c94700",
-                fontSize: "13px",
-                fontWeight: 800,
+                fontSize: "var(--fs-sub)",
+                fontWeight: 700,
                 cursor: "pointer"
               }
         }
       >
-        ⏰ {config.enabled ? `提醒 ${config.time}` : "打卡提醒"}
+        <Icon as={LuAlarmClock} /> {config.enabled ? `提醒 ${config.time}` : "打卡提醒"}
       </button>
 
       {open ? (
@@ -276,13 +278,13 @@ export function WorkoutReminderTrigger({
             {/* Header */}
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px" }}>
               <div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 9px", borderRadius: "999px", background: "rgba(255, 106, 26, 0.14)", color: "#d94e00", fontSize: "11px", fontWeight: 800, marginBottom: "4px" }}>
-                  <AlarmClock size={13} /> 锁屏/后台准时唤醒方案
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 9px", borderRadius: "999px", background: "rgba(255, 106, 26, 0.14)", color: "#d94e00", fontSize: "var(--fs-cap)", fontWeight: 700, marginBottom: "4px" }}>
+                  <AlarmClock size={14} /> 锁屏/后台准时唤醒方案
                 </div>
-                <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#14181f" }}>
-                  ⏰ 训练与饮食打卡闹钟
+                <h3 style={{ margin: 0, fontSize: "var(--fs-num)", fontWeight: 700, color: "#14181f" }}>
+                  <Icon as={LuAlarmClock} /> 训练与饮食打卡闹钟
                 </h3>
-                <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#5a6573" }}>
+                <p style={{ margin: "2px 0 0", fontSize: "var(--fs-cap)", color: "#5a6573" }}>
                   支持苹果 iOS / 安卓系统级日历闹钟（杀后台也能响铃）与应用内到点提醒
                 </p>
               </div>
@@ -309,7 +311,7 @@ export function WorkoutReminderTrigger({
             {/* Time & Days Selector */}
             <div style={{ padding: "12px", borderRadius: "14px", background: "#f7f9fc", border: "1px solid #e5ebf3", display: "flex", flexDirection: "column", gap: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-                <label htmlFor="fitlog-reminder-time" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 800, color: "#1e252e" }}>
+                <label htmlFor="fitlog-reminder-time" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "var(--fs-sub)", fontWeight: 700, color: "#1e252e" }}>
                   <Clock size={16} color="#ff6a1a" /> 每日开练提醒时间
                 </label>
                 <input
@@ -327,8 +329,8 @@ export function WorkoutReminderTrigger({
                     borderRadius: "10px",
                     border: "1px solid #cbd4e1",
                     background: "#fff",
-                    fontSize: "16px",
-                    fontWeight: 800,
+                    fontSize: "var(--fs-h3)",
+                    fontWeight: 700,
                     color: "#14181f"
                   }}
                 />
@@ -336,8 +338,8 @@ export function WorkoutReminderTrigger({
 
               <div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, color: "#4a5565" }}>重复训练日（每周自动循环）</span>
-                  <span style={{ fontSize: "11px", color: "#ff6a1a", fontWeight: 700 }}>已选 {config.days.length} 天/周</span>
+                  <span style={{ fontSize: "var(--fs-cap)", fontWeight: 700, color: "#4a5565" }}>重复训练日（每周自动循环）</span>
+                  <span style={{ fontSize: "var(--fs-cap)", color: "#ff6a1a", fontWeight: 700 }}>已选 {config.days.length} 天/周</span>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "5px" }}>
                   {WEEKDAY_ITEMS.map((item) => {
@@ -355,8 +357,8 @@ export function WorkoutReminderTrigger({
                           border: active ? "1px solid #ff6a1a" : "1px solid #d7dfe9",
                           background: active ? "#ff6a1a" : "#fff",
                           color: active ? "#fff" : "#384250",
-                          fontSize: "12px",
-                          fontWeight: 800,
+                          fontSize: "var(--fs-cap)",
+                          fontWeight: 700,
                           cursor: "pointer"
                         }}
                       >
@@ -367,8 +369,8 @@ export function WorkoutReminderTrigger({
                 </div>
               </div>
 
-              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "6px", borderTop: "1px dashed #dce3ed", fontSize: "12px", fontWeight: 700, color: "#2c3540", cursor: "pointer" }}>
-                <span>🥗 同步加入三餐高蛋白饮食打卡提醒（08:30 / 12:30 / 18:30）</span>
+              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", paddingTop: "6px", borderTop: "1px dashed #dce3ed", fontSize: "var(--fs-cap)", fontWeight: 700, color: "#2c3540", cursor: "pointer" }}>
+                <span><Icon as={LuSalad} /> 同步加入三餐高蛋白饮食打卡提醒（08:30 / 12:30 / 18:30）</span>
                 <input
                   type="checkbox"
                   data-testid="workout-reminder-meals-toggle"
@@ -393,7 +395,7 @@ export function WorkoutReminderTrigger({
                   const next = { ...config, enabled: true };
                   setConfig(next);
                   saveReminderConfig(next);
-                  setStatusMsg("📅 已生成系统日历闹钟文件！请在弹出的系统窗口点击「添加/全部添加」，锁屏与关闭后台也能准时响铃。");
+                  setStatusMsg("已生成系统日历闹钟文件！请在弹出的系统窗口点击「添加/全部添加」，锁屏与关闭后台也能准时响铃。");
                 }}
                 style={{
                   display: "flex",
@@ -405,13 +407,13 @@ export function WorkoutReminderTrigger({
                   background: "linear-gradient(135deg, #ff6a1a 0%, #e04f00 100%)",
                   color: "#fff",
                   textDecoration: "none",
-                  fontSize: "13px",
-                  fontWeight: 800,
+                  fontSize: "var(--fs-sub)",
+                  fontWeight: 700,
                   boxShadow: "0 6px 16px rgba(255, 106, 26, 0.28)"
                 }}
               >
-                <CalendarCheck size={17} />
-                📅 一键写入手机系统日历闹钟（推荐·锁屏必响）
+                <CalendarCheck size={16} />
+                <Icon as={LuCalendarDays} /> 一键写入手机系统日历闹钟（推荐·锁屏必响）
               </a>
 
               {/* Action 2: In-App + System Notification + Audio Chime */}
@@ -430,20 +432,20 @@ export function WorkoutReminderTrigger({
                     border: "1px solid #1b2026",
                     background: config.enabled ? "#1f9d68" : "#1b2026",
                     color: "#fff",
-                    fontSize: "12px",
-                    fontWeight: 800,
+                    fontSize: "var(--fs-cap)",
+                    fontWeight: 700,
                     cursor: "pointer"
                   }}
                 >
-                  {config.enabled ? <Check size={15} /> : <BellRing size={15} />}
-                  {config.enabled ? `已开启到点响铃 (${config.time})` : "🔔 开启应用内到点响铃+系统通知"}
+                  {config.enabled ? <Check size={14} /> : <BellRing size={14} />}
+                  {config.enabled ? `已开启到点响铃 (${config.time})` : "开启应用内到点响铃+系统通知"}
                 </button>
                 <button
                   type="button"
                   data-testid="workout-reminder-test-sound"
                   onClick={() => {
                     playAlarmChime();
-                    setStatusMsg("🔊 已播放训练闹钟提示音与震动试听！");
+                    setStatusMsg("已播放训练闹钟提示音与震动试听！");
                   }}
                   title="试听闹钟铃声"
                   style={{
@@ -455,12 +457,12 @@ export function WorkoutReminderTrigger({
                     border: "1px solid #d4dce7",
                     background: "#f5f7fa",
                     color: "#252d38",
-                    fontSize: "12px",
+                    fontSize: "var(--fs-cap)",
                     fontWeight: 700,
                     cursor: "pointer"
                   }}
                 >
-                  <Volume2 size={15} /> 试听
+                  <Volume2 size={14} /> 试听
                 </button>
               </div>
 
@@ -479,12 +481,12 @@ export function WorkoutReminderTrigger({
                   border: "1px solid #d4dce7",
                   background: "#fff",
                   color: "#36404e",
-                  fontSize: "12px",
+                  fontSize: "var(--fs-cap)",
                   fontWeight: 700,
                   cursor: "pointer"
                 }}
               >
-                <Smartphone size={15} /> 📱 复制闹钟标签与直达链接（用于手机系统时钟）
+                <Smartphone size={14} /> 复制闹钟标签与直达链接（用于手机系统时钟）
               </button>
             </div>
 
@@ -498,7 +500,7 @@ export function WorkoutReminderTrigger({
                   background: "#eefaf3",
                   border: "1px solid #a8e4c2",
                   color: "#115e38",
-                  fontSize: "12px",
+                  fontSize: "var(--fs-cap)",
                   fontWeight: 700,
                   lineHeight: 1.4
                 }}
@@ -507,8 +509,8 @@ export function WorkoutReminderTrigger({
               </div>
             ) : null}
 
-            <div style={{ fontSize: "11px", color: "#687382", lineHeight: 1.45, background: "#f8fafc", padding: "8px 10px", borderRadius: "10px" }}>
-              💡 <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b>即使划掉后台或锁屏也会提前 15 分钟 + 准点两次响铃弹窗</b>，点击通知即可一键打开 3D 训练馆打卡。
+            <div style={{ fontSize: "var(--fs-cap)", color: "#687382", lineHeight: 1.45, background: "#f8fafc", padding: "8px 10px", borderRadius: "10px" }}>
+              <Icon as={LuLightbulb} /> <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b>即使划掉后台或锁屏也会提前 15 分钟 + 准点两次响铃弹窗</b>，点击通知即可一键打开 3D 训练馆打卡。
             </div>
           </div>
         </div>

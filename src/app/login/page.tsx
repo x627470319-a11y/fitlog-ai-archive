@@ -94,7 +94,7 @@ export default function LoginPage() {
         {error ? <ErrorBlock message={error} /> : null}
 
         <button className="button primary full" type="submit" disabled={busy}>
-          <LogIn size={18} />
+          <LogIn size={16} />
           {busy ? "登录中..." : "登录"}
         </button>
 
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </div>
 
         <button className="button secondary full" type="button" onClick={loginAsGuest} disabled={busy || guestBusy}>
-          <UserRound size={18} />
+          <UserRound size={16} />
           {guestBusy ? "进入中..." : "先试用，不用注册"}
         </button>
 

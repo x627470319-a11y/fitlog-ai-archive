@@ -1,0 +1,103 @@
+/* 燃记 design system — the single source of type, icon, button and spacing tokens (DESIGN-SPEC.md, 2026-11-02).
+   All other CSS refers to these vars; literal font sizes were codemodded onto them (scripts/design/*.py).
+   Sizes are rem so the phone's text-size setting (root font-size) scales the whole scale coherently. */
+:root {
+  --fs-cap: 0.75rem;     /* 12, the smallest size */
+  --fs-sub: 0.8125rem;   /* 13 secondary / status lines */
+  --fs-body: 0.9375rem;  /* 15 */
+  --fs-h3: 1rem;         /* 16 */
+  --fs-num: 1.0625rem;   /* 17 inline numbers */
+  --fs-h2: 1.125rem;     /* 18 */
+  --fs-h1: 1.375rem;     /* 22 */
+  --fs-display: 2rem;    /* 32 core numbers */
+  --lh-tight: 1.2; --lh-body: 1.45; --lh-loose: 1.6;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --icon-xs: 14px; --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px; --icon-stroke: 1.75;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --page-pad: 16px; --card-pad: 16px; --card-gap: 12px; --card-radius: 20px; --inner-radius: 14px;
+  --hit-min: 44px; --btn-lg: 52px; --btn-md: 44px; --btn-sm: 32px; --btn-radius: 14px; --pill-radius: 999px;
+  --c-bg: #FAF3EB; --c-card: #FFFFFF; --c-card-dark: #1E1812; --c-text: #1E1812; --c-text-2: #6E6256; --c-text-3: #9A8E82;
+  --c-brand: #F07427; --c-brand-strong: #FF5414; --c-brand-soft: #FFE8D6; --c-line: #EDE3D5;
+}
+@media (min-width: 440px) { :root { --fs-h1: 1.5rem; --fs-display: 2.25rem; --page-pad: 20px; --card-pad: 20px; } }
+@media (min-width: 640px) { :root { --fs-h1: 1.625rem; --fs-h2: 1.25rem; --fs-display: 2.5rem; --page-pad: 24px; --card-pad: 24px; --card-gap: 16px; } }
+
+/* numbers: tabular everywhere */
+body { font-variant-numeric: tabular-nums; }
+
+/* weights: 400/500/600/700 only */
+b, strong, h1, h2, h3, h4, th { font-weight: var(--fw-bold); }
+
+/* icons: one stroke, aligned to the text midline, 8px from text */
+svg.lucide { stroke-width: var(--icon-stroke); flex-shrink: 0; }
+.ds-icon { vertical-align: -0.18em; margin-inline-end: 4px; }
+:where(button, a, summary, label, span, strong, p, em, h2, h3):has(> .ds-icon) { align-items: center; }
+
+/* hit area >= 44 without changing the visual size (small buttons stay 32 visual) */
+@media (max-width: 1023px) {
+  :where(button, [role="button"], a.button, a[class*="btn"], summary, .pg-chip) { position: relative; }
+  :where(button, [role="button"], a.button, a[class*="btn"], summary, .pg-chip)::before {
+    content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit-min)); height: max(100%, var(--hit-min));
+    transform: translate(-50%, -50%); pointer-events: auto; background: transparent;
+  }
+}
+
+/* 640–1023: centred single column, 680 max */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app-main { max-width: 680px; margin-inline: auto; width: 100%; }
+}
+
+/* ---- spec §3: status line on the dark hero card = 13 / 500 / secondary ---- */
+.hero-merged-panel .focus-goal-tag { font-size: var(--fs-sub); font-weight: 500; color: color-mix(in srgb, currentColor 62%, transparent); }
+
+/* ---- spec §2: core numbers one size, left aligned ---- */
+.daily-action-number, .daily-action-number strong { text-align: start; justify-content: flex-start; align-items: flex-start; }
+.daily-action-number strong { font-size: var(--fs-display); font-weight: var(--fw-bold); line-height: 1.2; }
+
+/* ---- spec: recorded state reads stronger than the empty state ---- */
+.meal-pill.logged { background: var(--c-brand-soft, #FFE8D6) !important; color: #1E1812 !important; border-color: transparent !important; font-weight: 600; opacity: 1 !important; }
+.meal-pill.logged * { color: #1E1812 !important; opacity: 1 !important; }
+.meal-pill:not(.logged) { background: transparent !important; color: var(--c-text-2, #6E6256) !important; }
+
+/* ---- spec §4: buttons 3 sizes, radius 14 (pills 999 only for chips/filters) ---- */
+.button, .mini-action { border-radius: var(--btn-radius); }
+.hero-mini-link, select { min-height: var(--hit-min); }
+.hero-mini-link { display: inline-flex; align-items: center; }
+.fm-root .fm-b { width: var(--btn-lg); height: var(--btn-lg); }
+
+/* ---- spec: icons 14/16/20/24 ---- */
+.nav-item svg.lucide { width: 20px; height: 20px; }
+
+/* badge that sits on a stretched card link must paint above it */
+.pg-weeks { z-index: 2; }
+
+/* ---- spec: 640+ two-column card grid ---- */
+@media (min-width: 640px) {
+  .app-main { max-width: 680px; margin-inline: auto; width: 100%; }
+  .pg-grid, .program-grid, [data-testid="program-grid"] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--card-gap, 16px); }
+}
+.app-main strong > small { font-size: var(--fs-cap); }
+summary small, .app-main summary small { font-size: var(--fs-cap); }
+
+/* button sizes: lg 52 / md 44 / sm 32 */
+html .gym-page .mgym-complete-cta, .fm-root [data-testid="focus-complete"] { min-height: var(--btn-lg); height: var(--btn-lg); }
+.fm-root .fm-close { width: var(--btn-md); height: var(--btn-md); }
+html .gym-page [data-testid="mgym-video-toggle"] { min-height: var(--btn-md); height: auto; box-sizing: border-box; padding-block: 6px; gap: 8px; flex-wrap: nowrap; }
+html .gym-page .mgym-video-summary-left { flex: 1 1 10rem; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
+html .gym-page .mgym-video-summary-left strong { white-space: normal; overflow: visible; text-overflow: clip; }
+.login-page a, .auth-link a { display: inline-flex; align-items: center; min-height: var(--hit-min); }
+select { min-height: var(--hit-min) !important; box-sizing: border-box; }
+.pg-avatar { width: 2.875rem; height: 2.875rem; }
+
+/* large text: let text wrap instead of truncating or colliding */
+.food-row-title { flex-wrap: wrap; row-gap: 2px; }
+.food-row-text small { white-space: normal; overflow: visible; text-overflow: clip; }
+html body .gym-page .mgym-prog-sub { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+html .gym-page [data-testid^="gym-submuscle-tab"] { min-height: var(--btn-sm); box-sizing: border-box; }
+html .gym-page .mgym-fold-tabs button { min-height: var(--btn-sm); box-sizing: border-box; }
+
+/* gym muscle navigator (fold / tablet): chips = sm 32, two-line tabs = md 44 */
+html .gym-page :is([data-testid^="muscle-nav-mode"], [data-testid^="muscle-map-side"], [data-testid^="muscle-map-zoom"], .mnav-tool-btn) { min-height: var(--btn-sm); height: var(--btn-sm); box-sizing: border-box; padding-block: 0; display: inline-flex; align-items: center; }
+html .gym-page [data-testid^="gym-muscle-tab"] { min-height: var(--btn-md); height: var(--btn-md); box-sizing: border-box; padding-block: 0; }
+.pg-avatar { line-height: 1; }
+html body .gym-page .mgym-day-badge { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }

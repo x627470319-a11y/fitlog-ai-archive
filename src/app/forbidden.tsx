@@ -10,7 +10,7 @@ export default function Forbidden() {
         <h1>没有访问权限</h1>
         <p>管理后台只对管理员开放。如果你需要管理权限，请联系管理员。</p>
         <div className="status-page-actions">
-          <Link className="button primary" href="/"><Home size={18} />回到首页</Link>
+          <Link className="button primary" href="/"><Home size={16} />回到首页</Link>
         </div>
       </section>
     </div>

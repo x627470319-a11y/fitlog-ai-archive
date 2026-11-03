@@ -85,7 +85,7 @@ export function CoachVideoPlayer({
     ? "标准动作示范切换："
     : hasMixedSources
       ? "动作视频示范切换："
-      : "本器械名师视频：";
+      : "本器械教练视频：";
 
   useEffect(() => {
     if (videoRef.current) {
@@ -161,7 +161,7 @@ export function CoachVideoPlayer({
               <div className="cvp-theater-header">
                 <div className="cvp-theater-title-group">
                   <span className={`cvp-badge${isStandardDemo ? " is-standard" : ""}`}>
-                    <Play size={11} fill="currentColor" />{" "}
+                    <Play size={14} fill="currentColor" />{" "}
                     {isStandardDemo
                       ? `${activeVideo.badgeLabel} · ${activeVideo.aspect} 原尺寸 · ${activeVideo.durationSec}秒完整示范`
                       : `${activeVideo.badgeLabel} · 9:16 不裁切原尺寸 (${activeVideo.durationSec}s)`}
@@ -175,7 +175,7 @@ export function CoachVideoPlayer({
                     onClick={() => requestNativeFullscreen(theaterVideoRef.current)}
                     title="调用系统全屏播放器"
                   >
-                    <Maximize2 size={13} /> 系统全屏
+                    <Maximize2 size={14} /> 系统全屏
                   </button>
                   <button
                     type="button"
@@ -234,7 +234,7 @@ export function CoachVideoPlayer({
                       className={`cvp-ctrl-btn${!muted ? " is-unmuted" : ""}`}
                       onClick={toggleMute}
                     >
-                      {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                      {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                       {muted ? "开启名师原声讲解" : "原声讲解播放中"}
                     </button>
                   ) : null}
@@ -266,10 +266,10 @@ export function CoachVideoPlayer({
             className={`cvp-badge${isStandardDemo ? " is-standard" : ""}`}
             data-testid="coach-video-badge"
           >
-            <Play size={11} fill="currentColor" />{" "}
+            <Play size={14} fill="currentColor" />{" "}
             {isStandardDemo
               ? `${activeVideo.badgeLabel} · ${activeVideo.durationSec}s`
-              : `名师实拍 · ${activeVideo.durationSec}s`}
+              : `教练实拍 · ${activeVideo.durationSec}s`}
           </span>
           <strong className="cvp-title">{activeVideo.title}</strong>
           <div className="cvp-head-actions">
@@ -294,7 +294,7 @@ export function CoachVideoPlayer({
               className={`cvp-tab${mode === "mp4" ? " is-active" : ""}`}
               onClick={() => setMode("mp4")}
             >
-              <Film size={12} /> 完整视频
+              <Film size={14} /> 完整视频
             </button>
             <button
               type="button"
@@ -304,7 +304,7 @@ export function CoachVideoPlayer({
               className={`cvp-tab${mode === "loop" ? " is-active" : ""}`}
               onClick={() => setMode("loop")}
             >
-              <Repeat size={12} /> 动图
+              <Repeat size={14} /> 动图
             </button>
             {cardUrl ? (
               <button
@@ -315,7 +315,7 @@ export function CoachVideoPlayer({
                 className={`cvp-tab${mode === "card" ? " is-active" : ""}`}
                 onClick={() => setMode("card")}
               >
-                <ImageIcon size={12} /> 图解
+                <ImageIcon size={14} /> 图解
               </button>
             ) : null}
             {tierRegressionVideo ? (
@@ -341,7 +341,7 @@ export function CoachVideoPlayer({
                 }}
                 title="内测专属：在名师真人实拍与 3D 肌群标准示范之间切换"
               >
-                {preferStandard ? "👤 切回实拍" : "🧬 3D示范"}
+                {preferStandard ? "切回实拍" : "3D示范"}
               </button>
             ) : null}
           </div>
@@ -403,7 +403,7 @@ export function CoachVideoPlayer({
                     data-testid="coach-video-mute-toggle"
                     onClick={toggleMute}
                   >
-                    {muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                    {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                     {muted ? "原声" : "有声"}
                   </button>
                 ) : null}
@@ -421,7 +421,7 @@ export function CoachVideoPlayer({
                   data-testid="coach-video-fit-toggle"
                   onClick={() => setFitMode((prev) => (prev === "card" ? "original" : "card"))}
                 >
-                  {fitMode === "card" ? <Smartphone size={12} /> : <Minimize2 size={12} />}
+                  {fitMode === "card" ? <Smartphone size={14} /> : <Minimize2 size={14} />}
                   {fitMode === "card" ? (isLandscape ? "横屏" : "竖屏") : "紧凑"}
                 </button>
                 {onExpandModal ? (
@@ -431,7 +431,7 @@ export function CoachVideoPlayer({
                     data-testid="coach-video-sheet-btn"
                     onClick={onExpandModal}
                   >
-                    <BookOpen size={12} /> 要点
+                    <BookOpen size={14} /> 要点
                   </button>
                 ) : null}
                 <button
@@ -440,7 +440,7 @@ export function CoachVideoPlayer({
                   data-testid="coach-video-fullscreen"
                   onClick={openTheaterModal}
                 >
-                  <Maximize2 size={12} /> 全屏
+                  <Maximize2 size={14} /> 全屏
                 </button>
               </div>
             </>

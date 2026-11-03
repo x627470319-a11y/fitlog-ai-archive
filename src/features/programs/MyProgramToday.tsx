@@ -167,7 +167,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
                     <div className="plan-exercise-inline-info">
                       <strong>
                         <span className="plan-ex-idx">{i + 1}.</span> {e.display_name}
-                        {done ? <Check size={13} aria-label="今天已记录" style={{ marginLeft: 4, verticalAlign: -2, color: "var(--accent-ink, var(--accent))" }} /> : null}
+                        {done ? <Check size={14} aria-label="今天已记录" style={{ marginLeft: 4, verticalAlign: -2, color: "var(--accent-ink, var(--accent))" }} /> : null}
                       </strong>
                       <span className="plan-ex-dose-inline">
                         {doseOf(e)}{e.rest_seconds ? ` · 休${e.rest_seconds}s` : ""}
@@ -175,7 +175,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
                     </div>
                     {draft && onRecord ? (
                       <button className="mini-action primary is-compact-btn" type="button" onClick={() => onRecord(draft, e.display_name)}>
-                        <Dumbbell size={13} />
+                        <Dumbbell size={14} />
                         {done ? "再记" : "记1组"}
                       </button>
                     ) : null}
@@ -184,13 +184,13 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
               })}
             </div>
           ) : (
-            <p className="empty-text" style={{ margin: 0, fontSize: 13 }}>
+            <p className="empty-text" style={{ margin: 0, fontSize: "var(--fs-sub)" }}>
               今日动作：{day.exercises.slice(0, 5).map((e) => e.display_name).join("、")}
               {day.exercises.length > 5 ? ` 等 ${day.exercises.length} 项` : ""}
             </p>
           )
         ) : (
-          <p className="empty-text" style={{ margin: 0, fontSize: 13 }}>
+          <p className="empty-text" style={{ margin: 0, fontSize: "var(--fs-sub)" }}>
             {nextDay ? `下次训练：周${WEEKDAY_LABELS[nextDay.weekday]} · ${nextDay.day.title}` : "这份计划还没有安排训练日。"}
           </p>
         )}

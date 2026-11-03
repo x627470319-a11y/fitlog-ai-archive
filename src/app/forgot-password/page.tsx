@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
         {message ? <div className="inline-message">{message}</div> : null}
 
         <button className="button primary full" type="submit" disabled={busy || Boolean(message)}>
-          <KeyRound size={18} />
+          <KeyRound size={16} />
           {busy ? "提交中..." : message ? "申请已提交" : "提交重置申请"}
         </button>
         <p className="auth-link"><Link href="/login">返回登录</Link></p>

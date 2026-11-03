@@ -68,8 +68,8 @@
 @media (max-width: 520px) {
   .metric-grid.training-stats { gap: 8px; }
   .metric-grid.training-stats .metric-card { min-width: 0; padding: 12px 10px; }
-  .metric-grid.training-stats .metric-card strong { font-size: 24px; }
-  .metric-grid.training-stats .metric-card span { font-size: 12px; }
+  .metric-grid.training-stats .metric-card strong { font-size: var(--fs-display); }
+  .metric-grid.training-stats .metric-card span { font-size: var(--fs-cap); }
 }
 
 /* ==========================================================================
@@ -199,7 +199,7 @@ html[data-shell="apk"] {
 .topbar-user button,
 .topbar-user > a {
   width: 40px;
-  height: 40px;
+  height: var(--btn-md);
 }
 .topbar-user > a.topbar-guest-upgrade {
   min-width: 40px;
@@ -232,7 +232,7 @@ html[data-shell="apk"] {
 }
 .status-page h1 {
   margin: 4px 0 0;
-  font-size: 24px;
+  font-size: var(--fs-display);
 }
 .status-page p {
   margin: 0;
@@ -260,7 +260,7 @@ html[data-shell="apk"] {
 .welcome-guest-error {
   flex-basis: 100%;
   color: #ffd2c2;
-  font-size: 13px;
+  font-size: var(--fs-sub);
 }
 
 /* #19 本餐编辑：数值输入框有清晰边框/底色，看得出可以改 */
@@ -322,10 +322,10 @@ html[data-shell="apk"] {
 }
 .exercise-detail-toggle summary {
   display: flex;
-  min-height: 40px;
+  min-height: var(--btn-md);
   align-items: center;
   color: var(--accent-ink);
-  font-size: 14px;
+  font-size: var(--fs-sub);
   font-weight: 700;
   cursor: pointer;
 }

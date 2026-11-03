@@ -463,7 +463,7 @@ export default function AdminPage() {
         description={me ? `${me.email} · ${me.role}` : "邀请码、用户权益和 AI 成本控制"}
         action={
           <button className="icon-button primary" onClick={loadAll} aria-label="刷新后台数据">
-            <RefreshCw size={18} />
+            <RefreshCw size={16} />
           </button>
         }
       />
@@ -508,7 +508,7 @@ export default function AdminPage() {
                 <h2>运营概览</h2>
                 <p>近 7 天记录和 AI 状态，用来判断内测是否稳定。</p>
               </div>
-              <Activity size={22} />
+              <Activity size={20} />
             </div>
             <div className="admin-overview-grid">
               <div>
@@ -553,10 +553,10 @@ export default function AdminPage() {
             <h2>数据库备份</h2>
             <p>生成 SQLite 副本，文件保存在服务器或本机 data/backups。</p>
           </div>
-          <Database size={22} />
+          <Database size={20} />
         </div>
         <button className="button secondary full" type="button" onClick={createBackup} disabled={busy}>
-          <HardDriveDownload size={18} />
+          <HardDriveDownload size={16} />
           创建当前数据库备份
         </button>
         <div className="list-stack backup-list">
@@ -582,11 +582,11 @@ export default function AdminPage() {
             <h2>食物库数据校准</h2>
             <p>修正每 100g 热量、蛋白、碳水、脂肪和默认份量。家常外卖建议保留“菜品估算”。</p>
           </div>
-          <Apple size={22} />
+          <Apple size={20} />
         </div>
         <div className="admin-food-tools">
           <div className="search-box compact">
-            <Search size={17} />
+            <Search size={16} />
             <input value={foodQuery} onChange={(event) => setFoodQuery(event.target.value)} placeholder="搜索米饭、鸡胸、奶茶..." />
           </div>
           <select value={foodCategory} onChange={(event) => setFoodCategory(event.target.value)}>
@@ -604,7 +604,7 @@ export default function AdminPage() {
             ))}
           </select>
           <button className="button secondary" type="button" onClick={startNewFood}>
-            <Plus size={17} />
+            <Plus size={16} />
             新增食物
           </button>
         </div>
@@ -686,18 +686,18 @@ export default function AdminPage() {
               </div>
               <div className="admin-food-editor-actions">
                 <button className="button primary full" type="submit" disabled={busy}>
-                  <Save size={18} />
+                  <Save size={16} />
                   {foodEditor.id === 0 ? "新增食物" : "保存食物数据"}
                 </button>
                 <button className="button secondary full" type="button" onClick={deleteAdminFood} disabled={busy}>
-                  {foodEditor.id === 0 ? <XCircle size={18} /> : <Trash2 size={18} />}
+                  {foodEditor.id === 0 ? <XCircle size={16} /> : <Trash2 size={16} />}
                   {foodEditor.id === 0 ? "取消新增" : "删除条目"}
                 </button>
               </div>
             </form>
           ) : (
             <div className="admin-food-editor empty">
-              <Apple size={28} />
+              <Apple size={24} />
               <strong>选择一个食物开始校准</strong>
               <p>建议优先修正你常吃、AI 经常识别到、或明显不准的食物；缺少食物时点“新增食物”。</p>
             </div>
@@ -711,7 +711,7 @@ export default function AdminPage() {
             <h2>生成特邀 Pro 邀请码</h2>
             <p>默认一次性、7 天过期、兑换后绑定账号。</p>
           </div>
-          <Shield size={22} />
+          <Shield size={20} />
         </div>
         <form className="form-grid two" onSubmit={createInvite}>
           <label>
@@ -743,7 +743,7 @@ export default function AdminPage() {
             onChange={(value) => setInviteForm({ ...inviteForm, max_redemptions: value })}
           />
           <button className="button primary full" type="submit" disabled={busy}>
-            <Plus size={18} />
+            <Plus size={16} />
             生成邀请码
           </button>
         </form>
@@ -768,7 +768,7 @@ export default function AdminPage() {
             <h2>用户与 Pro 权益</h2>
             <p>游客每天 2 次试用，免费每天 3 次，Pro 每天 30 次 AI 饮食识别。</p>
           </div>
-          <UserCheck size={22} />
+          <UserCheck size={20} />
         </div>
         <div className="list-stack">
           {users.map((user) => (
@@ -786,7 +786,7 @@ export default function AdminPage() {
                   .filter((item) => item.status === "active")
                   .map((item) => (
                     <button className="icon-button ghost" key={item.id} type="button" onClick={() => revokeEntitlement(item.id)} aria-label="撤销 Pro">
-                      <XCircle size={18} />
+                      <XCircle size={16} />
                     </button>
                   ))}
               </div>
@@ -801,7 +801,7 @@ export default function AdminPage() {
             <h2>密码重置申请</h2>
             <p>核验用户后生成 30 分钟有效的一次性链接，不需要查看或代设用户密码。</p>
           </div>
-          <KeyRound size={22} />
+          <KeyRound size={20} />
         </div>
         {generatedResetUrl ? (
           <div className="code-box">
@@ -820,7 +820,7 @@ export default function AdminPage() {
                 </div>
                 {resetRequest.status !== "completed" ? (
                   <button className="button secondary" type="button" onClick={() => issuePasswordReset(resetRequest.id)} disabled={busy}>
-                    <Link2 size={17} />
+                    <Link2 size={16} />
                     {resetRequest.status === "link_issued" ? "重新生成" : "生成链接"}
                   </button>
                 ) : null}
@@ -839,7 +839,7 @@ export default function AdminPage() {
               <h2>平台 AI Key</h2>
               <p>普通用户不可见。拍照识别和文字估算可以分别配置不同模型。</p>
             </div>
-            <KeyRound size={22} />
+            <KeyRound size={20} />
           </div>
           <div className="section-subhead">
             <strong>拍照识别模型</strong>
@@ -901,7 +901,7 @@ export default function AdminPage() {
                 <h3>视觉模型自测</h3>
                 <p>用内置米饭图片测试当前保存的拍照识别配置，不扣用户额度。</p>
               </div>
-              <Sparkles size={18} />
+              <Sparkles size={16} />
             </div>
             <button className="button secondary full" type="button" onClick={testImageAi} disabled={busy}>
               {busy ? "测试中..." : "运行拍照识别自测"}
@@ -988,7 +988,7 @@ export default function AdminPage() {
               </div>
               {invite.status === "active" ? (
                 <button className="icon-button ghost" type="button" onClick={() => revokeInvite(invite.id)} aria-label="撤销邀请码">
-                  <XCircle size={18} />
+                  <XCircle size={16} />
                 </button>
               ) : null}
             </div>

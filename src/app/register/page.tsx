@@ -81,7 +81,7 @@ export default function RegisterPage() {
         {error ? <ErrorBlock message={error} /> : null}
 
         <button className="button primary full" type="submit" disabled={busy} data-testid="register-submit">
-          <UserPlus size={18} />
+          <UserPlus size={16} />
           {busy ? "注册中..." : "注册"}
         </button>
 

@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Target as LuTarget } from "lucide-react";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
@@ -128,14 +130,14 @@ export default function ExercisesPage() {
   return (
     <div className="page-stack">
       <Link className="theme-back page-back-link" href="/training">
-        <ChevronLeft size={18} />
+        <ChevronLeft size={16} />
         训练记录
       </Link>
       <PageHeader title="动作库" description="先按目标肌群（及细分小肌群）筛选，再联动匹配器械" />
 
       <section className="food-library-tools food-search-sticky">
         <div className="search-box">
-          <Search size={18} />
+          <Search size={16} />
           <input
             type="search"
             enterKeyHint="search"
@@ -277,7 +279,7 @@ export default function ExercisesPage() {
       ) : null}
       {showTop ? (
         <button className="back-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <ArrowUp size={18} />
+          <ArrowUp size={16} />
           回到顶部
         </button>
       ) : null}
@@ -297,10 +299,10 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <div>
           <div className="exercise-dual-badges">
             <span className="exercise-muscle-badge" data-testid="exercise-muscle-badge">
-              🎯 {subMeta.category} · {subMeta.subMuscleLabel}
+              <Icon as={LuTarget} /> {subMeta.category} · {subMeta.subMuscleLabel}
             </span>
             <span className="exercise-machine-badge" data-testid="exercise-machine-badge">
-              <Dumbbell size={12} /> {gymMachine.machineName}
+              <Dumbbell size={14} /> {gymMachine.machineName}
             </span>
           </div>
           <h2>{exercise.name}</h2>

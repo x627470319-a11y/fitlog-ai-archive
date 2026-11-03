@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
+import { Timer as LuTimer } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -139,7 +141,7 @@ export function FocusTrainingMode(props: Props) {
     >
       <div className="fm-top">
         <button type="button" className="fm-close" data-testid="focus-close" aria-label="退出专注模式" onClick={onClose}><X size={20} /></button>
-        <span className="fm-total" data-testid="focus-total">⏱ 总时长 {fmt(workoutElapsedSec)}</span>
+        <span className="fm-total" data-testid="focus-total"><Icon as={LuTimer} /> 总时长 {fmt(workoutElapsedSec)}</span>
       </div>
 
       {isResting ? (
