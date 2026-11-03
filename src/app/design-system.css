@@ -416,3 +416,11 @@ html body .hero-merged-panel .hero-details-body { display: grid; gap: var(--sp-2
 html body .hero-merged-panel .hero-details-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); width: 100%; margin-top: var(--sp-1); }
 html body .hero-merged-panel .hero-details-tools > a, html body .hero-merged-panel .hero-details-tools > button { display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: 100%; min-width: 0; min-height: var(--btn-md); padding: 0 var(--sp-3); border: 1px solid rgba(255, 244, 234, .3) !important; border-radius: var(--btn-radius); background: transparent !important; color: #FAF3EB !important; box-shadow: none; font-size: var(--fs-sub); font-weight: var(--fw-medium); text-decoration: none; white-space: nowrap; }
 html body .hero-merged-panel .hero-details-tools > .is-active { background: var(--c-brand-soft) !important; color: #1E1812 !important; border-color: transparent !important; }
+/* Training history: 再练一次 / 删除 are spec 32px small ghost buttons (44px hit via ::after), lighter than the row title. */
+html body .list-row .history-actions .mini-action {
+  min-height: var(--btn-sm) !important; height: var(--btn-sm); padding: 0 var(--sp-3); gap: var(--sp-1);
+  font-size: var(--fs-cap); font-weight: var(--fw-medium);
+  background: transparent; border: 1px solid var(--c-line); border-radius: var(--pill-radius); box-shadow: none;
+}
+html body .list-row .history-actions .mini-action svg { width: var(--icon-xs); height: var(--icon-xs); }
+html body .list-row .history-actions .mini-action.primary { color: var(--c-text-2) !important; }
