@@ -810,7 +810,7 @@ export default function FoodPage() {
             <PenLine size={16} />
             文字录入
           </button>
-          <button className="button secondary small-btn" type="button" onClick={addItem}>
+          <button className="button secondary small-btn is-manual" type="button" onClick={addItem}>
             <Plus size={16} />
             手动填项
           </button>

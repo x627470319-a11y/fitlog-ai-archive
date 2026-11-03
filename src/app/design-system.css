@@ -185,3 +185,13 @@ html body .list-row.tall { flex-wrap: wrap; row-gap: 8px; } html body .list-row.
 /* 150%: let the long nutrition line and history actions reflow instead of overflowing under the + / off-screen */
 html body .food-row-text small { white-space: normal; overflow-wrap: anywhere; }
 html body .history-card { flex-wrap: wrap; row-gap: 8px; } html body .history-card > div:first-child { flex: 1 1 10em; min-width: 0; } html body .history-card > .history-actions { margin-left: auto; }
+/* Design review 3 final: food entry 2+1 → 2 primary-dark + full-width outline; history card padding; training actions on own row */
+html body .meal-capture-row.is-3col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html body .meal-capture-row .is-manual { grid-column: 1 / -1; background: transparent !important; color: var(--ink, #1E1812) !important; border: 1px solid #D9CFC6 !important; box-shadow: none !important; }
+html body .history-card { padding: 16px !important; box-sizing: border-box; }
+html body .history-card > div:first-child { flex: 1 1 10em; min-width: 0; }
+html body .list-row.tall { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+html body .list-row.tall > .history-actions { margin-left: 0; justify-content: flex-start; }
+html body .list-row.tall { justify-content: flex-start; gap: 8px; }
+html body .training-stats .metric-card { min-width: 0; }
+html body .training-stats .metric-card strong { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; overflow-wrap: anywhere; }
