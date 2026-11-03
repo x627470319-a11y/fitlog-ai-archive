@@ -158,6 +158,8 @@ html body .pg-tag.is-goal, html body .pg-diet-pill, html body [data-testid=worko
 html body .mini-action.primary, html .gym-page .mgym-tag-muscle, html .gym-page .mgym-video-expand-cta,
 html .gym-page .mgym-step-chip.is-add, html .gym-page .mgym-step-chip.is-add span, html .gym-page .mgym-set-progress-badge span,
 html body .auth-link a, html body .auth-links a, html body .rest-timer strong { color: var(--c-accent-ink) !important; }
+/* Brand-tinted chips (program today stat, plan step index): one token pair, brand-soft fill + accent-ink text (≥4.5:1). */
+html body .my-program-mini-stat.is-accent, html body .my-program-mini-stat.is-accent b, html body .plan-ex-idx { background: var(--c-brand-soft); color: var(--c-accent-ink) !important; }
 html body .mini-action.danger { color: var(--c-danger-ink) !important; }
 html .gym-page .mgym-completed-head small { color: #5B524B !important; }
 html body .pg-btn.accent { color: #1E1812 !important; }
