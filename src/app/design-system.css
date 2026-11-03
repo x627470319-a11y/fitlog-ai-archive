@@ -345,4 +345,7 @@ html body .mnav-svg-region { stroke: #b8683e; stroke-width: 1.2; }
 html body .mnav-svg-region.is-active, html body .mnav-svg-region.is-sub-active { stroke: #7c2d12; }
 html body .mnav-body-svg { filter: drop-shadow(0 4px 12px rgba(184, 104, 62, 0.18)); }
 /* batch11: CJK terms in short labels break only at spaces/punctuation; fall back to breaking only if a term cannot fit */
-html body :is(button, [class*="tag"], [class*="chip"], [class*="pill"], [class*="label"]) { word-break: keep-all; overflow-wrap: break-word; }
+html body :is(.mnav-hotspot, [class*="mnav"] :is(button, [class*="tag"]), .gym-focus-next, [class*="focus"] small) { word-break: keep-all; overflow-wrap: break-word; }
+/* batch11b: CTA label wraps only at the "·" separator; list-expand hover text uses accent-ink for 4.5:1 on surface */
+html body [data-cta-kind] > span { word-break: keep-all; overflow-wrap: break-word; text-wrap-style: balance; }
+html body .gym-list-expand-map-btn:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
