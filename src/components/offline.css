@@ -1,32 +1,27 @@
-/* Offline status pill: fixed, centred above content, never intercepts taps (DESIGN-SPEC cap 12 / icon 14). */
-.ranji-offline-pill {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 90;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100vw - 32px);
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(30, 24, 18, 0.88);
-  color: #fff;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 4px 12px rgba(30, 24, 18, 0.16);
+/* Offline banner: in normal flow right under .topbar (pushes content down), 32px, cap-13, light warm bg + dark text. */
+.ranji-offline-banner {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-1);
+  height: var(--btn-sm); padding: 0 var(--page-pad);
+  background: var(--c-brand-soft); color: var(--c-text);
+  font-size: var(--fs-sub); line-height: var(--lh-tight); font-weight: var(--fw-medium);
+  white-space: nowrap; overflow: hidden;
 }
-.ranji-offline-pill span { overflow: hidden; text-overflow: ellipsis; }
+.ranji-offline-banner.is-off { background: var(--c-line); }
+.ranji-offline-banner svg { width: var(--icon-xs); height: var(--icon-xs); flex: none; }
+.ranji-offline-banner span { overflow: hidden; text-overflow: ellipsis; }
 
 .ranji-sync-card .ranji-sync-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; }
 .ranji-sync-card .ranji-sync-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ranji-sync-card .ranji-sync-sub { color: #6B5E52; font-size: 13px; line-height: 20px; }
 .ranji-sync-card ul { margin: 8px 0 0; padding: 0; list-style: none; }
 .ranji-sync-card li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; line-height: 20px; border-top: 1px solid rgba(30, 24, 18, 0.08); }
-.ranji-sync-tag { flex: none; color: #F07427; font-size: 12px; }
-.ranji-sync-tag{font-style:normal;font-weight:500}
+/* 待同步 tag: right of the history row title, cap-12, soft apricot + deep orange (never red), 14px clock icon. */
+.ranji-sync-tag {
+  flex: none; display: inline-flex; align-items: center; gap: var(--sp-1);
+  height: 20px; padding: 0 var(--sp-2); border-radius: var(--pill-radius);
+  background: var(--c-brand-soft); color: var(--c-brand-ink);
+  font-size: var(--fs-cap); line-height: 1; font-style: normal; font-weight: var(--fw-medium);
+}
+.ranji-sync-tag svg { width: var(--icon-xs); height: var(--icon-xs); }
+.list-row .ranji-log-title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.list-row .ranji-log-title > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

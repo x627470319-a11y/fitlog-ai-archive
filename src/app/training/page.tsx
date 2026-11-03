@@ -5,7 +5,7 @@ import { BookOpen as LuBookOpen, CircleHelp as LuCircleHelp, Hand as LuHand, Lig
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ClipboardList, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
+import { Bell, ClipboardList, Clock3, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
@@ -719,7 +719,7 @@ export default function TrainingPage() {
             logs.map((log) => (
               <div className="list-row tall" key={log.id}>
                 <div>
-                  <strong>{log.exercise_name}{(log as { pending_sync?: boolean }).pending_sync ? <em className="ranji-sync-tag" data-testid="log-pending-sync"> 待同步</em> : null}</strong>
+                  <strong className="ranji-log-title"><span>{log.exercise_name}</span>{(log as { pending_sync?: boolean }).pending_sync ? <em className="ranji-sync-tag" data-testid="log-pending-sync"><Clock3 aria-hidden />待同步</em> : null}</strong>
                   <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
                   <small>
                     {formatTrainingAmount(modeFor(log), log)}

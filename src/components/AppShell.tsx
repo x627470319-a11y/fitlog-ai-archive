@@ -1,4 +1,5 @@
 "use client";
+import { OfflineBanner } from "@/components/OfflineRuntime";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -171,6 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
       </header>
+      <OfflineBanner />
 
       <main className="app-main">{children}</main>
 

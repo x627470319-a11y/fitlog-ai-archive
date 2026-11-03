@@ -25,6 +25,7 @@
   .card a .go{margin-left:auto;width:16px;height:16px;color:#A3958A}
   .card a.off{color:#A3958A}.card a.off .ic{color:#CBBFB4}
   .card a .tag{font-size:12px;color:#A3958A}
+  .card a.off{pointer-events:none;cursor:default}.card a.off .go{display:none}
 </style>
 </head>
 <body>
@@ -34,7 +35,7 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>
     </div>
     <h1>网络未连接</h1>
-    <p>这个页面还没有缓存。检查网络后重试，或先打开下面已缓存的页面；离线记的训练会在联网后自动同步。</p>
+    <p>这个页面还没缓存，联网后重试。离线记的训练会自动同步。</p>
   </div>
   <button class="primary" id="retry" type="button">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
@@ -68,7 +69,7 @@
     // Grey out pages that are not in the offline cache yet.
     if (window.caches && !remote) {
       caches.match(a.href, { ignoreSearch: true }).then(function (hit) {
-        if (!hit) { a.classList.add("off"); var t = a.querySelector("span"); t.insertAdjacentHTML("afterend", '<span class="tag">未缓存</span>'); }
+        if (!hit) { a.classList.add("off"); a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); var t = a.querySelector("span"); t.insertAdjacentHTML("afterend", '<span class="tag">未缓存</span>'); }
       });
     }
   });

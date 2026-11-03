@@ -58,7 +58,7 @@ const tags = await page.locator('[data-testid=log-pending-sync]').count();
 ok(tags === 3, `training history shows 3 「待同步」 rows (got ${tags})`);
 const hist = page.locator('[data-testid=log-pending-sync]').first();
 await page.locator('[data-testid=training-stats-fold] > summary').click().catch(() => null);
-await hist.scrollIntoViewIfNeeded().catch(() => null);
+await hist.evaluate((el) => el.closest('.list-row')?.scrollIntoView({ block: 'center' })).catch(() => null);
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${SHOTS}/pending-sync-tag-390.png` });
 await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded' }).catch(() => null);
@@ -70,6 +70,9 @@ await page.goto(`${BASE}/settings`, { waitUntil: 'domcontentloaded' }).catch(() 
 await page.waitForTimeout(800);
 
 await ctx.setOffline(false);
+const done = await page.waitForSelector('[data-testid=offline-status][data-state=done]', { timeout: 20000 }).then(() => true).catch(() => false);
+ok(done, 'back online → 「已同步」 banner');
+if (done) await page.screenshot({ path: `${SHOTS}/synced-banner-390.png` });
 await page.waitForFunction(() => !document.querySelector('[data-testid=offline-status]'), null, { timeout: 20000 }).catch(() => null);
 const pillLeft = await page.locator('[data-testid=offline-status]').textContent().catch(() => null);
 ok(!pillLeft, `back online → queue drained, pill gone (${pillLeft || ''})`);
