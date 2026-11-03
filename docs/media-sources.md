@@ -45,7 +45,7 @@
 | incline-machine-press | incline-machine-press.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | jumping-jack | jumping-jack.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | kneeling-lat-stretch | kneeling-lat-stretch.mp4/.webp/.gif | harshvishu/free-exercise-db-with-videos（视频原始授权方不明） | 2026-11 热身拉伸扩充 | 待替换 |
-| lat-pulldown | lat-pulldown.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
+| lat-pulldown | lat-pulldown.mp4/.webp/.gif | AI 生成（自有）：lat-pulldown-v1，2026-11-03 替换原未记录来源文件（coach-a 实拍不变；「史密斯下拉」为本条别名） | 2026-11-03 | 可商用 |
 | lateral-raise | lateral-raise.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | leg-curl | leg-curl.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | leg-extension | leg-extension.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
@@ -92,3 +92,13 @@
 | wrist-circles | wrist-circles.mp4/.webp/.gif | harshvishu/free-exercise-db-with-videos（视频原始授权方不明） | 2026-11 热身拉伸扩充 | 待替换 |
 | y-lateral-raise | y-lateral-raise.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | yoga-bridge-pose | yoga-bridge-pose.mp4/.webp/.gif | harshvishu/free-exercise-db-with-videos（视频原始授权方不明） | 2026-11 热身拉伸扩充 | 待替换 |
+| mountain-climber | mountain-climber.mp4/.webp/.gif | AI 生成（自有）：mountain-climber-v3 | 2026-11-03 | 可商用 |
+| hip-adduction-machine | hip-adduction-machine.mp4/.webp/.gif | AI 生成（自有）：hip-adduction-machine-v1 | 2026-11-03 | 可商用 |
+| landmine-single-arm-press | landmine-single-arm-press.mp4/.webp/.gif | AI 生成（自有）：landmine-single-arm-press-v2 | 2026-11-03 | 可商用 |
+| hip-abduction-machine | hip-abduction-machine.mp4/.webp/.gif | 网络素材：Wikimedia Commons「Thigh-abductor-1.gif」「Thigh-abductor-2.gif」，作者 Everkinetic，CC BY-SA 3.0；两帧起止姿势叠化成循环 | 2026-11-03 | 可商用（须署名 + 相同方式共享） |
+| triceps-dip-machine | triceps-dip-machine.mp4/.webp/.gif | 网络素材：Wikimedia Commons「Tricep-dips-1.gif」「Tricep-dips-2.gif」，作者 Everkinetic，CC BY-SA 3.0；两帧起止姿势叠化成循环 | 2026-11-03 | 可商用（须署名 + 相同方式共享） |
+
+## 网络素材署名（CC BY-SA 3.0）
+- 髋外展机：Everkinetic，https://commons.wikimedia.org/wiki/File:Thigh-abductor-1.gif 、https://commons.wikimedia.org/wiki/File:Thigh-abductor-2.gif ，许可 https://creativecommons.org/licenses/by-sa/3.0/
+- 三头臂屈伸机：Everkinetic，https://commons.wikimedia.org/wiki/File:Tricep-dips-1.gif 、https://commons.wikimedia.org/wiki/File:Tricep-dips-2.gif ，许可同上
+- 改动：缩放、白底补边至 16:9、两帧叠化生成循环动画。衍生的 mp4/webp/gif 同样按 CC BY-SA 3.0 授权；App 内 badge 已显示「Everkinetic CC BY-SA 3.0」。

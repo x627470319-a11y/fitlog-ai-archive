@@ -264,7 +264,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "machine-hip-thrust",
     title: "器械臀推",
     durationSec: 44,
-    aliases: ["器械臀推", "杠铃臀推", "髋外展机", "髋内收机", "绳索后踢"],
+    aliases: ["器械臀推", "杠铃臀推", "绳索后踢"],
     summary: "核心收紧骨盆稳定、以髋部伸展与外展孤立驱动臀大肌与臀中肌收缩，44 秒完整无裁切示范"
   },
   {
@@ -285,14 +285,14 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "triceps-pushdown",
     title: "绳索下压",
     durationSec: 42,
-    aliases: ["绳索下压", "三头臂屈伸机", "直杆下压", "三头下压"],
+    aliases: ["绳索下压", "直杆下压", "三头下压"],
     summary: "大臂夹紧身体两侧固定肘关节、以肱三头肌发力向下压到底并顶峰停顿，42 秒完整无裁切示范"
   },
   {
     slug: "machine-shoulder-press",
     title: "器械肩推",
     durationSec: 44,
-    aliases: ["器械肩推", "史密斯肩推", "坐姿推举", "地雷架单臂推举"],
+    aliases: ["器械肩推", "史密斯肩推", "坐姿推举"],
     summary: "坐姿靠背稳定、握距略宽于肩、下放至下巴高度再垂直向上推起不耸肩，44 秒完整无裁切示范"
   },
   {
@@ -306,7 +306,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "plank",
     title: "平板支撑",
     durationSec: 42,
-    aliases: ["平板支撑", "核心支撑", "登山跑"],
+    aliases: ["平板支撑", "核心支撑"],
     summary: "双肘位于肩正下方、收紧腹横肌与臀部维持头肩髋踝成一直线不塌腰，42 秒完整无裁切示范"
   },
   {
@@ -356,6 +356,11 @@ const RAW_COACH_A_VIDEOS: Array<{
     summary: "扶稳器械单膝跪姿后抓脚背向臀部牵拉，深度放松股四头肌与髋前侧，42 秒完整示范"
   }
 ];
+
+const AI_STANDARD_BADGE = "AI 生成示范 · 自有";
+const EVERKINETIC_BADGE = "动作图解 · Everkinetic CC BY-SA 3.0";
+/** coach-a 派生的标准示范中，文件已换成自有 AI 版本的 slug（免费用户看到这些） */
+const AI_DERIVED_STANDARD_SLUGS = new Set(["lat-pulldown"]);
 
 const RAW_STANDARD_DEMO_VIDEOS: Array<{
   slug: string;
@@ -626,6 +631,47 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     durationSec: 13,
     aliases: ["普拉提剪刀腿", "单直腿伸展", "剪刀腿", "Scissors", "Single Straight Leg Stretch"],
     summary: "仰卧卷起上背、双腿伸直一上一下交替，双手扶上方腿轻拉两次，兼顾核心控制与腘绳肌伸展，3D 解剖肌群高亮标准示范"
+  },
+  // 2026-11-03：以下 6 条替换原先借用的视频（登山跑借平板支撑、髋外展/内收借器械臀推、三头臂屈伸机借绳索下压、地雷架单臂推举借器械肩推）。来源见 docs/media-sources.md。
+  {
+    slug: "mountain-climber",
+    title: "登山跑",
+    durationSec: 6,
+    aliases: ["登山跑", "Mountain Climber"],
+    summary: "俯撑位身体保持直线，双膝交替快速提向胸前，肩部稳定在手腕正上方，AI 生成标准动作示范",
+    badgeLabel: AI_STANDARD_BADGE
+  },
+  {
+    slug: "hip-abduction-machine",
+    title: "髋外展机",
+    durationSec: 5,
+    aliases: ["髋外展机", "坐姿髋外展", "Hip Abduction Machine"],
+    summary: "坐稳背贴靠垫，膝外侧贴垫向外打开双腿，控制回到起点，动作图解（Everkinetic，CC BY-SA 3.0）",
+    badgeLabel: EVERKINETIC_BADGE
+  },
+  {
+    slug: "hip-adduction-machine",
+    title: "髋内收机",
+    durationSec: 6,
+    aliases: ["髋内收机", "坐姿髋内收", "Hip Adduction Machine"],
+    summary: "坐稳背贴靠垫，膝内侧贴垫向内夹合双腿，控制打开回到起点，AI 生成标准动作示范",
+    badgeLabel: AI_STANDARD_BADGE
+  },
+  {
+    slug: "landmine-single-arm-press",
+    title: "地雷架单臂推举",
+    durationSec: 6,
+    aliases: ["地雷架单臂推举", "地雷架推举", "Landmine Press"],
+    summary: "单手握杠铃末端于肩前，核心收紧沿斜上方推出至手臂伸直，控制回到肩前，AI 生成标准动作示范",
+    badgeLabel: AI_STANDARD_BADGE
+  },
+  {
+    slug: "triceps-dip-machine",
+    title: "三头臂屈伸机",
+    durationSec: 5,
+    aliases: ["三头臂屈伸机", "坐姿臂屈伸", "器械臂屈伸", "Seated Dip Machine"],
+    summary: "坐姿握把手于体侧，三头发力向下推至手臂伸直，控制回到屈肘约 90 度，动作图解（Everkinetic，CC BY-SA 3.0）",
+    badgeLabel: EVERKINETIC_BADGE
   }
 ];
 
@@ -669,12 +715,12 @@ export const STANDARD_DEMO_VIDEOS: CoachVideoMeta[] = [
     title: item.title,
     durationSec: 13,
     aliases: item.aliases,
-    summary: item.summary.replace(/，\d+\s*秒[^，]*$/, "，3D 解剖目标肌群高亮标准动作示范"),
+    summary: item.summary.replace(/，\d+\s*秒[^，]*$/, AI_DERIVED_STANDARD_SLUGS.has(item.slug) ? "，AI 生成标准动作示范" : "，3D 解剖目标肌群高亮标准动作示范"),
     mp4Url: `/exercise-media/standard-demo/${item.slug}.mp4`,
     gifUrl: `/exercise-media/standard-demo/${item.slug}.gif`,
     webpUrl: `/exercise-media/standard-demo/${item.slug}.webp`,
     sourceType: "standard-demo",
-    badgeLabel: "标准动作示范 · 肌群高亮",
+    badgeLabel: AI_DERIVED_STANDARD_SLUGS.has(item.slug) ? AI_STANDARD_BADGE : "标准动作示范 · 肌群高亮",
     hasAudio: false,
     aspect: "16:9"
   })),
