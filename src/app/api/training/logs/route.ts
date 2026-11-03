@@ -7,6 +7,7 @@ import { todayLocalDate } from "@/lib/shared/date";
 import { toNumber } from "@/lib/shared/number";
 import { validateTrainingInput } from "@/lib/shared/limits";
 import type { TrainingType } from "@/lib/shared/types";
+import { normalizeClientId } from "@/lib/server/offlineSync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,10 +49,12 @@ export async function POST(request: NextRequest) {
       duration_minutes: Math.max(0, Math.round(toNumber(body.duration_minutes, 0))),
       note: typeof body.note === "string" ? body.note.trim() : "",
       save_template: Boolean(body.save_template),
-      template_name: typeof body.template_name === "string" ? body.template_name.trim() : ""
+      template_name: typeof body.template_name === "string" ? body.template_name.trim() : "",
+      client_id: normalizeClientId(body.client_id)
     });
 
-    return NextResponse.json({ log }, { status: 201 });
+    const { deduped, ...stored } = log;
+    return NextResponse.json({ log: stored, deduped: Boolean(deduped) }, { status: deduped ? 200 : 201 });
   } catch (error) {
     return jsonFromError(error, "保存失败");
   }

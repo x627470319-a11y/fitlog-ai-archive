@@ -1,0 +1,31 @@
+/* Offline status pill: fixed, centred above content, never intercepts taps (DESIGN-SPEC cap 12 / icon 14). */
+.ranji-offline-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(30, 24, 18, 0.88);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(30, 24, 18, 0.16);
+}
+.ranji-offline-pill span { overflow: hidden; text-overflow: ellipsis; }
+
+.ranji-sync-card .ranji-sync-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; }
+.ranji-sync-card .ranji-sync-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ranji-sync-card .ranji-sync-sub { color: #6B5E52; font-size: 13px; line-height: 20px; }
+.ranji-sync-card ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.ranji-sync-card li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; line-height: 20px; border-top: 1px solid rgba(30, 24, 18, 0.08); }
+.ranji-sync-tag { flex: none; color: #F07427; font-size: 12px; }

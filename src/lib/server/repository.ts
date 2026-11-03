@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { ensureTrainingLogClientId } from "@/lib/server/offlineSync";
 import { getDb } from "@/lib/server/db";
 import { normalizeEmail, publicUserFromRow } from "@/lib/server/auth";
 import { buildInstantCoachAdvice } from "@/lib/shared/coachAdvice";
@@ -1109,20 +1110,28 @@ export function createTrainingLog(
     note: string;
     save_template?: boolean;
     template_name?: string;
+    client_id?: string | null;
   }
-) {
+): TrainingLog & { deduped?: boolean } {
   const db = getDb();
+  ensureTrainingLogClientId(db);
   const now = new Date().toISOString();
+  const clientId = input.client_id || null;
+  if (clientId) {
+    // Offline replay: same client_id → return the row already stored instead of inserting again.
+    const existing = db.prepare("SELECT * FROM training_logs WHERE user_id = ? AND client_id = ?").get(userId, clientId) as TrainingLog | undefined;
+    if (existing) return { ...existing, deduped: true };
+  }
   const transaction = db.transaction(() => {
     const result = db.prepare(`
       INSERT INTO training_logs (
         user_id, date, training_type, muscle_group, exercise_name, sets, reps,
-        weight_kg, duration_minutes, note, created_at
+        weight_kg, duration_minutes, note, created_at, client_id
       ) VALUES (
         @user_id, @date, @training_type, @muscle_group, @exercise_name, @sets, @reps,
-        @weight_kg, @duration_minutes, @note, @created_at
+        @weight_kg, @duration_minutes, @note, @created_at, @client_id
       )
-    `).run({ ...input, user_id: userId, created_at: now });
+    `).run({ ...input, user_id: userId, created_at: now, client_id: clientId });
 
     if (input.save_template) {
       upsertTrainingTemplateInTransaction(userId, input, now);

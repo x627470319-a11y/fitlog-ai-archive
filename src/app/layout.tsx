@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/AppShell";
 import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
+import { OfflineRuntime } from "@/components/OfflineRuntime";
+import "@/components/offline.css";
 import "./theme.css";
 import "./globals.css";
 import "./skin.css";
@@ -34,11 +36,12 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" data-palette="dawn" data-skin="soft" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#FFF4EA" />
+        <meta name="theme-color" content="#FAF3EB" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
         <ChunkLoadRecovery />
+        <OfflineRuntime />
         <AppShell>{children}</AppShell>
       </body>
     </html>

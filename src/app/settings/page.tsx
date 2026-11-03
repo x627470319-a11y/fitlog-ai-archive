@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library, AlarmClock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { OfflineSyncPanel } from "@/components/OfflineSyncPanel";
 import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -206,6 +207,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+      <OfflineSyncPanel />
       {error ? <ErrorBlock message={error} /> : null}
 
       {settings ? (

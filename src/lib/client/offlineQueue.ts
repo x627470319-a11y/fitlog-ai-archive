@@ -1,0 +1,222 @@
+"use client";
+
+// Offline training queue (nov3). Every POST /api/training/logs gets a client_id; when the network is down
+// the set is stored in IndexedDB, shown immediately (optimistic) and replayed later. The server dedupes by
+// (user_id, client_id), so replaying the same entry any number of times stores it once.
+import { apiPath } from "@/lib/shared/basePath";
+
+export type QueuedLog = {
+  client_id: string;
+  body: Record<string, unknown>;
+  queued_at: string;
+  attempts: number;
+  last_error?: string;
+};
+
+export type SyncState = {
+  online: boolean;
+  pending: QueuedLog[];
+  needsLogin: boolean;
+  syncing: boolean;
+  lastSyncAt: string | null;
+  lastError: string | null;
+};
+
+const DB = "ranji-offline";
+const STORE = "training-queue";
+const LOGS_URL = apiPath("/training/logs");
+const LAST_SYNC_KEY = "ranji.offline.lastSync";
+
+let state: SyncState = {
+  online: typeof navigator === "undefined" ? true : navigator.onLine,
+  pending: [],
+  needsLogin: false,
+  syncing: false,
+  lastSyncAt: null,
+  lastError: null
+};
+const listeners = new Set<(s: SyncState) => void>();
+function emit(patch: Partial<SyncState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l(state));
+}
+export function getSyncState() { return state; }
+export function subscribeSync(fn: (s: SyncState) => void) {
+  listeners.add(fn);
+  fn(state);
+  return () => { listeners.delete(fn); };
+}
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: "client_id" });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, mode);
+    const req = fn(t.objectStore(STORE));
+    t.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
+    t.onerror = () => { db.close(); reject(t.error); };
+  });
+}
+async function listQueue(): Promise<QueuedLog[]> {
+  const all = ((await tx("readonly", (s) => s.getAll())) as QueuedLog[] | undefined) || [];
+  return all.sort((a, b) => a.queued_at.localeCompare(b.queued_at));
+}
+async function refreshPending() { emit({ pending: await listQueue().catch(() => state.pending) }); }
+
+export function newClientId() {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID().replace(/-/g, "");
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** Optimistic row shown until the server copy arrives. Negative id = not stored yet. */
+function optimisticLog(q: QueuedLog) {
+  const b = q.body;
+  return {
+    id: -Math.abs(hash(q.client_id)),
+    date: String(b.date || ""),
+    training_type: b.training_type || "力量训练",
+    muscle_group: b.muscle_group || "全身",
+    exercise_name: String(b.exercise_name || ""),
+    sets: Number(b.sets) || 0,
+    reps: Number(b.reps) || 0,
+    weight_kg: Number(b.weight_kg) || 0,
+    duration_minutes: Number(b.duration_minutes) || 0,
+    note: [typeof b.note === "string" ? b.note : "", "待同步"].filter(Boolean).join(" · "),
+    created_at: q.queued_at,
+    client_id: q.client_id,
+    pending_sync: true
+  };
+}
+function hash(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h || 1; }
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "X-Ranji-Offline": "1" } });
+}
+
+let origFetch: typeof fetch | null = null;
+let installed = false;
+
+function isLogsUrl(input: RequestInfo | URL) {
+  const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  try { const u = new URL(raw, location.href); return u.origin === location.origin && u.pathname === LOGS_URL; } catch { return false; }
+}
+
+/** Wrap window.fetch once: POST /training/logs → id + queue on network failure; GET → merge pending rows. */
+export function installOfflineFetch() {
+  if (installed || typeof window === "undefined") return;
+  installed = true;
+  origFetch = window.fetch.bind(window);
+  const base = origFetch;
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!isLogsUrl(input)) return base(input, init);
+    const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+    if (method === "POST" && typeof init?.body === "string") {
+      let body: Record<string, unknown>;
+      try { body = JSON.parse(init.body); } catch { return base(input, init); }
+      if (!body.client_id) body.client_id = newClientId();
+      const send = { ...init, body: JSON.stringify(body) };
+      if (navigator.onLine !== false) {
+        try {
+          const res = await base(input, send);
+          if (res.status < 500) return res; // 2xx and real 4xx (validation, 401) go back to the page as-is
+        } catch { /* network down → queue */ }
+      }
+      const q: QueuedLog = { client_id: String(body.client_id), body, queued_at: new Date().toISOString(), attempts: 0 };
+      await tx("readwrite", (s) => s.put(q));
+      await refreshPending();
+      return json({ log: optimisticLog(q), queued: true }, 201);
+    }
+    if (method === "GET") {
+      let res: Response;
+      try { res = await base(input, init); } catch {
+        return json({ logs: (await listQueue()).map(optimisticLog).reverse(), offline: true });
+      }
+      const pending = await listQueue().catch(() => [] as QueuedLog[]);
+      if (!res.ok || !pending.length) return res;
+      const data = await res.clone().json().catch(() => null);
+      if (!data || !Array.isArray(data.logs)) return res;
+      const known = new Set(data.logs.map((l: { client_id?: string }) => l.client_id).filter(Boolean));
+      const extra = pending.filter((q) => !known.has(q.client_id)).map(optimisticLog).reverse();
+      return json({ ...data, logs: [...extra, ...data.logs] });
+    }
+    return base(input, init);
+  };
+}
+
+let replaying: Promise<void> | null = null;
+/** Replay the queue in order. 401 → keep everything and ask for login. Network error → retry later. */
+export function replayQueue(): Promise<void> {
+  if (replaying) return replaying;
+  replaying = (async () => {
+    const queue = await listQueue().catch(() => []);
+    if (!queue.length || navigator.onLine === false) { await refreshPending(); return; }
+    emit({ syncing: true });
+    const send = origFetch || fetch;
+    let synced = 0;
+    try {
+      for (const q of queue) {
+        let res: Response;
+        try {
+          res = await send(LOGS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q.body) });
+        } catch {
+          emit({ lastError: "网络不稳定，稍后自动重试" });
+          break;
+        }
+        if (res.status === 401) { emit({ needsLogin: true, lastError: "登录已过期，登录后自动同步" }); break; }
+        if (res.ok) {
+          await tx("readwrite", (s) => s.delete(q.client_id));
+          synced++;
+          continue;
+        }
+        const data = await res.json().catch(() => ({}));
+        const msg = (data && data.error) || `同步失败（${res.status}）`;
+        if (res.status >= 400 && res.status < 500) {
+          // Rejected by validation: retrying won't help. Keep it visible in 「我的」 with the reason.
+          await tx("readwrite", (s) => s.put({ ...q, attempts: q.attempts + 1, last_error: msg }));
+          continue;
+        }
+        await tx("readwrite", (s) => s.put({ ...q, attempts: q.attempts + 1, last_error: msg }));
+        emit({ lastError: msg });
+        break;
+      }
+      if (synced) {
+        const at = new Date().toISOString();
+        try { localStorage.setItem(LAST_SYNC_KEY, at); } catch {}
+        emit({ lastSyncAt: at, needsLogin: false, lastError: null });
+        window.dispatchEvent(new CustomEvent("ranji:offline-synced", { detail: { synced } }));
+      }
+    } finally {
+      await refreshPending();
+      emit({ syncing: false });
+      replaying = null;
+    }
+  })();
+  return replaying;
+}
+
+export async function discardQueued(clientId: string) {
+  await tx("readwrite", (s) => s.delete(clientId));
+  await refreshPending();
+}
+
+let started = false;
+export function startOfflineSync() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  installOfflineFetch();
+  try { emit({ lastSyncAt: localStorage.getItem(LAST_SYNC_KEY) }); } catch {}
+  const onOnline = () => { emit({ online: true }); void replayQueue(); };
+  window.addEventListener("online", onOnline);
+  window.addEventListener("offline", () => emit({ online: false }));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void replayQueue(); });
+  window.setInterval(() => { if (state.pending.length) void replayQueue(); }, 30_000);
+  void refreshPending().then(() => replayQueue());
+}

@@ -2,6 +2,8 @@
 const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || "";
 
 const nextConfig = {
+  // Offline: the service worker is registered as sw.js?v=<stamp>, so every build installs a fresh worker.
+  env: { NEXT_PUBLIC_BUILD_STAMP: process.env.NEXT_PUBLIC_BUILD_STAMP || String(Date.now()) },
   basePath: rawBasePath || undefined,
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
@@ -25,6 +27,8 @@ const nextConfig = {
     ];
     return [
       { source: "/:path*", headers: security },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0" }, { key: "Service-Worker-Allowed", value: "/" }] },
+      { source: "/offline.html", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0" }] },
       { source: "/gym-assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/food-media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
       { source: "/exercise-media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
