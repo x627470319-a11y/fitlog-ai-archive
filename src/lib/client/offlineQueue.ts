@@ -125,6 +125,8 @@ export function installOfflineFetch() {
       let body: Record<string, unknown>;
       try { body = JSON.parse(init.body); } catch { return base(input, init); }
       if (!body.client_id) body.client_id = newClientId();
+      // Offline rows must carry their own (local) date: the server would otherwise stamp the sync day.
+      if (!body.date) { const d = new Date(); body.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
       const send = { ...init, body: JSON.stringify(body) };
       if (navigator.onLine !== false) {
         try {

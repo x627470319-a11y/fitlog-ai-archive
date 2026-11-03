@@ -720,7 +720,7 @@ export default function TrainingPage() {
               <div className="list-row tall" key={log.id}>
                 <div>
                   <strong className="ranji-log-title"><span>{log.exercise_name}</span>{(log as { pending_sync?: boolean }).pending_sync ? <em className="ranji-sync-tag" data-testid="log-pending-sync"><Clock3 aria-hidden />待同步</em> : null}</strong>
-                  <span>{log.date} · {log.training_type} · {log.muscle_group}</span>
+                  <span>{[log.date, log.training_type, log.muscle_group].filter(Boolean).join(" · ")}</span>
                   <small>
                     {formatTrainingAmount(modeFor(log), log)}
                   </small>
