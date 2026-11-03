@@ -314,3 +314,9 @@ html body .plan-hero-mini-stats > span b { white-space: nowrap; }
 /* batch7: coach caption — name never splits; tag drops to next line instead of overlapping */
 html body .gym-page .gym-coach-caption { flex-wrap: wrap; row-gap: var(--sp-1); }
 html body .gym-page .gym-coach-caption > strong { white-space: nowrap; }
+/* batch8: coach card — tag sits under the copy so the caption keeps full width at any scale */
+html body .gym-page .gym-coach { grid-template-columns: 52px minmax(0, 1fr); row-gap: var(--sp-2); }
+html body .gym-page .gym-coach-face { grid-row: span 2; }
+html body .gym-page .gym-coach-tag { grid-column: 2; justify-self: start; }
+html body .gym-page .gym-coach-caption { display: block; text-wrap-style: balance; }
+html body .plan-hero-mini-stats > span.ds-nowrap { white-space: nowrap; }
