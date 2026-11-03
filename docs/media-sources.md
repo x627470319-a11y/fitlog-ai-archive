@@ -102,3 +102,58 @@
 - 髋外展机：Everkinetic，https://commons.wikimedia.org/wiki/File:Thigh-abductor-1.gif 、https://commons.wikimedia.org/wiki/File:Thigh-abductor-2.gif ，许可 https://creativecommons.org/licenses/by-sa/3.0/
 - 三头臂屈伸机：Everkinetic，https://commons.wikimedia.org/wiki/File:Tricep-dips-1.gif 、https://commons.wikimedia.org/wiki/File:Tricep-dips-2.gif ，许可同上
 - 改动：缩放、白底补边至 16:9、两帧叠化生成循环动画。衍生的 mp4/webp/gif 同样按 CC BY-SA 3.0 授权；App 内 badge 已显示「Everkinetic CC BY-SA 3.0」。
+
+
+## 居家动作（自重进阶 / 弹力带 / 壶铃，2026-11-03）
+
+- 图解：AI 生成原图（GenerateImage，无文字）+ `scripts/build_exercise_media_cards.py` 的 `build_card()` 合成卡片，路径 `public/exercise-media/home/<slug>.webp|png`，每张都人工看过。
+- 演示视频：本批没有找到可用的 CC0/CC-BY 视频，也没有生成 AI 视频，页面统一显示「暂无演示」+ 图解。
+- 文案均为原创，体系名为「自重进阶」。
+
+| 动作 | slug | 图解 | 演示 | 来源 |
+|---|---|---|---|---|
+| 墙壁俯卧撑 | wall-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 上斜俯卧撑 | incline-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 跪姿俯卧撑 | kneeling-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 窄距俯卧撑 | close-grip-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 扶物深蹲 | assisted-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 半程深蹲 | half-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 窄距深蹲 | close-stance-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 辅助单腿深蹲 | assisted-pistol-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 斜身引体 | inverted-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 离心引体向上 | negative-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 半程引体向上 | half-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 窄握引体向上 | close-grip-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 仰卧屈膝举腿 | lying-bent-knee-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 仰卧直腿举腿 | lying-straight-leg-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 悬垂屈膝举腿 | hanging-knee-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 悬垂举腿触杆 | toes-to-bar | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 单腿臀桥 | single-leg-glute-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 桌式桥 | tabletop-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 斜面全桥 | incline-wheel-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 全桥 | full-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 屈体俯卧撑 | pike-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 抬脚屈体俯卧撑 | elevated-pike-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 靠墙倒立支撑 | wall-handstand-hold | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 靠墙倒立撑 | wall-handstand-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带划船 | band-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带面拉 | band-face-pull | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带胸推 | band-chest-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带肩推 | band-shoulder-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带侧平举 | band-lateral-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带二头弯举 | band-biceps-curl | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带三头下压 | band-triceps-pushdown | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带深蹲 | band-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带侧向行走 | band-lateral-walk | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带臀桥外展 | band-glute-bridge-abduction | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带助力引体 | band-assisted-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带肩部拉伸 | band-shoulder-dislocate | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃摆荡 | kettlebell-swing | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃硬拉 | kettlebell-deadlift | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃单臂划船 | kettlebell-single-arm-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃推举 | kettlebell-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 土耳其起立 | turkish-get-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃风车 | kettlebell-windmill | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃农夫行走 | kettlebell-farmer-carry | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃相扑硬拉 | kettlebell-sumo-deadlift | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃高翻 | kettlebell-clean | ✅ | 暂无演示 | AI 生成图解（本项目） |
