@@ -4,7 +4,8 @@ import { Clapperboard as LuClapperboard } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, X, Check, Sparkles, MapPin, Layers, Film } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
-import { resolveCoachVideo, resolveCoachVideosForActions } from "@/lib/shared/coachVideo";
+import { resolveCoachVideo, resolveCoachVideosForActions, toStandardDemoVideo } from "@/lib/shared/coachVideo";
+import { EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
 import type { GymEquipment } from "./demo";
 import { gymAsset, ZONE_LABELS, type AssetZone } from "./assets";
 import { MachineSymbol } from "./MachineSymbol";
@@ -14,6 +15,15 @@ function Thumb({ machine }: { machine: GymEquipment }) {
   const [failed, setFailed] = useState(false);
   return <span className="gym-asset-thumb" aria-hidden="true">
     {failed ? <MachineSymbol kind={machine.kind} /> : <img src={assetPath(gymAsset(machine.kind).thumbnail)} alt="" loading="lazy" draggable={false} onError={() => setFailed(true)} />}
+  </span>;
+}
+
+/** Exercise demo thumb: static-first, the animated WebP only loads lazily (max 8 search hits on screen). */
+function DemoThumb({ url, machine }: { url: string; machine: GymEquipment }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <Thumb machine={machine} />;
+  return <span className="gym-asset-thumb is-demo" aria-hidden="true">
+    <img src={`${assetPath(url)}?v=${EXERCISE_MEDIA_VERSION}`} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />
   </span>;
 }
 
@@ -50,8 +60,9 @@ export function GymLibraryPicker({ catalog, ids, onAdd, onLocate, onClose }: { c
       <ul>{actionHits.map(({ action, machine }) => {
         const asset = gymAsset(machine.kind), count = placedCount(machine.id), canAdd = asset.multi || !count;
         const cv = resolveCoachVideo(action.name);
+        const demo = cv ? toStandardDemoVideo(cv) : null;
         return <li key={`${machine.id}:${action.id}`}>
-          <Thumb machine={machine} />
+          {demo ? <DemoThumb url={demo.webpUrl} machine={machine} /> : <Thumb machine={machine} />}
           <span>
             <strong>{action.name}{cv ? <em className={`gym-lib-coach-pill${cv.sourceType === "standard-demo" ? " is-standard" : ""}`}><Icon as={LuClapperboard} /> {cv.sourceType === "standard-demo" ? "标准示范" : "教练视频"} {cv.durationSec}s</em> : null}</strong>
             <small><MapPin size={14} />{machine.name} · {ZONE_LABELS[asset.zone]}{count ? ` · 场馆已有 ${count} ${machine.kind === "mat" ? "块" : asset.multi ? "个" : "件"}` : ""}</small>

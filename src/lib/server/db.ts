@@ -465,6 +465,38 @@ function initializeDb(db: Database.Database) {
   // Runs every startup so already-seeded databases also get credit renames.
   applyCoachRenames(db);
   applyHomeMoves(db);
+  applyStretchCovers(db);
+}
+
+/**
+ * 2026-11-03: the 14 warm-up / stretch / yoga exercises shipped with the generic stretch.svg.
+ * Point them at their own cover frame (public/exercise-media/stretch/<slug>.webp).
+ * Idempotent: only rows still on the generic placeholder are touched, so admin edits survive.
+ */
+export const STRETCH_COVERS: ReadonlyArray<readonly [string, string]> = [
+  ["四足胸椎旋转", "thoracic-rotation-quadruped"],
+  ["股四头肌拉伸", "quad-stretch"],
+  ["俯卧股四头肌拉伸", "lying-quad-stretch"],
+  ["蝴蝶式拉伸", "butterfly-stretch"],
+  ["跪姿背阔肌拉伸", "kneeling-lat-stretch"],
+  ["颈侧拉伸", "neck-side-stretch"],
+  ["手腕绕环", "wrist-circles"],
+  ["前臂拉伸", "forearm-stretch"],
+  ["踝关节绕环", "ankle-circles"],
+  ["坐姿前屈", "seated-forward-bend"],
+  ["瑜伽桥式", "yoga-bridge-pose"],
+  ["普拉提百次拍击", "pilates-hundred"],
+  ["普拉提单腿伸展", "pilates-single-leg-stretch"],
+  ["普拉提剪刀腿", "pilates-scissors"],
+];
+
+function applyStretchCovers(db: Database.Database) {
+  try {
+    const update = db.prepare("UPDATE exercises SET demo_media_url = ? WHERE name = ? AND (demo_media_url = '' OR demo_media_url = '/exercise-demos/stretch.svg')");
+    db.transaction(() => {
+      for (const [name, slug] of STRETCH_COVERS) update.run(`/exercise-media/stretch/${slug}.webp`, name);
+    })();
+  } catch { /* table missing */ }
 }
 
 function seedFoodLibrary(db: Database.Database) {

@@ -194,7 +194,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "lat-pulldown",
     title: "高位下拉",
     durationSec: 44,
-    aliases: ["高位下拉", "宽握高位下拉", "器械高位下拉"],
+    aliases: ["高位下拉", "宽握高位下拉", "器械高位下拉", "史密斯下拉"],
     summary: "宽握横杆先沉肩启动、大臂向身体两侧下方拉向锁骨、展现背部完整收缩，44 秒完整无裁切示范"
   },
   {

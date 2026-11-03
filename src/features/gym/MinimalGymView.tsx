@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo } from "@/lib/shared/coachVideo";
+import { NoDemoCard } from "./NoDemoCard";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { FocusTrainingMode } from "./FocusTrainingMode";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
@@ -152,9 +153,9 @@ export function MinimalGymView({
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
   const cta = completeCtaState(steps, activeStepIndex, doseText);
   const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
-  const currentCoachVideo = ownCoachVideo ?? resolveCoachVideo("坐姿划船") ?? resolveCoachVideo("高位下拉");
+  const currentCoachVideo = ownCoachVideo;
   const { canViewCoachRealVideo } = useCoachVideoAccess();
-  const videoBadge = demoBadgeLabel(currentCoachVideo, canViewCoachRealVideo, Boolean(ownCoachVideo));
+  const videoBadge = currentCoachVideo ? demoBadgeLabel(currentCoachVideo, canViewCoachRealVideo, true) : "暂无演示";
   const stepSetsLog = setsForExercise(completedSetsLog, currentStep.name, currentStep.exerciseName);
   const isResting = Boolean(restTimer && restRemaining > 0);
   const mm = String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0");
@@ -442,7 +443,7 @@ export function MinimalGymView({
                     video={currentCoachVideo}
                     compact={true}
                   />
-                ) : null}
+                ) : <NoDemoCard name={currentStep.name} muscleGroup={currentStep.muscleGroup} note={currentStep.coachNote} />}
               </div>
             ) : null}
           </div>
@@ -489,7 +490,7 @@ export function MinimalGymView({
                     video={currentCoachVideo}
                     compact={true}
                   />
-                ) : null}
+                ) : <NoDemoCard name={currentStep.name} muscleGroup={currentStep.muscleGroup} note={currentStep.coachNote} />}
               </div>
               <div className="mgym-fold-quick-muscle">
                 <MuscleNavigator

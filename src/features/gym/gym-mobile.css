@@ -3018,3 +3018,23 @@ html .gym-page .mgym-bodyweight-tag {
   font-weight: 700;
   vertical-align: 1px;
 }
+
+/* 2026-11-03: no-demo state — never fall back to another exercise's video */
+.no-demo-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.no-demo-card .no-demo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+.gym-asset-thumb.is-demo img { object-fit: cover; background: #FFFFFF; }

@@ -19,6 +19,8 @@ import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
 import { countTrainingSessions, formatVolumeKg } from "@/lib/shared/trainingStats";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
+import { resolveCoachVideoForTier } from "@/lib/shared/coachVideo";
+import { useCoachVideoAccess } from "@/features/programs/access";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingTemplate, TrainingType } from "@/lib/shared/types";
 import { muscleGroups, trainingTypes } from "@/lib/shared/types";
@@ -163,6 +165,11 @@ export default function TrainingPage() {
   const selectedExercise = useMemo(
     () => filteredExercises.find((exercise) => exercise.name === form.exercise_name) ?? null,
     [filteredExercises, form.exercise_name]
+  );
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const selectedDemo = useMemo(
+    () => (selectedExercise ? resolveCoachVideoForTier(canViewCoachRealVideo, selectedExercise.name, selectedExercise.demo_media_url) : null),
+    [selectedExercise, canViewCoachRealVideo]
   );
 
   useEffect(() => {
@@ -632,7 +639,11 @@ export default function TrainingPage() {
                 <span>{selectedExercise.suggested_sets} · {selectedExercise.suggested_reps} · {selectedExercise.equipment}</span>
                 <p>{selectedExercise.tips}</p>
               </div>
-              {hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
+              {selectedDemo ? (
+                <div className="selected-exercise-media">
+                  <ExerciseMedia key={selectedDemo.gifUrl} url={selectedDemo.gifUrl} alt={`${selectedExercise.name} 动态演示`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
+                </div>
+              ) : hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
                 <div className="selected-exercise-media">
                   <ExerciseMedia url={selectedExercise.demo_media_url!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
                 </div>
