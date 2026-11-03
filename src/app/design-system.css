@@ -195,3 +195,4 @@ html body .list-row.tall > .history-actions { margin-left: 0; justify-content: f
 html body .list-row.tall { justify-content: flex-start; gap: 8px; }
 html body .training-stats .metric-card { min-width: 0; }
 html body .training-stats .metric-card strong { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; overflow-wrap: anywhere; }
+html body .list-row.tall > div:first-child { flex: 0 0 auto; }
