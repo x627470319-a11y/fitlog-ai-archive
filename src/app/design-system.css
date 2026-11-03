@@ -85,7 +85,7 @@ html .gym-page .mgym-complete-cta, .fm-root [data-testid="focus-complete"] { min
 .fm-root .fm-close { width: var(--btn-md); height: var(--btn-md); }
 html .gym-page [data-testid="mgym-video-toggle"] { min-height: var(--btn-md); height: auto; box-sizing: border-box; padding-block: 6px; gap: 8px; flex-wrap: nowrap; }
 html .gym-page .mgym-video-summary-left { flex: 1 1 10rem; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
-html .gym-page .mgym-video-summary-left strong { white-space: normal; overflow: visible; text-overflow: clip; }
+html .gym-page .mgym-video-summary-left strong { white-space: normal; overflow: visible; /* no ellipsis */ }
 .login-page a, .auth-link a { display: inline-flex; align-items: center; min-height: var(--hit-min); }
 select { min-height: var(--hit-min) !important; box-sizing: border-box; }
 .pg-avatar { width: 2.875rem; height: 2.875rem; }
@@ -93,7 +93,7 @@ select { min-height: var(--hit-min) !important; box-sizing: border-box; }
 /* large text: let text wrap instead of truncating or colliding */
 .food-row-title { flex-wrap: wrap; row-gap: 2px; }
 .food-row-text small { white-space: nowrap; overflow: visible; }
-html body .gym-page .mgym-prog-sub { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+html body .gym-page .mgym-prog-sub { max-width: none; white-space: normal; overflow: visible; /* no ellipsis */ }
 html .gym-page [data-testid^="gym-submuscle-tab"] { min-height: var(--btn-sm); box-sizing: border-box; }
 html .gym-page .mgym-fold-tabs button { min-height: var(--btn-sm); box-sizing: border-box; }
 
@@ -101,7 +101,7 @@ html .gym-page .mgym-fold-tabs button { min-height: var(--btn-sm); box-sizing: b
 html .gym-page :is([data-testid^="muscle-nav-mode"], [data-testid^="muscle-map-side"], [data-testid^="muscle-map-zoom"], .mnav-tool-btn) { min-height: var(--btn-sm); height: var(--btn-sm); box-sizing: border-box; padding-block: 0; display: inline-flex; align-items: center; }
 html .gym-page [data-testid^="gym-muscle-tab"] { min-height: var(--btn-md); height: var(--btn-md); box-sizing: border-box; padding-block: 0; }
 .pg-avatar { line-height: 1; }
-html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; overflow: visible; text-overflow: clip; }
+html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; overflow: visible; /* no ellipsis */ }
 
 /* ≥640px: home + food use a two-column grid inside the 680 column; header + hero span both.
    Bottom nav becomes fixed ~96px tabs, centered. */
@@ -383,3 +383,14 @@ html body .hero-details-fold > summary {
 html body .hero-details-fold > summary::-webkit-details-marker { display: none; }
 html body .hero-details-body { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); color: rgba(255,255,255,.82); font-size: var(--fs-sub); }
 html body .hero-details-body .button { width: 100%; }
+/* Density: fold title stays one line; meta can shrink */
+html body .dashboard-details.compact-fold > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+}
+html body .dashboard-details.compact-fold > summary > span {
+  flex: 1 1 auto; min-width: 0; white-space: nowrap;
+}
+html body .dashboard-details.compact-fold > summary > small {
+  flex: 0 1 auto; min-width: 0; max-width: 42%;
+  white-space: nowrap; overflow: hidden; /* no ellipsis */
+}

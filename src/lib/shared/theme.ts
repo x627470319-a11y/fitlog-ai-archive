@@ -33,7 +33,7 @@ export const PRESET_IDS = Object.keys(PALETTES) as PresetPaletteId[];
 
 export const SKINS: Record<SkinId, { name: string; note: string }> = {
   soft: { name: "柔和", note: "默认 · 无描边 · 更圆 · 轻阴影" },
-  flat: { name: "扁平", note: "粗描边 · 大圆角 · 粗数字" }
+  flat: { name: "扁平", note: "粗描边 · 大圆角" }
 };
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;

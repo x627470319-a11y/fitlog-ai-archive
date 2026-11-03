@@ -288,7 +288,7 @@ export default function DashboardPage() {
             <Sparkles size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             AI 建议
           </span>
-          <small>{displayedAdvice ? displayedAdvice.title : `目标：${data.settings.goal}`} ▾</small>
+          <small>{displayedAdvice ? "已生成" : "待生成"} ▾</small>
         </summary>
 
         <div className="dashboard-details-body">
@@ -357,7 +357,7 @@ export default function DashboardPage() {
             <ListChecks size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             近 7 日趋势
           </span>
-          <small>饮食 {data.recent_food_logs.length} 条 · 热量/体重图 ▾</small>
+          <small>饮食 {data.recent_food_logs.length} 条 ▾</small>
         </summary>
 
         <div className="dashboard-details-body">
@@ -421,7 +421,7 @@ export default function DashboardPage() {
             <Flame size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
             营养与额度
           </span>
-          <small>碳水 {Math.round(data.today.carbs)}g · 脂肪 {Math.round(data.today.fat)}g ▾</small>
+          <small>蛋白 {Math.round(data.today.protein)}g ▾</small>
         </summary>
 
         <div className="dashboard-details-body">
