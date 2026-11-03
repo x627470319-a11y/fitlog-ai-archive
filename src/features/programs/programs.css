@@ -591,3 +591,16 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: var(--btn-md); }
   background: rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
 }
+/* Density: one-row quick filters */
+.pg-filters-compact { padding: 10px 12px; }
+.pg-filters-compact .pg-filter-quick { flex-wrap: wrap; gap: 6px; }
+.pg-filters-compact .pg-filter-more { font-weight: 700; }
+.pg-filters-compact .pg-filter-quick {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.pg-filters-compact .pg-filter-quick::-webkit-scrollbar { display: none; }
+.pg-filters-compact .pg-chip { flex: none; }

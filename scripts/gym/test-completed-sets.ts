@@ -45,7 +45,7 @@ import { completeCtaState } from "../../src/features/gym/completeCta";
   assert.equal(completeCtaState(s, 0, "30 秒").label, "完成第 2 组 (30 秒)");
   const done0 = [{ doneSets: 2, targetSets: 2 }, { doneSets: 0, targetSets: 3 }];
   const c = completeCtaState(done0, 0);
-  assert.equal(c.kind, "next"); assert.ok(!c.label.includes("完成第")); assert.ok(c.label.startsWith("本动作已完成"));
+  assert.equal(c.kind, "next"); assert.ok(!c.label.includes("完成第")); assert.equal(c.label, "下一动作");
   assert.equal(c.kind === "next" && c.nextIndex, 1);
   const all = [{ doneSets: 2, targetSets: 2 }, { doneSets: 3, targetSets: 3 }];
   const d = completeCtaState(all, 1); assert.equal(d.kind, "done"); assert.equal(d.disabled, true); assert.ok(!d.label.includes("完成第"));

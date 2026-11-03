@@ -5,12 +5,12 @@ import { BookOpen as LuBookOpen, CircleHelp as LuCircleHelp, Hand as LuHand, Lig
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ClipboardList, Library, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
+import { Bell, ClipboardList, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
-import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
+import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -416,20 +416,7 @@ export default function TrainingPage() {
     <div className="page-stack">
       <header className="gym-compact-header" data-testid="training-compact-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 10px", borderRadius: "14px", background: "var(--surface, #fff)", border: "1px solid var(--line, var(--surface))" }}>
         <TrainingViews active="records" />
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", minWidth: 0 }}>
-          <WorkoutReminderTrigger />
-          <Link className="gym-compact-pill ds-pill" href="/exercises">
-            <Library size={14} /> 动作库
-          </Link>
-          <button
-            type="button"
-            data-testid="training-guide-reopen"
-            onClick={toggleTrainingGuide}
-            className={showTrainingGuide ? "ds-pill is-active" : "ds-pill"}
-          >
-            <Icon as={LuCircleHelp} /> 玩法引导
-          </button>
-        </div>
+        <TrainingMoreMenu guideActive={showTrainingGuide} onToggleGuide={toggleTrainingGuide} />
       </header>
 
       {showTrainingGuide ? (

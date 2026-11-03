@@ -2,8 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut } from "lucide-react";
+import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library, AlarmClock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
@@ -192,6 +193,19 @@ export default function SettingsPage() {
         </span>
         <ChevronRight size={16} />
       </Link>
+      <section className="panel" data-testid="settings-tools" aria-label="训练工具">
+        <div className="section-head"><div><h2>训练工具</h2><p>从训练页收进「我的」的次要入口</p></div></div>
+        <div className="list-stack">
+          <Link className="list-row" href="/exercises" data-testid="settings-exercises">
+            <div><strong><Library size={16} style={{verticalAlign:-2,marginRight:6}} />动作库</strong><span>按肌群与器械查动作</span></div>
+            <ChevronRight size={16} />
+          </Link>
+          <div className="list-row" data-testid="settings-reminder">
+            <div><strong><AlarmClock size={16} style={{verticalAlign:-2,marginRight:6}} />打卡提醒</strong><span>训练与三餐提醒</span></div>
+            <WorkoutReminderTrigger compact={false} />
+          </div>
+        </div>
+      </section>
       {error ? <ErrorBlock message={error} /> : null}
 
       {settings ? (

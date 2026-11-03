@@ -215,11 +215,10 @@ export default function DashboardPage() {
             <div className="daily-action-eyebrow">
               <span className={`signal-badge ${actionSummary.tone}`}>{actionStatusLabel}</span>
               <span className="focus-goal-tag">
-                {data.settings.goal} · 已记 {loggedMealCount}/4 餐 · {data.today.training_count ? `已练 ${data.today.training_count} 项` : "今日待练"}
+                {data.settings.goal} · {loggedMealCount}/4 餐
               </span>
             </div>
             <h2>{actionSummary.title}</h2>
-            <p>{actionSummary.summary}</p>
           </div>
           <div className="daily-action-number">
             <strong>{actionSummary.value}</strong>
@@ -231,10 +230,6 @@ export default function DashboardPage() {
           <Link className="button primary" href="/food">
             <Utensils size={16} />
             记录饮食
-          </Link>
-          <Link className="button secondary" href="/training">
-            <Dumbbell size={16} />
-            记录训练
           </Link>
         </div>
 
@@ -270,11 +265,20 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="hero-mini-meta-strip">
-          <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满3顿正餐后评估</b>}</span>
-          <span>体重：<b>{data.settings.weight_kg} kg</b></span>
-          <Link href="/training/gym" className="hero-mini-link">去 3D 训练馆 →</Link>
-        </div>
+        <details className="hero-details-fold" data-testid="dashboard-hero-details">
+          <summary>详情与快捷入口 ▾</summary>
+          <div className="hero-details-body">
+            <p>{actionSummary.summary}</p>
+            <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>} · 体重 <b>{data.settings.weight_kg} kg</b></span>
+            <Link className="button secondary" href="/training">
+              <Dumbbell size={16} />
+              记录训练
+            </Link>
+            <Link className="button secondary" href="/training/gym" data-testid="home-go-3d">
+              去 3D 训练馆 →
+            </Link>
+          </div>
+        </details>
       </section>
 
       {/* 默认收起 1：AI 教练建议 */}
@@ -282,7 +286,7 @@ export default function DashboardPage() {
         <summary>
           <span>
             <Sparkles size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
-            AI 饮食与训练建议
+            AI 建议
           </span>
           <small>{displayedAdvice ? displayedAdvice.title : `目标：${data.settings.goal}`} ▾</small>
         </summary>
@@ -351,7 +355,7 @@ export default function DashboardPage() {
         <summary>
           <span>
             <ListChecks size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
-            近 7 日趋势与最近记录
+            近 7 日趋势
           </span>
           <small>饮食 {data.recent_food_logs.length} 条 · 热量/体重图 ▾</small>
         </summary>
@@ -415,7 +419,7 @@ export default function DashboardPage() {
         <summary>
           <span>
             <Flame size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
-            代谢拆解、宏量营养与 AI 额度
+            营养与额度
           </span>
           <small>碳水 {Math.round(data.today.carbs)}g · 脂肪 {Math.round(data.today.fat)}g ▾</small>
         </summary>

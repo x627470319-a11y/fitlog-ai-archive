@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Plus, Sparkles, Utensils } from "lucide-react";
+import { ChevronRight, Plus, Sparkles, Utensils, SlidersHorizontal, X } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 import { ErrorBlock } from "@/components/StatusViews";
@@ -11,7 +11,6 @@ import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
-import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { gymAsset } from "@/features/gym/assets";
 import type { MachineKind } from "@/features/gym/demo";
 
@@ -40,6 +39,7 @@ function ProgramsList() {
   const [freq, setFreq] = useState<(typeof FREQ)[number]["k"]>("all");
   const [equip, setEquip] = useState<(typeof EQUIP)[number]["k"]>("all");
   const [adding, setAdding] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
   useEffect(() => {
     const cachedList = readSwrCache<ListData>("programs:list");
     const cachedMine = readSwrCache<UserProgram[]>("programs:mine");
@@ -82,14 +82,14 @@ function ProgramsList() {
 
   if (!data && !error) return <ProgramsSkeleton />;
   return <div className="pg-page">
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /><WorkoutReminderTrigger compact={false} /></div>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /></div>
     <div className="pg-head">
       <div>
-        <span className="pg-eyebrow">发现 · 燃记教练计划</span>
+        <span className="pg-eyebrow">计划库</span>
         <h1>燃记教练计划</h1>
-        <p>挑一套计划，加入你的训练，再一键把器材摆进场馆。</p>
+        <p>挑计划，加入训练，一键摆进场馆。</p>
       </div>
-      <span className="pg-badge-test" data-testid="programs-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>
+      {canViewCoachRealVideo ? <span className="pg-badge-test" data-testid="programs-tier-badge">教练实拍</span> : null}
     </div>
     <nav className="pg-chips" aria-label="燃记教练计划">
       <Link className="pg-chip" href="/programs" aria-current={tab === "library" ? "page" : undefined}>计划库</Link>
@@ -115,14 +115,28 @@ function ProgramsList() {
         </div>
       </article>)}
     </section> : <div className="pg-library-stack">
-      <div className="pg-filters-panel">
-        <div className="pg-filter-row"><span>目标</span><div className="pg-chips">{["全部", ...programGoals].map((g) => <button key={g} className="pg-chip small" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></div>
-        <div className="pg-filter-row"><span>水平</span><div className="pg-chips">{["全部", ...programLevels].map((g) => <button key={g} className="pg-chip small" aria-pressed={level === g} onClick={() => setLevel(g)}>{g}</button>)}</div></div>
-        <div className="pg-filter-row"><span>每周 · 器械</span><div className="pg-chips">
-          {FREQ.map((f) => <button key={f.k} className="pg-chip small" aria-pressed={freq === f.k} onClick={() => setFreq(f.k)}>{f.l}</button>)}
-          {EQUIP.slice(1).map((f) => <button key={f.k} className="pg-chip small" aria-pressed={equip === f.k} onClick={() => setEquip(equip === f.k ? "all" : f.k)}>{f.l}</button>)}
-        </div></div>
+      <div className="pg-filters-panel pg-filters-compact" data-testid="programs-filters-compact">
+        <div className="pg-chips pg-filter-quick" aria-label="常用筛选">
+          <button type="button" className="pg-chip small" aria-pressed={goal === "全部" && level === "全部" && freq === "all" && equip === "all"} onClick={() => { setGoal("全部"); setLevel("全部"); setFreq("all"); setEquip("all"); }}>全部</button>
+          {(["增肌", "减脂"] as const).map((g) => <button key={g} type="button" className="pg-chip small" aria-pressed={goal === g} onClick={() => setGoal(goal === g ? "全部" : g)}>{g}</button>)}
+          <button type="button" className="pg-chip small" aria-pressed={level === "新手"} onClick={() => setLevel(level === "新手" ? "全部" : "新手")}>新手</button>
+          <button type="button" className="pg-chip small" aria-pressed={equip === "home"} onClick={() => setEquip(equip === "home" ? "all" : "home")}>徒手可练</button>
+          <button type="button" className="pg-chip small pg-filter-more" data-testid="programs-more-filters" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
+            <SlidersHorizontal size={14} /> 更多筛选{(goal !== "全部" && goal !== "增肌" && goal !== "减脂") || (level !== "全部" && level !== "新手") || freq !== "all" || (equip !== "all" && equip !== "home") ? " · 已选" : ""}
+          </button>
+        </div>
       </div>
+      {filterOpen ? <div className="pg-sheet-back" role="presentation" data-testid="programs-filter-sheet" onClick={(e) => { if (e.target === e.currentTarget) setFilterOpen(false); }}>
+        <section className="pg-sheet" role="dialog" aria-modal="true" aria-labelledby="pg-filter-title">
+          <div className="pg-sheet-grab" aria-hidden="true" />
+          <div className="pg-row"><h2 id="pg-filter-title">更多筛选</h2><span className="pg-spacer" /><button type="button" className="pg-icon-btn" aria-label="关闭" onClick={() => setFilterOpen(false)}><X size={16} /></button></div>
+          <div className="pg-filter-row"><span>目标</span><div className="pg-chips">{["全部", ...programGoals].map((g) => <button key={g} type="button" className="pg-chip small" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></div>
+          <div className="pg-filter-row"><span>水平</span><div className="pg-chips">{["全部", ...programLevels].map((g) => <button key={g} type="button" className="pg-chip small" aria-pressed={level === g} onClick={() => setLevel(g)}>{g}</button>)}</div></div>
+          <div className="pg-filter-row"><span>每周</span><div className="pg-chips">{FREQ.map((f) => <button key={f.k} type="button" className="pg-chip small" aria-pressed={freq === f.k} onClick={() => setFreq(f.k)}>{f.l}</button>)}</div></div>
+          <div className="pg-filter-row"><span>器械</span><div className="pg-chips">{EQUIP.map((f) => <button key={f.k} type="button" className="pg-chip small" aria-pressed={equip === f.k} onClick={() => setEquip(f.k)}>{f.l}</button>)}</div></div>
+          <button type="button" className="pg-btn accent full" onClick={() => setFilterOpen(false)}>完成</button>
+        </section>
+      </div> : null}
       {!groups.length ? <div className="pg-card pg-empty">没有符合条件的计划，换个筛选试试。</div> : null}
       <div className="pg-groups-stack">
         {groups.map((g) => <section key={g.coach?.id ?? "none"} className="pg-coach-section" data-testid="coach-group">

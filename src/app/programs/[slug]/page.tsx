@@ -46,7 +46,7 @@ export default function ProgramDetailPage() {
   return <div className="pg-page" data-testid="program-detail">
     <div className="pg-row"><Link className="pg-icon-btn" href="/programs" aria-label="返回燃记教练计划"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">发现 · 燃记教练计划</span><span className="pg-spacer" />
-      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "内测 · 教练实拍已解锁" : "公开 · 标准肌群示范"}</span>}</div>
+      {program.status !== "published" ? <span className="pg-badge-test">管理员预览 · {STATUS_LABELS[program.status]}</span> : <span className="pg-badge-test" data-testid="program-detail-tier-badge">{canViewCoachRealVideo ? "教练实拍" : "标准示范"}</span>}</div>
 
     <div className="pg-detail-cols">
       <div className="pg-section">

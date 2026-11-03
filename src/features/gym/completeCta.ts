@@ -8,13 +8,13 @@ export type CompleteCta =
 
 export function completeCtaState(steps: CtaStep[], activeIndex: number, doseText = ""): CompleteCta {
   const cur = steps[activeIndex];
-  if (!cur) return { kind: "done", label: "本动作已完成", disabled: true };
+  if (!cur) return { kind: "done", label: "已完成", disabled: true };
   if (cur.doneSets < cur.targetSets) {
     const setNum = cur.doneSets + 1;
     return { kind: "complete", setNum, label: `完成第 ${setNum} 组${doseText ? ` (${doseText})` : ""}`, disabled: false };
   }
   const order = [...steps.keys()].slice(activeIndex + 1).concat([...steps.keys()].slice(0, activeIndex));
   const nextIndex = order.find((i) => steps[i].doneSets < steps[i].targetSets);
-  if (nextIndex === undefined) return { kind: "done", label: "本动作已完成 · 今日计划已全部完成", disabled: true };
-  return { kind: "next", nextIndex, label: "本动作已完成 · 下一个动作", disabled: false };
+  if (nextIndex === undefined) return { kind: "done", label: "今日已完成", disabled: true };
+  return { kind: "next", nextIndex, label: "下一动作", disabled: false };
 }

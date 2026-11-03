@@ -12,7 +12,7 @@ import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, Fas
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
-import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
+import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
@@ -1394,17 +1394,12 @@ export function GymPrototype() {
         >
           <Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}
         </button>
-        <WorkoutReminderTrigger programTitle={activeProgram?.title} />
-        <button
-          type="button"
-          className={`gym-compact-pill is-guide${showBeginnerGuide ? " is-active" : ""}`}
-          data-testid="gym-guide-reopen"
-          aria-pressed={showBeginnerGuide}
-          onClick={toggleBeginnerGuide}
-          title="查看或收起 3D 训练馆新手引导"
-        >
-          <Icon as={LuCircleHelp} /> 玩法引导
-        </button>
+        <TrainingMoreMenu
+          guideActive={showBeginnerGuide}
+          onToggleGuide={toggleBeginnerGuide}
+          guideTestId="gym-guide-reopen"
+          reminderProps={{ programTitle: activeProgram?.title }}
+        />
       </div>
     </header>
 
@@ -2265,7 +2260,7 @@ function MachinePanel({
             <Check size={14} />
             {loggingSet
               ? "记入中…"
-              : (actionDone ? "本动作已完成" : `提前完成第 ${nextSetNum} 组 · ${doseSummaryText}`)}
+              : (actionDone ? "已完成" : `提前完成第 ${nextSetNum} 组`)}
           </button>
         </div>
       ) : (
@@ -2280,7 +2275,7 @@ function MachinePanel({
             <Check size={16} />
             {loggingSet
               ? "记入中…"
-              : (actionDone ? "本动作已完成" : `✓ 完成第 ${nextSetNum} 组 · ${doseSummaryText}`)}
+              : (actionDone ? "已完成" : `完成第 ${nextSetNum} 组`)}
           </button>
         </div>
       )}

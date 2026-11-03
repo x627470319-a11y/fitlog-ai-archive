@@ -173,7 +173,7 @@ export function FocusTrainingMode(props: Props) {
             {nextStep ? (
               <div className="fm-next" data-testid="focus-next-exercise">
                 {demoFor(nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(demoFor(nextStep.name, nextStep.exerciseName)!.webpUrl)}${mediaV}`} alt="" /> : <span className="fm-next-ph" />}
-                <div><small>下一个动作</small><strong>{nextStep.name}</strong>
+                <div><small>下一动作</small><strong>{nextStep.name}</strong>
                   <em>{formatSetLoad((nextStep.mode ?? "load") === "load" ? nextStep.defaultWeight : 0, nextStep.defaultReps, nextStep.mode ?? "load")}</em></div>
               </div>
             ) : null}

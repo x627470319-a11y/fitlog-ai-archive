@@ -1,4 +1,5 @@
-/* 燃记 design system — the single source of type, icon, button and spacing tokens (DESIGN-SPEC.md, 2026-11-02).
+/* 燃记 design system — type/icon/button/spacing tokens (DESIGN-SPEC.md).
+   Density: 1 primary CTA + fold secondary; see DESIGN-SPEC 信息密度.
    All other CSS refers to these vars; literal font sizes were codemodded onto them (scripts/design/*.py).
    Sizes are rem so the phone's text-size setting (root font-size) scales the whole scale coherently. */
 :root {
@@ -349,3 +350,36 @@ html body :is(.mnav-hotspot, [class*="mnav"] :is(button, [class*="tag"]), .gym-f
 /* batch11b: CTA label wraps only at the "·" separator; list-expand hover text uses accent-ink for 4.5:1 on surface */
 html body [data-cta-kind] > span { word-break: keep-all; overflow-wrap: break-word; text-wrap-style: balance; }
 html body .gym-list-expand-map-btn:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+
+/* Density: overflow menu for secondary training tools (打卡提醒 / 动作库 / 玩法引导) */
+html body .ds-more { position: relative; flex: none; }
+html body .ds-more-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+  min-width: 188px; display: grid; gap: var(--sp-1);
+  padding: var(--sp-2); border-radius: var(--inner-radius);
+  background: var(--c-card); border: 1px solid var(--c-line);
+  box-shadow: 0 10px 28px rgba(30, 24, 18, 0.12);
+}
+html body .ds-more-item {
+  display: flex; align-items: center; gap: var(--sp-2);
+  min-height: var(--hit-min); padding: 0 var(--sp-3);
+  border: 0; border-radius: var(--btn-radius);
+  background: transparent; color: var(--c-text);
+  font: inherit; font-size: var(--fs-body); font-weight: var(--fw-semibold);
+  text-decoration: none; cursor: pointer; width: 100%; text-align: left;
+}
+html body .ds-more-item:hover, html body .ds-more-item[aria-pressed="true"] { background: var(--c-brand-soft); color: var(--c-brand-strong); }
+html body .ds-more-item .gym-compact-pill, html body .ds-more-item .ds-pill,
+html body .ds-more-item button { width: 100%; justify-content: flex-start; }
+/* Hero density: one primary CTA; details fold holds long status + secondary links */
+html body .hero-merged-panel .daily-action-buttons { display: grid; grid-template-columns: 1fr; }
+html body .hero-details-fold { margin-top: var(--sp-2); border-top: 1px solid rgba(255,255,255,.12); padding-top: var(--sp-2); }
+html body .hero-details-fold > summary {
+  list-style: none; cursor: pointer; color: rgba(255,255,255,.72);
+  font-size: var(--fs-sub); font-weight: var(--fw-medium);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  min-height: var(--btn-sm);
+}
+html body .hero-details-fold > summary::-webkit-details-marker { display: none; }
+html body .hero-details-body { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); color: rgba(255,255,255,.82); font-size: var(--fs-sub); }
+html body .hero-details-body .button { width: 100%; }

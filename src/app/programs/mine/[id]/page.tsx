@@ -110,7 +110,7 @@ export default function MyProgramPage() {
 
   return <div className="pg-page" data-testid="my-program">
     <div className="pg-row"><Link className="pg-icon-btn" href="/programs?tab=mine" aria-label="返回"><ArrowLeft size={16} /></Link>
-      <span className="pg-eyebrow">我的训练 · 来自燃记教练计划</span><span className="pg-spacer" /><span className="pg-badge-test">内测</span></div>
+      <span className="pg-eyebrow">我的训练 · 来自燃记教练计划</span><span className="pg-spacer" /></div>
 
     <section className="pg-card tone-block pg-hero">
       <label className="pg-muted" style={{ color: "inherit", opacity: .7 }} htmlFor="pg-title">计划名称</label>
