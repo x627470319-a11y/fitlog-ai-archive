@@ -101,8 +101,8 @@ function ProgramsList() {
       {mine && !mine.length ? <div className="pg-card pg-empty">还没有加入任何计划。去计划库挑一套吧。</div> : null}
       {mine?.map((m) => <article key={m.id} className="pg-card pg-card-white">
         <Link className="pg-card-link" href={`/programs/mine/${m.id}`}>
-          <h3>{m.title}</h3>
-          <p>{m.coach_display_name || "燃记编辑部"} · 来自「{m.source_title}」</p>
+          <h3 className="pg-title-1line">{splitTitle(m.title)[0]}</h3>
+          <p>{splitTitle(m.title)[1] ? `${splitTitle(m.title)[1]} · ` : ""}{m.coach_display_name || "燃记编辑部"} · 来自「{m.source_title}」</p>
           <div className="pg-tags">
             {m.customized ? <span className="pg-tag is-goal">已个性化</span> : <span className="pg-tag">原版</span>}
             <span className="pg-tag">{freqLabel(m.data.schedule.filter((v) => v !== null).length)}</span>
@@ -151,10 +151,10 @@ function ProgramsList() {
                 </div>
                 <Link className="pg-card-link pg-card-body" href={`/programs/${p.slug}`}>
                   <div className="pg-card-title-row">
-                    <h2>{p.title}</h2>
+                    <h2 className="pg-title-1line">{splitTitle(p.title)[0]}</h2>
                     {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} /> 主推</span> : null}
                   </div>
-                  <p>{p.subtitle}</p>
+                  <p>{[splitTitle(p.title)[1], p.subtitle].filter(Boolean).join("。")}</p>
                   <div className="pg-tags">
                     <span className="pg-tag">{freqLabel(p.days_per_week)}</span>
                     <span className="pg-tag">{p.level}</span>
@@ -215,6 +215,9 @@ function ProgramsList() {
     </div>}
   </div>;
 }
+
+// Card titles stay on one line: "减脂计划 · 碳水渐降" → title "减脂计划", "碳水渐降" moves to the subtitle.
+function splitTitle(t: string): [string, string] { const i = t.indexOf(" · "); return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ""]; }
 
 export default function ProgramsPage() {
   return <Suspense fallback={<ProgramsSkeleton />}><ProgramsList /></Suspense>;

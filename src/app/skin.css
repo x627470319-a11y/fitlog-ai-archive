@@ -736,12 +736,12 @@ input[type="radio"] {
 /* 训练馆（2D/3D）仍是独立样式（gym-redo 分支在改），内部区块锁回浅色基底，保证任何配色下可读 */
 .gym-page > :not(.page-header):not(nav) {
   --text: #1e1a17;
-  --muted: #617168;
+  --muted: #6b625b;
   --border: #e5e0dc;
   --line: #e5e0dc;
   --card: #ffffff;
   --card-2: #fcfcfb;
-  --surface: #f4f6f2;
+  --surface: #ffffff;
   --block: #1e1a17;
   --on-block: #ffffff;
   color: #1e1a17;

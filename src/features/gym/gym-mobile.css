@@ -1693,7 +1693,7 @@ html .gym-page .gym-workout-timer-pill.is-paused {
   letter-spacing: 0.04em;
 }
 .mnav-step-tag.is-sub {
-  background: #0284c7;
+  background: #0369a1;
 }
 .mnav-step-tag.is-action {
   background: #9a3c01;
@@ -2003,7 +2003,7 @@ html .gym-page .gym-workout-timer-pill.is-paused {
   color: #0284c7;
 }
 .mnav-submuscle-pill.is-active {
-  background: #0284c7;
+  background: #0369a1;
   border-color: #0284c7;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);

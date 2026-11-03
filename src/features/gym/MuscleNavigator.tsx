@@ -339,7 +339,7 @@ export function MuscleNavigator({
         <div className="mnav-title-group">
           <span className="mnav-step-tag">STEP 1</span>
           <strong className="mnav-title">
-            先选目标肌群 → 自动弹出细分小肌群与匹配器械
+            选肌群 → 细分肌群与器械
           </strong>
         </div>
 

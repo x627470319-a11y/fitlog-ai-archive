@@ -4861,7 +4861,7 @@ html:has(.welcome-page) body {
 }
 
 .cvp-badge.is-standard {
-  background: #0284c7;
+  background: #0369a1;
   color: #ffffff;
 }
 
@@ -4902,7 +4902,7 @@ html:has(.welcome-page) body {
   border: 1px solid #bae6fd;
 }
 .filter-chip.is-submuscle[aria-pressed="true"] {
-  background: #0284c7;
+  background: #0369a1;
   border-color: #0284c7;
   color: #ffffff;
 }

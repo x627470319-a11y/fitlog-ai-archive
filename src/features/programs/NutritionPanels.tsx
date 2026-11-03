@@ -69,7 +69,7 @@ export function DietPlanner() {
   const target = useMemo<MacroTarget>(() => ({ carbs: b.carbs[body], protein: b.protein, fat: b.fat }), [b, body]);
   return <div className="pg-section" data-testid="diet-planner">
     <section className="pg-card">
-      <h2 style={{ margin: 0 }}>按你的体重算起始量</h2>
+      <h2 style={{ margin: 0 }}>按体重算起始量</h2>
       <div className="pg-form">
         <WeightInput kg={kg} onChange={setKg} />
         <div className="pg-filter-row"><span>每周训练</span><div className="pg-chips">

@@ -91,7 +91,7 @@ select { min-height: var(--hit-min) !important; box-sizing: border-box; }
 
 /* large text: let text wrap instead of truncating or colliding */
 .food-row-title { flex-wrap: wrap; row-gap: 2px; }
-.food-row-text small { white-space: normal; overflow: visible; text-overflow: clip; }
+.food-row-text small { white-space: nowrap; overflow: visible; }
 html body .gym-page .mgym-prog-sub { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
 html .gym-page [data-testid^="gym-submuscle-tab"] { min-height: var(--btn-sm); box-sizing: border-box; }
 html .gym-page .mgym-fold-tabs button { min-height: var(--btn-sm); box-sizing: border-box; }
@@ -100,7 +100,7 @@ html .gym-page .mgym-fold-tabs button { min-height: var(--btn-sm); box-sizing: b
 html .gym-page :is([data-testid^="muscle-nav-mode"], [data-testid^="muscle-map-side"], [data-testid^="muscle-map-zoom"], .mnav-tool-btn) { min-height: var(--btn-sm); height: var(--btn-sm); box-sizing: border-box; padding-block: 0; display: inline-flex; align-items: center; }
 html .gym-page [data-testid^="gym-muscle-tab"] { min-height: var(--btn-md); height: var(--btn-md); box-sizing: border-box; padding-block: 0; }
 .pg-avatar { line-height: 1; }
-html body .gym-page .mgym-day-badge { max-width: none; white-space: normal; overflow: visible; text-overflow: clip; }
+html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; overflow: visible; text-overflow: clip; }
 
 /* ≥640px: home + food use a two-column grid inside the 680 column; header + hero span both.
    Bottom nav becomes fixed ~96px tabs, centered. */
@@ -129,3 +129,56 @@ html body .gym-page .mgym-day-badge { max-width: none; white-space: normal; over
 /* Food: date/meal and filter selects wrap to one per row when the text would not fit (large font scale). */
 .meal-meta-row, .filter-select-row, .form-grid.compact-2col-mobile { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); }
 .meal-meta-row input, .meal-meta-row select, .filter-select-row select, .compact-2col-mobile input, .compact-2col-mobile select { width: 100%; min-width: 0; }
+
+/* Design review 3: one-line program titles; small inline history actions; training stats all white. */
+.pg-title-1line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.history-actions { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 6px; flex: 0 0 auto; align-items: center; }
+.history-actions .mini-action { min-height: 32px; height: 32px; padding: 0 10px; white-space: nowrap; font-size: var(--fs-cap); position: relative; }
+.history-actions .mini-action::after { content: ""; position: absolute; inset: -6px -2px; } /* 44px hit area */
+.history-card, .list-row.tall { flex-wrap: nowrap; }
+.training-stats .metric-card, .training-stats .metric-card.tone-green, .training-stats .metric-card.tone-orange { background: #fff !important; color: var(--text, #1e1812) !important; border: 1px solid #ece4dc; }
+.training-stats .metric-card strong { color: var(--accent, #ff6a1a) !important; }
+.training-stats .metric-card span, .training-stats .metric-card small { color: #6b625b !important; }
+/* Gym: unselected exercise pills white + light grey border */
+.mgym-step-chip:not(.is-current):not(.is-add) { background: #fff !important; border-color: #e5e0dc !important; }
+/* Home hero: empty meal pills readable on the dark card (>=4.5:1); at large text scale the 4 meal pills go 2×2
+   and the two progress bars stack (container measured in rem, so it reacts to the user's text scale). */
+.daily-action-panel { container-type: inline-size; container-name: hero; }
+.daily-action-panel .meal-pill:not(.logged), .daily-action-panel .meal-pill:not(.logged) * { color: #EDE3DA !important; }
+.daily-action-panel .meal-pill:not(.logged) { border-color: rgba(255, 255, 255, 0.42) !important; }
+.meal-pill span, .hero-progress-head span { white-space: nowrap; }
+@container hero (max-width: 17rem) {
+  .meal-progress-row.compact-4col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hero-progress-merged { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* Design review 3 — contrast ≥ 4.5:1 (speclint `contrast`). --c-accent-ink = darker brand orange for text on light. */
+:root { --c-accent-ink: #A3440B; --c-danger-ink: #B42318; }
+html body .pg-tag.is-goal, html body .pg-diet-pill, html body [data-testid=workout-reminder-trigger],
+html body .mini-action.primary, html .gym-page .mgym-tag-muscle, html .gym-page .mgym-video-expand-cta,
+html .gym-page .mgym-step-chip.is-add, html .gym-page .mgym-step-chip.is-add span, html .gym-page .mgym-set-progress-badge span,
+html body .auth-link a, html body .auth-links a, html body .rest-timer strong { color: var(--c-accent-ink) !important; }
+html body .mini-action.danger { color: var(--c-danger-ink) !important; }
+html .gym-page .mgym-completed-head small { color: #5B524B !important; }
+html body .pg-btn.accent { color: #1E1812 !important; }
+html body .fm-root .fm-hint { color: rgba(255, 255, 255, 0.82) !important; }
+html body .hero-merged-panel span:not(.meal-pill *):not([class]) { color: #D9CCBF; }
+/* Design review 3 — short labels never break (speclint `short-wrap`). */
+.meal-capture-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)) !important; }
+.meal-capture-row .button, .history-actions .mini-action, .is-diet-tool h2, .metric-card small, .metric-card span,
+html .gym-page .mgym-day-badge, .pg-page td, .pg-page th, .pg-page strong, .pg-page b, .pg-page small { white-space: nowrap; }
+.pg-page table { display: block; max-width: 100%; overflow-x: auto; }
+html body .training-stats .metric-card strong { color: var(--c-accent-ink) !important; }
+html body .pg-card:is(.tone-block, .is-flagship) .pg-tag.is-goal { color: #FFC59E !important; }
+html body .auth-inline-link a { color: var(--c-accent-ink) !important; }
+html .gym-page .mnav-step-tag:not(.is-sub):not(.is-action), html .gym-page .mnav-mode-btn.is-active { background: #A3440B !important; color: #fff !important; }
+html .gym-page .mnav-hotspot-tag small { color: #475569 !important; }
+html .gym-page .mnav-submuscle-pill em { color: #075985 !important; }
+html .gym-page .mnav-submuscle-pill.is-active em { background: rgba(0, 0, 0, 0.22) !important; }
+html .gym-page .mgym-fold-tabs button.is-active, html .gym-page .cvp-stage-floating-bar .cvp-float-pill.is-active { background: #A3440B !important; border-color: #A3440B !important; color: #fff !important; }
+html body .pg-card.tone-block .pg-coach strong { color: #fff; }
+html .gym-page .mnav-submuscle-pill.is-active em { color: #fff !important; }
+html body .record-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+html .gym-page .mgym-exercise-title { font-size: min(var(--fs-h1), 1.75rem); white-space: nowrap; }
+html .gym-page .mnav-title { white-space: nowrap; }
+html body .template-chip-main strong, html body .template-chip-main span { white-space: nowrap; }
+html body .list-row.tall { flex-wrap: wrap; row-gap: 8px; } html body .list-row.tall > div:first-child { flex: 1 1 8em; min-width: 0; } html body .list-row.tall > .history-actions { margin-left: auto; }

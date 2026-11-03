@@ -29,8 +29,8 @@ export function FoodRow({
             <strong>{food.name}</strong>
             <span className={`health-badge ${food.health_level}`}>{food.health_label}</span>
           </span>
-          <small>
-            {Math.round(food.estimated_weight_g || food.default_weight_g)}g · <b>{Math.round(food.calories)}</b> kcal · P {r(food.protein)} · C {r(food.carbs)} · F {r(food.fat)}
+          <small title={`P ${r(food.protein)} · C ${r(food.carbs)} · F ${r(food.fat)}`}>
+            {Math.round(food.estimated_weight_g || food.default_weight_g)}g · <b>{Math.round(food.calories)}</b> kcal · 蛋白 {r(food.protein)}g
           </small>
         </span>
         <ChevronRight className="food-row-chevron" size={16} aria-hidden="true" />
