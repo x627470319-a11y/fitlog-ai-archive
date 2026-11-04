@@ -167,7 +167,7 @@
 /* 燃记教练 饮食 / 减脂 nutrition panels */
 .pg-nu-weight { display: flex !important; align-items: center; gap: 8px !important; font-weight: 500; } /* DESIGN-SPEC: 标签500 */
 .pg-nu-weight input { width: 96px; min-height: 40px; border-radius: var(--r-input, 12px); border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 10px; font-size: var(--fs-h3); font-weight: 700; }
-.pg-nu-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pg-nu-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: 8px; } /* reflows to 2+1 or 1 column at large text instead of overlapping */
 .pg-nu-tile { display: grid; align-content: start; gap: 2px; padding: 12px; border-radius: var(--r-md, 12px); background: var(--surface); }
 .pg-nu-tile small, .pg-nu-tile span { font-size: var(--fs-cap); color: var(--muted); }
 .pg-nu-tile strong { font-size: var(--fs-h2); line-height: 1.2; }
