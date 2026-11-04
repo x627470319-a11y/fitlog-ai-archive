@@ -102,6 +102,7 @@
 - 髋外展机：Everkinetic，https://commons.wikimedia.org/wiki/File:Thigh-abductor-1.gif 、https://commons.wikimedia.org/wiki/File:Thigh-abductor-2.gif ，许可 https://creativecommons.org/licenses/by-sa/3.0/
 - 三头臂屈伸机：Everkinetic，https://commons.wikimedia.org/wiki/File:Tricep-dips-1.gif 、https://commons.wikimedia.org/wiki/File:Tricep-dips-2.gif ，许可同上
 - 改动：缩放、白底补边至 16:9、两帧叠化生成循环动画。衍生的 mp4/webp/gif 同样按 CC BY-SA 3.0 授权；App 内 badge 已显示「Everkinetic CC BY-SA 3.0」。
+- 2026-11-03 第三批起，这两个动作在 App 内已换成 B 风格自有 AI 生成示范，Everkinetic 衍生文件已移出仓库（保存在 `/workspace/demo-audit/legacy-standard-demo/`），上面的署名仅作历史记录。
 
 
 ## 居家动作（自重进阶 / 弹力带 / 壶铃，2026-11-03）
@@ -215,3 +216,49 @@
 | kettlebell-clean | kettlebell-clean.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
 
 - 2026-11-03 第二批：补齐其余 22 个；inverted-row 重生成为正常身体角度（约 30–40°）；band-squat / turkish-get-up / close-grip-push-up / full-bridge 循环接缝做了 0.7s 交叉淡化。
+
+### 第三批（2026-11-03）：只有旧灰红示范、没有真人视频的 41 个动作
+
+- 37 个已换成 B 风格自有 AI 生成示范（无参考图，0.7s 循环交叉淡化），badge「AI 生成示范 · 自有」。
+- 旧灰红文件（mp4/webp/gif）移出仓库，保存在 `/workspace/demo-audit/legacy-standard-demo/`，未删除。
+- 4 个生成结果动作不对，**保留旧灰红示范**，待后续处理：seated-calf-raise、wall-ball、wrist-circles、landmine-single-arm-press。
+
+| slug | 文件 | 来源 | 分支 |
+|---|---|---|---|
+| barbell-bent-over-row | barbell-bent-over-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| t-bar-row | t-bar-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| barbell-overhead-press | barbell-overhead-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hammer-curl | hammer-curl.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| face-pull | face-pull.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| front-raise | front-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| conventional-deadlift | conventional-deadlift.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| glute-bridge | glute-bridge.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| farmer-walk | farmer-walk.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| russian-twist | russian-twist.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| elliptical-trainer | elliptical-trainer.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| stationary-bike | stationary-bike.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| air-bike-sprint | air-bike-sprint.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| stair-climber | stair-climber.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| rowing-machine | rowing-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| skierg | skierg.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| sled-push-pull | sled-push-pull.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| burpee | burpee.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| jumping-jack | jumping-jack.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| mountain-climber | mountain-climber.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hamstring-stretch | hamstring-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| calf-stretch | calf-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| thoracic-rotation-quadruped | thoracic-rotation-quadruped.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| butterfly-stretch | butterfly-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| lying-quad-stretch | lying-quad-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| kneeling-lat-stretch | kneeling-lat-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| neck-side-stretch | neck-side-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| forearm-stretch | forearm-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| seated-forward-bend | seated-forward-bend.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| yoga-bridge-pose | yoga-bridge-pose.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| pilates-hundred | pilates-hundred.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| pilates-single-leg-stretch | pilates-single-leg-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| ankle-circles | ankle-circles.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| pilates-scissors | pilates-scissors.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hip-abduction-machine | hip-abduction-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hip-adduction-machine | hip-adduction-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| triceps-dip-machine | triceps-dip-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
