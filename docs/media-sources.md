@@ -157,3 +157,11 @@
 | 壶铃农夫行走 | kettlebell-farmer-carry | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 壶铃相扑硬拉 | kettlebell-sumo-deadlift | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 壶铃高翻 | kettlebell-clean | ✅ | 暂无演示 | AI 生成图解（本项目） |
+
+## 2D 肌群选择器人体图（STEP 1 选肌群）
+
+| 资源 | 文件 | 来源 | 许可 |
+|---|---|---|---|
+| 正/背人体肌群多边形（viewBox 0 0 100 200，按 1.4× 渲染为 140×280） | `src/features/gym/bodyMapData.ts` | [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter) v2.0.5（npm），Copyright (c) 2020 GV79 | MIT（版权与许可声明保留在文件头） |
+
+仅使用坐标数据，未引入运行时依赖；颜色、分区映射、热区为本项目实现。
