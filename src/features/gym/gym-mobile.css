@@ -2610,19 +2610,29 @@ html .gym-page .mgym-coach-cue {
 }
 
 /* Giant Weight & Reps Dials */
+html .gym-page .mgym-dials-wrap { container: dials / inline-size; }
 html .gym-page .mgym-dials-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
+/* Stepper dial (nov3 D14 rebuild): one layout for every width and text size.
+   3-column grid [− | number | +]; number column is minmax(0,1fr) and centered, so the
+   buttons can never sit on the digits. When the card is too narrow for that row
+   (half-width card on phones, or large text), the number takes its own row and the
+   − / + buttons share the row below. Container queries are in rem so they follow the
+   user's text size. Font sizes stay on the DESIGN-SPEC scale (display 32 → h1 22). */
 html .gym-page .mgym-dial-box {
+  container-type: inline-size;
+  container-name: dial;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 10px;
-  border-radius: 15px;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
   background: linear-gradient(180deg, #fffaf5 0%, #fff4eb 100%);
   border: 1.5px solid rgba(255, 106, 26, 0.22);
 }
@@ -2631,46 +2641,81 @@ html .gym-page .mgym-dial-label {
   font-size: var(--fs-cap);
   font-weight: 700;
   color: var(--muted);
+  text-align: center;
 }
 
 html .gym-page .mgym-dial-value-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--btn-md) minmax(0, 1fr) var(--btn-md);
+  grid-template-areas: "minus num plus";
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
 }
 
 html .gym-page .mgym-dial-number {
+  grid-area: num;
+  min-width: 0;
   font-size: var(--fs-display);
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
 }
 
 html .gym-page .mgym-dial-step {
-  padding: 7px 9px;
-  border-radius: 10px;
+  min-width: var(--btn-md);
+  min-height: var(--btn-md);
+  padding: 0 4px;
+  border-radius: 12px;
   border: 1px solid rgba(35, 26, 20, 0.14);
   background: #ffffff;
   color: var(--text);
   font-size: var(--fs-cap);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(35, 26, 20, 0.06);
 }
-
+html .gym-page .mgym-dial-step.is-minus { grid-area: minus; }
 html .gym-page .mgym-dial-step.is-plus {
+  grid-area: plus;
   border-color: rgba(255, 106, 26, 0.4);
   background: rgba(255, 106, 26, 0.12);
   color: #ea580c;
+}
+
+/* Narrow column (side panel, or large text): weight and reps dials stack full-width. */
+@container dials (max-width: 18rem) {
+  html .gym-page .mgym-dials-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* Narrow card: number on top, − / + side by side below (each half width, still ≥44px). */
+@container dial (max-width: 13rem) {
+  html .gym-page .mgym-dial-value-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "num num" "minus plus";
+    row-gap: 8px;
+  }
+  html .gym-page .mgym-dial-step { width: 100%; }
+}
+/* Very narrow card (360px phone at large text): step the digits down one scale level. */
+@container dial (max-width: 8rem) {
+  html .gym-page .mgym-dial-number { font-size: var(--fs-h1); }
 }
 
 html .gym-page .mgym-dial-sub {
   font-size: var(--fs-cap);
   font-weight: 700;
   color: var(--muted);
+  text-align: center;
+}
+/* Full-width 「上次训练」 line under both dials. */
+html .gym-page .mgym-dials-meta {
+  grid-column: 1 / -1;
+  text-wrap: balance;
 }
 
 /* Giant Full-Width Check-in CTA */
