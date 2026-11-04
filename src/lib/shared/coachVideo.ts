@@ -375,37 +375,42 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "barbell-bent-over-row",
     title: "杠铃划船",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["杠铃划船", "俯身杠铃划船"],
-    summary: "屈髋俯身保持脊柱中立、握杠沿大腿向小腹拉起并收紧肩胛骨，3D 解剖目标肌群（背阔肌、菱形肌）高亮标准示范"
+    summary: "「杠铃划船」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、三角肌后束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "t-bar-row",
     title: "T杠划船机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["T杠划船机", "T杠划船", "俯身T杠划船"],
-    summary: "双脚踩稳踏板、核心绷紧俯身握把向腹部拉起、顶峰挤压中背部厚度，3D 解剖目标肌群高亮标准示范"
+    summary: "「T杠划船机」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、斜方肌中束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "seated-calf-raise",
     title: "坐姿小腿提踵",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["坐姿小腿提踵", "站姿提踵", "器械提踵", "小腿提踵"],
-    summary: "前脚掌踩实踏板、脚跟充分下沉拉伸跟腱再发力踮起至顶峰收缩比目鱼肌与腓肠肌，3D 解剖肌群高亮标准示范"
+    summary: "「坐姿小腿提踵」自有 AI 生成示范，深色底目标肌群（比目鱼肌、腓肠肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "barbell-overhead-press",
     title: "杠铃推举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["杠铃推举", "站姿杠铃推举", "坐姿杠铃推举", "实力举"],
-    summary: "杠铃置于锁骨上方、收紧核心与臀部防腰椎超伸、垂直向上推至头顶正上方，3D 解剖三角肌前中束高亮标准示范"
+    summary: "「杠铃推举」自有 AI 生成示范，深色底目标肌群（三角肌前中束、三头）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hammer-curl",
     title: "锤式弯举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["锤式弯举", "哑铃锤式弯举", "站姿锤式弯举"],
-    summary: "掌心相对呈中立锤式握法、大臂贴紧体侧稳定肘关节，重点强化肱肌、肱桡肌与二头肌外侧，3D 解剖肌群高亮标准示范"
+    summary: "「锤式弯举」自有 AI 生成示范，深色底目标肌群（肱二头、肱肌、前臂）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "face-pull",
