@@ -702,8 +702,8 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     title: "三头臂屈伸机",
     durationSec: 5,
     aliases: ["三头臂屈伸机", "坐姿臂屈伸", "器械臂屈伸", "Seated Dip Machine"],
-    summary: "坐姿握把手于体侧，三头发力向下推至手臂伸直，控制回到屈肘约 90 度，动作图解（Everkinetic，CC BY-SA 3.0）",
-    badgeLabel: EVERKINETIC_BADGE
+    summary: "「三头臂屈伸机」自有 AI 生成示范，深色底目标肌群（肱三头肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   }
 ];
 
