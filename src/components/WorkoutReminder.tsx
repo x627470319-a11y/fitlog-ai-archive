@@ -94,13 +94,22 @@ export function playAlarmChime() {
 export function WorkoutReminderTrigger({
   programTitle,
   defaultDays,
-  compact = true
+  compact = true,
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false
 }: {
   programTitle?: string;
   defaultDays?: number[];
   compact?: boolean;
+  /** Controlled mode: a host (e.g. the 「…」 menu) renders its own trigger and keeps the dialog mounted. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (v: boolean) => { if (openProp === undefined) setOpenState(v); onOpenChange?.(v); };
   const [config, setConfig] = useState<WorkoutReminderConfig>(DEFAULT_CONFIG);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [notifPerm, setNotifPerm] = useState<string>("default");
@@ -209,7 +218,7 @@ export function WorkoutReminderTrigger({
 
   return (
     <>
-      <button
+      {hideTrigger ? null : <button
         type="button"
         className={`gym-compact-pill${config.enabled ? " is-active" : ""}`}
         data-testid="workout-reminder-trigger"
@@ -234,7 +243,7 @@ export function WorkoutReminderTrigger({
         }
       >
         <Icon as={LuAlarmClock} /> {config.enabled ? `提醒 ${config.time}` : "打卡提醒"}
-      </button>
+      </button>}
 
       {open ? (
         <div

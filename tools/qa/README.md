@@ -21,3 +21,18 @@ localhost BASE; the scripts snapshot the max user id at start and delete guest u
 - btn-height skips `[data-testid=gym-prog-log-set]`: content-sized primary CTA (≥44, may wrap).
 - term-break (D13): short label text (button/tag/chip/label strong/small/span ≤18 chars) must not split a CJK term across lines; breaks at space & / · 、 ， or between separate inline elements are OK.
 - figure-low-vis (D13): svg[role=img]/img ≥80px must have effective opacity ≥0.6, resolvable gradient refs (target <defs> rendered), and fill or stroke contrast ≥3:1 vs background.
+
+## Run rules (QA 运行规则)
+1. **Isolated server only.** Build the commit under test into its own dir, start it on a free localhost port
+   (e.g. 3351) with `FITLOG_DATA_DIR` pointing at a *copy* of a test DB. Never run against prod or a shared dev DB.
+2. **Gate = 0 issues.** `npm run qa:mobile` covers 6 widths (360/375/390/454/717/800) × font scale 100%/150%;
+   a change is not done until speclint reports 0 issues on every route. Fix rules in DESIGN-SPEC.md / design-system.css
+   as a system (tokens, shared classes), not per-page patches; add a lint exemption here only with a written reason.
+3. **Clean up.** Every run must end with `[cleanup] deleted N temp guest(s)`; delete any manually created test accounts too.
+4. **Beyond lint, also check** (scripted probe per route): console errors, 4xx/5xx responses (especially `/exercise-media/*`),
+   every exercise's video/poster URL resolves, primary buttons/menus actually open what they claim, horizontal overflow,
+   text covered by buttons/nav. Re-run the whole suite after each fix batch.
+5. **Demo media.** Standard demos follow the B style (dark #1E1812 bg, light 3D figure, target muscles glow #FF5414),
+   self-generated only. Check a contact sheet before shipping; a clip with wrong motion is never shipped — keep the old one.
+   Loops: report seam SSIM(last, first) against the median adjacent-frame SSIM.
+6. **No push / deploy / external send** from a QA run; those wait for owner approval.

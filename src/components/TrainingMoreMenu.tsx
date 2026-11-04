@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Library, MoreHorizontal } from "lucide-react";
+import { AlarmClock, Library, MoreHorizontal } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
 import { CircleHelp as LuCircleHelp } from "lucide-react";
-import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
+import { WorkoutReminderTrigger, readReminderConfig } from "@/components/WorkoutReminder";
 
 /** Density: tuck 打卡提醒 / 动作库 / 玩法引导 behind one 「…」 control so TrainingViews stay the only top tabs. */
 export function TrainingMoreMenu({
@@ -21,6 +21,15 @@ export function TrainingMoreMenu({
   extras?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminderLabel, setReminderLabel] = useState("打卡提醒");
+  // Panel anchors to the 「…」 button's right edge; when the button wraps to the row start there is no room on the left, so anchor left instead.
+  const [alignLeft, setAlignLeft] = useState(false);
+  const toggle = () => {
+    if (!open && root.current) setAlignLeft(root.current.getBoundingClientRect().right < 196);
+    if (!open) { const c = readReminderConfig(); setReminderLabel(c.enabled ? `提醒 ${c.time}` : "打卡提醒"); }
+    setOpen((v) => !v);
+  };
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -41,17 +50,17 @@ export function TrainingMoreMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="更多训练工具"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
       >
         <MoreHorizontal size={16} />
       </button>
       {open ? (
-        <div className="ds-more-panel" role="menu">
-          <div className="ds-more-item" role="none" onClick={() => setOpen(false)}>
-            <WorkoutReminderTrigger compact={false} programTitle={reminderProps?.programTitle} defaultDays={reminderProps?.defaultDays} />
-          </div>
+        <div className={`ds-more-panel${alignLeft ? " is-left" : ""}`} role="menu">
+          <button type="button" className="ds-more-item" role="menuitem" data-testid="workout-reminder-trigger" onClick={() => { setOpen(false); setReminderOpen(true); }}>
+            <Icon as={AlarmClock} /> {reminderLabel}
+          </button>
           <Link className="ds-more-item" role="menuitem" href="/exercises" onClick={() => setOpen(false)}>
-            <Library size={16} /> 动作库
+            <Icon as={Library} /> 动作库
           </Link>
           {onToggleGuide ? (
             <button
@@ -68,6 +77,8 @@ export function TrainingMoreMenu({
           {extras}
         </div>
       ) : null}
+      {/* Dialog lives outside the panel so closing the menu does not unmount it. */}
+      <WorkoutReminderTrigger hideTrigger open={reminderOpen} onOpenChange={setReminderOpen} programTitle={reminderProps?.programTitle} defaultDays={reminderProps?.defaultDays} />
     </div>
   );
 }

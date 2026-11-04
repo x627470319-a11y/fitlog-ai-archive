@@ -13,7 +13,7 @@
 .pg-chip.small { min-height: var(--btn-sm); padding: 0 12px; font-size: var(--fs-cap); }
 .pg-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .pg-filter-row .pg-chips { flex-wrap: wrap; overflow-x: visible; gap: 6px; padding: 0; }
-.pg-filter-row > span { font-size: var(--fs-cap); color: var(--muted); font-weight: 700; }
+.pg-filter-row > span { font-size: var(--fs-cap); color: var(--muted); font-weight: 500; }
 
 .pg-coach { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
 .pg-avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: var(--fs-h2); border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--block); overflow: hidden; }
@@ -165,10 +165,10 @@
 @media (min-width: 1024px) { .pg-actions-sticky { bottom: 12px; } }
 
 /* 燃记教练 饮食 / 减脂 nutrition panels */
-.pg-nu-weight { display: flex !important; align-items: center; gap: 8px !important; }
+.pg-nu-weight { display: flex !important; align-items: center; gap: 8px !important; font-weight: 500; } /* DESIGN-SPEC: 标签500 */
 .pg-nu-weight input { width: 96px; min-height: 40px; border-radius: var(--r-input, 12px); border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 10px; font-size: var(--fs-h3); font-weight: 700; }
-.pg-nu-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.pg-nu-tile { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-md, 12px); background: var(--surface); }
+.pg-nu-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pg-nu-tile { display: grid; align-content: start; gap: 2px; padding: 12px; border-radius: var(--r-md, 12px); background: var(--surface); }
 .pg-nu-tile small, .pg-nu-tile span { font-size: var(--fs-cap); color: var(--muted); }
 .pg-nu-tile strong { font-size: var(--fs-h2); line-height: 1.2; }
 .pg-nu-apply > strong { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-h3); font-weight: var(--fw-bold); line-height: var(--lh-tight); }

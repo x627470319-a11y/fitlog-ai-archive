@@ -401,7 +401,6 @@ export function MinimalGymView({
           <div className="mgym-completed-strip" data-testid="mgym-completed-strip">
             <div className="mgym-completed-head">
               <span className="mgym-completed-title">本动作今日已完成 <span className="ds-nowrap">({stepSetsLog.length} 组)</span></span>
-              <small>点按即记入训练日志</small>
             </div>
             {stepSetsLog.length > 0 ? (
               <div className="mgym-completed-pills">
