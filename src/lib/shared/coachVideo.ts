@@ -391,10 +391,9 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "seated-calf-raise",
     title: "坐姿小腿提踵",
-    durationSec: 5,
+    durationSec: 13,
     aliases: ["坐姿小腿提踵", "站姿提踵", "器械提踵", "小腿提踵"],
-    summary: "「坐姿小腿提踵」自有 AI 生成示范，深色底目标肌群（比目鱼肌、腓肠肌）橙色发光",
-    badgeLabel: AI_STANDARD_BADGE
+    summary: "前脚掌踩实踏板、脚跟充分下沉拉伸跟腱再发力踮起至顶峰收缩比目鱼肌与腓肠肌，3D 解剖肌群高亮标准示范"
   },
   {
     slug: "barbell-overhead-press",
@@ -446,30 +445,34 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "elliptical-trainer",
     title: "椭圆机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["椭圆机", "椭圆机有氧", "太空漫步机"],
-    summary: "全脚掌贴合踏板、双手推拉扶手与下肢蹬踏协同配合，零冲击高效提升心肺耐力，3D 解剖全身协同肌群高亮标准示范"
+    summary: "「椭圆机」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "stationary-bike",
     title: "动感单车",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["动感单车", "健身车", "固定单车"],
-    summary: "调节座高至踩到底膝微屈、核心稳定保持均匀踏频，强化心肺功能与股四头肌耐力，3D 解剖下肢肌群高亮标准示范"
+    summary: "「动感单车」自有 AI 生成示范，深色底目标肌群（股四头肌、腘绳肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "air-bike-sprint",
     title: "风阻单车间歇",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["风阻单车间歇", "风阻单车", "风阻车冲刺"],
-    summary: "上肢推拉手柄与下肢全力蹬踏同步输出，风阻随转速递增，适合高强度间歇（HIIT）心肺冲刺，3D 解剖肌群高亮标准示范"
+    summary: "「风阻单车间歇」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、肩、胸）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "stair-climber",
     title: "爬楼机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["爬楼机", "登山机", "台阶机"],
-    summary: "躯干微前倾、全脚掌踩稳台阶由臀腿驱动向上攀登，避免整个人趴在扶手上借力，3D 解剖臀腿肌群高亮标准示范"
+    summary: "「爬楼机」自有 AI 生成示范，深色底目标肌群（臀、股四头肌、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "burpee",
@@ -488,9 +491,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "rowing-machine",
     title: "划船机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["划船机", "风阻划船机", "水阻划船机", "室内划船"],
-    summary: "遵循「蹬腿—后仰—拉桨」发力顺序与「伸臂—前倾—屈膝」回桨节奏，全身 80% 肌群协同参与，3D 解剖高亮标准示范"
+    summary: "「划船机」自有 AI 生成示范，深色底目标肌群（背阔肌、股四头肌、臀）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "farmer-walk",
