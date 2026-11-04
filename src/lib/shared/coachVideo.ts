@@ -526,7 +526,7 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "wall-ball",
     title: "药球墙球",
-    durationSec: 6,
+    durationSec: 2,
     aliases: ["药球墙球", "墙球投掷", "药球深蹲推掷", "skierg-wall-ball"],
     summary: "「药球墙球」自有 AI 生成示范，深色底目标肌群（股四头肌、臀大肌、三角肌）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
