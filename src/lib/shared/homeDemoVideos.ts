@@ -40,5 +40,9 @@ export const HOME_DEMO_VIDEOS: Array<{
   { slug: "knee-push-up", title: "跪姿俯卧撑", durationSec: 6, aliases: ["跪姿俯卧撑", "跪式俯卧撑"], summary: "居家动作「跪姿俯卧撑」自有 AI 生成示范，深色底目标肌群（胸、肩前束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "assisted-squat", title: "扶物深蹲", durationSec: 6, aliases: ["扶物深蹲", "扶椅深蹲"], summary: "居家动作「扶物深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "narrow-squat", title: "窄距深蹲", durationSec: 6, aliases: ["窄距深蹲", "窄站距深蹲"], summary: "居家动作「窄距深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE },
-  { slug: "assisted-pistol-squat", title: "辅助单腿深蹲", durationSec: 6, aliases: ["辅助单腿深蹲", "辅助手枪蹲"], summary: "居家动作「辅助单腿深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE }
+  { slug: "assisted-pistol-squat", title: "辅助单腿深蹲", durationSec: 6, aliases: ["辅助单腿深蹲", "辅助手枪蹲"], summary: "居家动作「辅助单腿深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "eccentric-pull-up", title: "离心引体向上", durationSec: 6, aliases: ["离心引体向上", "负向引体"], summary: "居家动作「离心引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "half-pull-up", title: "半程引体向上", durationSec: 6, aliases: ["半程引体向上"], summary: "居家动作「半程引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "close-grip-pull-up", title: "窄握引体向上", durationSec: 6, aliases: ["窄握引体向上", "窄距引体"], summary: "居家动作「窄握引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "band-assisted-pull-up", title: "弹力带助力引体", durationSec: 6, aliases: ["弹力带助力引体", "弹力带辅助引体向上"], summary: "居家动作「弹力带助力引体」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE }
 ];
