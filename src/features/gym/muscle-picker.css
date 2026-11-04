@@ -10,7 +10,7 @@
 .mp-title { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .mp-step { font-size: .75rem; font-weight: 600; letter-spacing: .04em; color: var(--mp-mid); line-height: 1.2; }
 .mp-title strong { font-size: 1rem; font-weight: 600; color: var(--mp-hi); line-height: 1.2; }
-.mp-head-right { display: flex; align-items: center; gap: 4px; }
+.mp-head-right { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 .mp-seg, .mp-side { display: inline-flex; padding: 0; border-radius: 16px; background: var(--mp-chip); }
 .mp-seg-btn, .mp-side-btn {
   position: relative; height: 32px; min-width: 52px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent;
@@ -41,10 +41,10 @@
 }
 @keyframes mp-tip { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
-.mp-subrow { height: 32px; flex: 0 0 32px; margin-top: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mp-subrow { min-height: 32px; flex: 0 0 auto; margin-top: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .mp-subrow-name, .mp-group-name { flex: 0 0 auto; font-size: .9375rem; font-weight: 600; color: #fff; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 4px; }
 .mp-subrow-name em, .mp-group-name em, .mp-summary em { font-style: normal; font-size: .75rem; font-weight: 500; color: rgba(255, 255, 255, .6); }
-.mp-muted { font-size: .8125rem; color: var(--mp-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-muted { font-size: .8125rem; line-height: 1.3; color: var(--mp-mid); }
 .mp-scroll {
   flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 24px 6px 0; margin: -6px 0;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
@@ -69,6 +69,10 @@
 .mp-groups { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
 .mp-group { display: flex; flex-direction: column; gap: 8px; }
 .mp-group-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; padding: 6px 0; }
+
+.mp-card { container-type: inline-size; }
+.mp-seg-btn, .mp-side-btn { white-space: nowrap; flex: 0 0 auto; }
+@container (max-width: 300px) { .mp-step { display: none; } }
 
 /* beat `.gym-page button` (0,1,1) */
 .mp-card button.mp-seg-btn, .mp-card button.mp-side-btn { color: var(--mp-hi); font-size: .75rem; font-weight: 600; }
