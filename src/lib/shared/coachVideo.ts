@@ -390,9 +390,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "seated-calf-raise",
     title: "坐姿小腿提踵",
-    durationSec: 13,
+    durationSec: 6,
     aliases: ["坐姿小腿提踵", "站姿提踵", "器械提踵", "小腿提踵"],
-    summary: "前脚掌踩实踏板、脚跟充分下沉拉伸跟腱再发力踮起至顶峰收缩比目鱼肌与腓肠肌，3D 解剖肌群高亮标准示范"
+    summary: "「坐姿小腿提踵」自有 AI 生成示范，深色底目标肌群（小腿三头肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "barbell-overhead-press",
@@ -525,9 +526,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "wall-ball",
     title: "药球墙球",
-    durationSec: 13,
+    durationSec: 6,
     aliases: ["药球墙球", "墙球投掷", "药球深蹲推掷", "skierg-wall-ball"],
-    summary: "双手持药球于胸前深蹲到底，借蹬地伸髋动量将药球向高处墙靶投出并缓冲接球连贯下蹲，3D 解剖高亮标准示范"
+    summary: "「药球墙球」自有 AI 生成示范，深色底目标肌群（股四头肌、臀大肌、三角肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "russian-twist",
