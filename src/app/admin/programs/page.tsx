@@ -43,14 +43,14 @@ export default function AdminProgramsPage() {
     try { const r = await fn() as { warnings?: string[] } | undefined; setMessage([ok, ...(r?.warnings ?? [])].join(" ")); await load(); return true; }
     catch (e) { setError(e instanceof Error ? e.message : "操作失败"); return false; }
   }
-  if (!data && !error) return <LoadingBlock label="正在加载名师计划后台…" />;
+  if (!data && !error) return <LoadingBlock label="正在加载燃记教练计划后台…" />;
   const coachName = (slug: string | null) => data?.coaches.find((c) => c.slug === slug)?.display_name ?? "—";
 
   return <div className="pg-page" data-testid="admin-programs">
     <div className="pg-row"><Link className="pg-icon-btn" href="/admin" aria-label="返回管理员后台"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">管理员后台</span><span className="pg-spacer" />
       <button className="pg-icon-btn" onClick={load} aria-label="刷新"><RefreshCw size={14} /></button></div>
-    <div className="pg-head"><div><h1>名师计划 · 内测</h1><p>名师入驻、计划内容和内测名单。未授权的名师和计划不会出现在用户端。</p></div></div>
+    <div className="pg-head"><div><h1>燃记教练计划 · 内测</h1><p>教练入驻、计划内容和内测名单。未授权的教练和计划不会出现在用户端。</p></div></div>
     {error ? <ErrorBlock message={error} /> : null}
     {message ? <div className="pg-msg ok" role="status">{message}</div> : null}
     {data?.feature_disabled ? <div className="pg-msg">环境变量 FITLOG_PROGRAMS=off：功能已对所有人关闭（包括管理员的用户端入口）。</div> : null}
@@ -61,7 +61,7 @@ export default function AdminProgramsPage() {
       <div className="pg-admin-table">
         {data?.access.map((a) => <div key={a.user_id} className="pg-admin-row"><div><strong>#{a.user_id} · {a.name || a.email}</strong><small>{a.email} · {a.role}{a.note ? ` · ${a.note}` : ""}</small></div>
           <button className="pg-btn ghost small" onClick={() => run(() => api(`/admin/program-access?user_id=${a.user_id}`, { method: "DELETE" }), "已移出内测名单。")}><UserMinus size={14} /> 移除</button></div>)}
-        {!data?.access.length ? <div className="pg-muted">名单为空：目前只有管理员能看到名师计划。</div> : null}
+        {!data?.access.length ? <div className="pg-muted">名单为空：目前只有管理员能看到燃记教练计划。</div> : null}
       </div>
       <div className="pg-form">
         <div className="two">
@@ -76,7 +76,7 @@ export default function AdminProgramsPage() {
     </section>
 
     <section className="pg-section" data-testid="coach-panel">
-      <h2>名师入驻 <button className="pg-btn small" onClick={() => setCoach({ ...EMPTY_COACH })}><Plus size={14} /> 新增名师</button></h2>
+      <h2>教练入驻 <button className="pg-btn small" onClick={() => setCoach({ ...EMPTY_COACH })}><Plus size={14} /> 新增教练</button></h2>
       <div className="pg-grid-2">
         {data?.coaches.map((c) => <div key={c.id} className="pg-card">
           <div className="pg-coach" style={{ padding: 0 }}><CoachAvatar coach={c} />
@@ -91,10 +91,10 @@ export default function AdminProgramsPage() {
         </div>)}
       </div>
       {coach ? <div className="pg-card pg-form" data-testid="coach-form">
-        <h3>{coach.id ? `编辑名师 · ${coach.display_name}` : "新增名师"}</h3>
+        <h3>{coach.id ? `编辑教练 · ${coach.display_name}` : "新增教练"}</h3>
         <div className="two">
           <label>slug（创建后不可改）<input className="pg-input" value={coach.slug} disabled={Boolean(coach.id)} onChange={(e) => setCoach({ ...coach, slug: e.target.value })} placeholder="coach-c" /></label>
-          <label>展示名<input className="pg-input" value={coach.display_name} onChange={(e) => setCoach({ ...coach, display_name: e.target.value })} placeholder="名师 C" /></label>
+          <label>展示名<input className="pg-input" value={coach.display_name} onChange={(e) => setCoach({ ...coach, display_name: e.target.value })} placeholder="教练 C" /></label>
         </div>
         <div className="two">
           <label>头衔<input className="pg-input" value={coach.title} onChange={(e) => setCoach({ ...coach, title: e.target.value })} /></label>
@@ -106,8 +106,8 @@ export default function AdminProgramsPage() {
           <label>可见性<select className="pg-select" value={coach.visibility} onChange={(e) => setCoach({ ...coach, visibility: e.target.value })}>{visibilities.map((s) => <option key={s} value={s}>{VISIBILITY_LABELS[s]}</option>)}</select></label>
         </div>
         <label>授权记录（授权书、日期、范围）<input className="pg-input" value={coach.license_note} onChange={(e) => setCoach({ ...coach, license_note: e.target.value })} /></label>
-        <p className="pg-muted">授权状态改成「待授权/已撤销」会把这位名师已发布的计划自动退回草稿。</p>
-        <div className="pg-row"><button className="pg-btn small" onClick={async () => { if (await run(() => api(coach.id ? `/admin/coaches/${coach.id}` : "/admin/coaches", { method: coach.id ? "PUT" : "POST", body: JSON.stringify(coach) }), "名师已保存。")) setCoach(null); }}><Save size={14} /> 保存名师</button>
+        <p className="pg-muted">授权状态改成「待授权/已撤销」会把这位教练已发布的计划自动退回草稿。</p>
+        <div className="pg-row"><button className="pg-btn small" onClick={async () => { if (await run(() => api(coach.id ? `/admin/coaches/${coach.id}` : "/admin/coaches", { method: coach.id ? "PUT" : "POST", body: JSON.stringify(coach) }), "教练已保存。")) setCoach(null); }}><Save size={14} /> 保存教练</button>
           <button className="pg-btn ghost small" onClick={() => setCoach(null)}>取消</button></div>
       </div> : null}
     </section>
@@ -143,7 +143,7 @@ export default function AdminProgramsPage() {
 
     <section className="pg-card pg-form" data-testid="json-panel">
       <h3>新增 / 编辑计划（JSON）</h3>
-      <p>同一个 slug 会覆盖原计划，并锁定，内置种子不会再改它。动作用 exercise_name 对应动作库名称，库里没有的会标「动作库暂无」。署名名师的计划只有名师授权后才能发布。</p>
+      <p>同一个 slug 会覆盖原计划，并锁定，内置种子不会再改它。动作用 exercise_name 对应动作库名称，库里没有的会标「动作库暂无」。署名教练的计划只有教练授权后才能发布。</p>
       <div className="pg-row"><button className="pg-btn ghost small" onClick={() => setJson(JSON.stringify(TEMPLATE, null, 2))}><Download size={14} /> 填入模板</button></div>
       <textarea className="pg-textarea" value={json} onChange={(e) => setJson(e.target.value)} placeholder="粘贴计划 JSON，或点「填入模板」/ 列表里的「编辑 JSON」" spellCheck={false} />
       <button className="pg-btn small" disabled={!json.trim()} onClick={() => { let body: unknown; try { body = JSON.parse(json); } catch { setError("JSON 格式不正确。"); return; } void run(() => api("/admin/programs", { method: "POST", body: JSON.stringify(body) }), "计划已保存。"); }}><Save size={14} /> 保存计划</button>

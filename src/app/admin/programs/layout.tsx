@@ -6,7 +6,7 @@ import { userFromSessionToken } from "@/lib/server/programRepository";
 import "@/features/programs/programs.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "名师计划后台 · 燃记 Fitlog" };
+export const metadata: Metadata = { title: "燃记教练计划后台 · 燃记 Fitlog" };
 
 export default async function AdminProgramsLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();

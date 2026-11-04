@@ -474,8 +474,8 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>名师计划（内测）</h2>
-            <p>名师入驻、计划内容和内测名单。只有管理员和名单里的账号能看到。</p>
+            <h2>燃记教练计划（内测）</h2>
+            <p>教练入驻、计划内容和内测名单。只有管理员和名单里的账号能看到。</p>
           </div>
           <Link className="button secondary" href="/admin/programs">管理</Link>
         </div>

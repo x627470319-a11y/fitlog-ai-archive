@@ -134,7 +134,7 @@ export function initializeProgramTables(db: Database.Database) {
 
 const SEED_COACHES = [
   { slug: "ranji-editorial", display_name: "燃记编辑部", title: "燃记原创计划", bio: "燃记编辑部按通用训练结构编写的计划，适合作为入门和参考。", is_editorial: 1, license_status: "original", license_note: "燃记原创", visibility: "internal", sort_order: 90 },
-  { slug: "coach-a", display_name: "燃记教练", title: "健身教练 · 首位入驻", bio: "首位授权入驻的名师（内测期间用占位名展示）。计划内容整理自名师本人授权的视频素材，每个动作都标注了来源。", is_editorial: 0, license_status: "authorized", license_note: "用户告知：已获名师本人授权（2026-10-19）。授权书待归档。", visibility: "internal", sort_order: 10 },
+  { slug: "coach-a", display_name: "燃记教练", title: "健身教练 · 首位入驻", bio: "首位授权入驻的教练（内测期间用占位名展示）。计划内容整理自教练本人授权的视频素材，每个动作都标注了来源。", is_editorial: 0, license_status: "authorized", license_note: "用户告知：已获名师本人授权（2026-10-19）。授权书待归档。", visibility: "internal", sort_order: 10 },
   { slug: "coach-b", display_name: "名师 B", title: "待入驻", bio: "预留的名师入驻位。授权完成前不展示，也不能发布署名计划。", is_editorial: 0, license_status: "pending", license_note: "尚未签约。", visibility: "hidden", sort_order: 20 }
 ];
 
@@ -155,6 +155,8 @@ export function applyCoachRenames(db: Database.Database) {
   // 2026-11-02: placeholder credit 「名师 A」 renamed to 「燃记教练」 on existing databases.
   try { db.prepare(`UPDATE coaches SET display_name = '燃记教练', updated_at = ? WHERE slug = 'coach-a' AND display_name = '名师 A'`).run(now); } catch { /* table missing */ }
   try { db.prepare(`UPDATE user_programs SET coach_display_name = '燃记教练' WHERE coach_display_name = '名师 A'`).run(); } catch { /* table missing */ }
+  // 2026-11-04: seeded coach-a bio still said 「名师」.
+  try { db.prepare(`UPDATE coaches SET bio = REPLACE(bio, '名师', '教练'), updated_at = ? WHERE slug = 'coach-a' AND bio LIKE '%名师%'`).run(now); } catch { /* table missing */ }
 }
 
 function hashProgram(program: ProgramInput) {
@@ -176,7 +178,7 @@ export function upsertProgram(db: Database.Database, program: ProgramInput, opti
     return existing.id;
   }
   const coach = program.coach_slug ? db.prepare("SELECT id FROM coaches WHERE slug = ?").get(program.coach_slug) as { id: number } | undefined : undefined;
-  if (program.coach_slug && !coach) throw new Error(`找不到名师 ${program.coach_slug}，请先创建名师。`);
+  if (program.coach_slug && !coach) throw new Error(`找不到教练 ${program.coach_slug}，请先创建教练。`);
   const row = {
     slug: program.slug, coach_id: coach?.id ?? null, title: program.title, subtitle: program.subtitle, summary: program.summary,
     goal: program.goal, level: program.level, days_per_week: program.days_per_week, duration_weeks: program.duration_weeks, session_minutes: program.session_minutes,

@@ -19,7 +19,14 @@ export const metadata: Metadata = {
   description: "饮食训练助手",
   // iPhone「添加到主屏幕」: full-screen standalone with the 燃记 icon (opaque 180px, iOS ignores manifest icons).
   appleWebApp: { capable: true, title: "燃记", statusBarStyle: "default" },
-  icons: { apple: [{ url: `${process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || ""}/brand/apple-touch-icon.png`, sizes: "180x180" }] },
+  // Explicit rel=icon: with a basePath the browser otherwise falls back to /favicon.ico at the site root (404 on every page).
+  icons: {
+    icon: [
+      { url: `${process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || ""}/brand/ranji-icon.svg`, type: "image/svg+xml" },
+      { url: `${process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || ""}/brand/icon-192.png`, sizes: "192x192", type: "image/png" }
+    ],
+    apple: [{ url: `${process.env.NEXT_PUBLIC_BASE_PATH?.trim().replace(/\/$/, "") || ""}/brand/apple-touch-icon.png`, sizes: "180x180" }]
+  },
   other: { "apple-mobile-web-app-capable": "yes" }
 };
 

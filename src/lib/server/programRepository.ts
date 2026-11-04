@@ -395,7 +395,7 @@ export function adminSaveProgram(raw: unknown) {
   const program = parseProgramInput(raw);
   const db = getDb();
   const coach = program.coach_slug ? db.prepare("SELECT * FROM coaches WHERE slug = ?").get(program.coach_slug) as CoachRow | undefined : undefined;
-  if (program.coach_slug && !coach) throw new Error(`找不到名师 ${program.coach_slug}。`);
+  if (program.coach_slug && !coach) throw new Error(`找不到教练 ${program.coach_slug}。`);
   const problem = publishProblem(program, coach ? { license_status: coach.license_status, is_editorial: Boolean(coach.is_editorial) } : null);
   if (problem) throw new Error(problem);
   const library = exerciseLibrary();
