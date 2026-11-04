@@ -1,3 +1,4 @@
+import { HOME_DEMO_VIDEOS } from "./homeDemoVideos";
 /**
  * Shared exercise video metadata:
  * 1) 46 Coach A (燃记教练 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
@@ -360,7 +361,7 @@ const RAW_COACH_A_VIDEOS: Array<{
 const AI_STANDARD_BADGE = "AI 生成示范 · 自有";
 const EVERKINETIC_BADGE = "动作图解 · Everkinetic CC BY-SA 3.0";
 /** coach-a 派生的标准示范中，文件已换成自有 AI 版本的 slug（免费用户看到这些） */
-const AI_DERIVED_STANDARD_SLUGS = new Set(["lat-pulldown"]);
+const AI_DERIVED_STANDARD_SLUGS = new Set(["lat-pulldown", "barbell-bench-press", "incline-dumbbell-press", "parallel-bar-dips", "lying-triceps-extension", "y-lateral-raise", "single-arm-cable-pulldown", "neutral-grip-lat-pulldown", "single-arm-machine-row", "wide-elbow-seated-row", "cable-biceps-curl", "single-leg-deadlift", "bulgarian-split-squat", "goblet-squat", "romanian-deadlift", "roman-chair-back-extension", "pec-deck-fly", "front-squat", "rear-delt-fly", "leg-extension", "dumbbell-bench-press", "dumbbell-shoulder-press", "lateral-raise", "seated-row", "barbell-back-squat", "incline-machine-press", "leg-press", "biceps-curl", "machine-chest-press", "leg-curl", "hack-squat", "lunge", "machine-hip-thrust", "pull-up", "push-up", "triceps-pushdown", "machine-shoulder-press", "crunch", "plank", "treadmill-run", "back-stretch", "hip-flexor-stretch", "hanging-leg-raise", "quad-stretch", "chest-shoulder-stretch"]);
 
 const RAW_STANDARD_DEMO_VIDEOS: Array<{
   slug: string;
@@ -370,19 +371,22 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   summary: string;
   badgeLabel?: string;
 }> = [
+  ...HOME_DEMO_VIDEOS,
   {
     slug: "barbell-bent-over-row",
     title: "杠铃划船",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["杠铃划船", "俯身杠铃划船"],
-    summary: "屈髋俯身保持脊柱中立、握杠沿大腿向小腹拉起并收紧肩胛骨，3D 解剖目标肌群（背阔肌、菱形肌）高亮标准示范"
+    summary: "「杠铃划船」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、三角肌后束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "t-bar-row",
     title: "T杠划船机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["T杠划船机", "T杠划船", "俯身T杠划船"],
-    summary: "双脚踩稳踏板、核心绷紧俯身握把向腹部拉起、顶峰挤压中背部厚度，3D 解剖目标肌群高亮标准示范"
+    summary: "「T杠划船机」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、斜方肌中束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "seated-calf-raise",
@@ -394,116 +398,130 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "barbell-overhead-press",
     title: "杠铃推举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["杠铃推举", "站姿杠铃推举", "坐姿杠铃推举", "实力举"],
-    summary: "杠铃置于锁骨上方、收紧核心与臀部防腰椎超伸、垂直向上推至头顶正上方，3D 解剖三角肌前中束高亮标准示范"
+    summary: "「杠铃推举」自有 AI 生成示范，深色底目标肌群（三角肌前中束、三头）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hammer-curl",
     title: "锤式弯举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["锤式弯举", "哑铃锤式弯举", "站姿锤式弯举"],
-    summary: "掌心相对呈中立锤式握法、大臂贴紧体侧稳定肘关节，重点强化肱肌、肱桡肌与二头肌外侧，3D 解剖肌群高亮标准示范"
+    summary: "「锤式弯举」自有 AI 生成示范，深色底目标肌群（肱二头、肱肌、前臂）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "face-pull",
     title: "面拉",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["面拉", "绳索面拉", "高位绳索面拉"],
-    summary: "双手抓握绳索向额头两侧拉引并伴随肩外旋、手肘高于手腕，精准激活三角肌后束与肩袖肌群，3D 解剖肌群高亮标准示范"
+    summary: "「面拉」自有 AI 生成示范，深色底目标肌群（三角肌后束、菱形肌、肩袖）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "front-raise",
     title: "前平举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["前平举", "哑铃前平举", "交替前平举", "杠铃前平举"],
-    summary: "站姿核心收紧、手肘微屈将负重平稳抬至与肩同高再控制下放，孤立强化三角肌前束，3D 解剖肌群高亮标准示范"
+    summary: "「前平举」自有 AI 生成示范，深色底目标肌群（三角肌前束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "conventional-deadlift",
     title: "传统硬拉",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["硬拉", "传统硬拉", "杠铃硬拉"],
-    summary: "双脚与髋同宽、杠铃贴近胫骨、沉髋挺胸建立腹内压，脚蹬地与伸髋同步锁定，3D 解剖后链肌群高亮标准示范"
+    summary: "「传统硬拉」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、竖脊肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "glute-bridge",
     title: "臀桥",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["臀桥", "徒手臀桥", "仰卧臀桥", "弹力带臀桥"],
-    summary: "仰卧屈膝双脚踩实、收紧臀大肌将髋部向上顶起至肩髋膝成一直线，避免腰椎过度反弓，3D 解剖臀肌高亮标准示范"
+    summary: "「臀桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "elliptical-trainer",
     title: "椭圆机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["椭圆机", "椭圆机有氧", "太空漫步机"],
-    summary: "全脚掌贴合踏板、双手推拉扶手与下肢蹬踏协同配合，零冲击高效提升心肺耐力，3D 解剖全身协同肌群高亮标准示范"
+    summary: "「椭圆机」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "stationary-bike",
     title: "动感单车",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["动感单车", "健身车", "固定单车"],
-    summary: "调节座高至踩到底膝微屈、核心稳定保持均匀踏频，强化心肺功能与股四头肌耐力，3D 解剖下肢肌群高亮标准示范"
+    summary: "「动感单车」自有 AI 生成示范，深色底目标肌群（股四头肌、腘绳肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "air-bike-sprint",
     title: "风阻单车间歇",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["风阻单车间歇", "风阻单车", "风阻车冲刺"],
-    summary: "上肢推拉手柄与下肢全力蹬踏同步输出，风阻随转速递增，适合高强度间歇（HIIT）心肺冲刺，3D 解剖肌群高亮标准示范"
+    summary: "「风阻单车间歇」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、肩、胸）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "stair-climber",
     title: "爬楼机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["爬楼机", "登山机", "台阶机"],
-    summary: "躯干微前倾、全脚掌踩稳台阶由臀腿驱动向上攀登，避免整个人趴在扶手上借力，3D 解剖臀腿肌群高亮标准示范"
+    summary: "「爬楼机」自有 AI 生成示范，深色底目标肌群（臀、股四头肌、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "burpee",
     title: "波比跳",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["波比跳", "立卧撑跳", "标准波比跳"],
-    summary: "下蹲撑地后跳成平板支撑、完成俯卧撑后收腿起跳击掌，高效调动全身肌群与无氧心肺，3D 解剖肌群高亮标准示范"
+    summary: "「波比跳」自有 AI 生成示范，深色底目标肌群（胸、股四头肌、臀、肩）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "jumping-jack",
     title: "开合跳",
-    durationSec: 11,
+    durationSec: 5,
     aliases: ["开合跳", "热身开合跳"],
-    summary: "前脚掌富有弹性起跳、双腿向外分开同时双手于头顶击掌，快速提升心率与肩髋活动度，3D 解剖肌群高亮标准示范"
+    summary: "「开合跳」自有 AI 生成示范，深色底目标肌群（小腿、臀、三角肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "rowing-machine",
     title: "划船机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["划船机", "风阻划船机", "水阻划船机", "室内划船"],
-    summary: "遵循「蹬腿—后仰—拉桨」发力顺序与「伸臂—前倾—屈膝」回桨节奏，全身 80% 肌群协同参与，3D 解剖高亮标准示范"
+    summary: "「划船机」自有 AI 生成示范，深色底目标肌群（背阔肌、股四头肌、臀）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "farmer-walk",
     title: "农夫行走",
-    durationSec: 16,
+    durationSec: 5,
     aliases: ["农夫行走", "六角杠农夫走", "哑铃农夫行走", "壶铃农夫行走"],
-    summary: "双手紧握大重量负重、沉肩挺胸收紧核心抗侧屈，步伐稳健快速前行，强化握力、斜方肌与核心稳定，真人标准动作示范",
-    badgeLabel: "标准动作示范"
+    summary: "「农夫行走」自有 AI 生成示范，深色底目标肌群（前臂、斜方肌、核心）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "sled-push-pull",
     title: "雪橇推拉",
-    durationSec: 15,
+    durationSec: 5,
     aliases: ["雪橇推拉", "雪橇推", "雪橇拉", "负重雪橇"],
-    summary: "身体呈 45° 强力前倾、核心绷紧传导下肢蹬地爆发力持续推动或拉动雪橇，功能性下肢力量与体能真人标准动作示范",
-    badgeLabel: "标准动作示范"
+    summary: "「雪橇推拉」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "skierg",
     title: "滑雪机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["滑雪机", "越野滑雪机", "SkiErg"],
-    summary: "双手高举握把、核心折腹与背阔肌下压协同发力并顺势微屈膝屈髋，高效强化上肢拉引与心肺爆发力，3D 解剖高亮标准示范"
+    summary: "「滑雪机」自有 AI 生成示范，深色底目标肌群（背阔肌、肱三头肌、核心）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "wall-ball",
@@ -515,31 +533,35 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "russian-twist",
     title: "俄罗斯转体",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["俄罗斯转体", "坐姿俄罗斯转体", "负重俄罗斯转体"],
-    summary: "坐姿屈膝躯干后倾约 45°、收紧腹横肌带动胸廓左右旋转，精准强化腹内外斜肌与核心抗旋转控制，3D 解剖高亮标准示范"
+    summary: "「俄罗斯转体」自有 AI 生成示范，深色底目标肌群（腹斜肌、腹直肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hamstring-stretch",
     title: "腘绳肌拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["腘绳肌拉伸", "大腿后侧拉伸"],
-    summary: "仰卧单腿伸直上抬、双手扶大腿后侧缓慢牵拉，对侧腿贴地保持骨盆稳定，放松腘绳肌，3D 解剖肌群高亮标准示范"
+    summary: "「腘绳肌拉伸」自有 AI 生成示范，深色底目标肌群（腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "calf-stretch",
     title: "小腿拉伸",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["小腿拉伸", "下肢拉伸"],
-    summary: "单脚脚跟搭在凳上、膝盖伸直、屈髋手拉脚尖回勾，拉伸小腿后侧腓肠肌与跟腱，3D 解剖肌群高亮标准示范"
+    summary: "「小腿拉伸」自有 AI 生成示范，深色底目标肌群（腓肠肌、比目鱼肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   // --- 热身 / 拉伸 / 放松（2026-10 新增，3D 肌群高亮动态示范）---
   {
     slug: "thoracic-rotation-quadruped",
     title: "四足胸椎旋转",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["四足胸椎旋转", "四足跪姿胸椎旋转", "跪姿胸椎旋转", "胸椎旋转"],
-    summary: "四足跪姿、一手撑地另一手向天花板打开，眼睛跟随指尖、骨盆不动只转胸椎，激活上背与胸椎灵活度，3D 解剖肌群高亮标准示范"
+    summary: "「四足胸椎旋转」自有 AI 生成示范，深色底目标肌群（上背、腹斜肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "quad-stretch",
@@ -551,30 +573,34 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "lying-quad-stretch",
     title: "俯卧股四头肌拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["俯卧股四头肌拉伸", "趴姿股四头肌拉伸"],
-    summary: "俯卧、单手抓同侧脚背拉向臀部，髋部贴地不翻转，温和拉伸大腿前侧，3D 解剖肌群高亮标准示范"
+    summary: "「俯卧股四头肌拉伸」自有 AI 生成示范，深色底目标肌群（股四头肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "butterfly-stretch",
     title: "蝴蝶式拉伸",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["蝴蝶式拉伸", "蝴蝶式", "束角式", "蝴蝶式内收肌拉伸", "坐姿内收肌拉伸"],
-    summary: "坐姿脚掌相对、脚跟拉近、膝盖自然向两侧下沉，挺直背部放松大腿内侧内收肌，3D 解剖肌群高亮标准示范"
+    summary: "「蝴蝶式拉伸」自有 AI 生成示范，深色底目标肌群（大腿内收肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "kneeling-lat-stretch",
     title: "跪姿背阔肌拉伸",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["跪姿背阔肌拉伸", "跪姿侧向伸展"],
-    summary: "四足跪姿、双手向前并向一侧斜向伸远，臀部后坐，拉长背阔肌与体侧，3D 解剖肌群高亮标准示范"
+    summary: "「跪姿背阔肌拉伸」自有 AI 生成示范，深色底目标肌群（背阔肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "neck-side-stretch",
     title: "颈侧拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["颈侧拉伸", "颈部侧屈拉伸", "斜方肌上束拉伸"],
-    summary: "站姿沉肩、头缓慢向一侧倾、同侧手轻扶头部辅助，放松颈侧与斜方肌上束，3D 解剖肌群高亮标准示范"
+    summary: "「颈侧拉伸」自有 AI 生成示范，深色底目标肌群（斜方肌上束、斜角肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "wrist-circles",
@@ -586,59 +612,66 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "forearm-stretch",
     title: "前臂拉伸",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["前臂拉伸", "手腕拉伸", "前臂屈肌拉伸"],
-    summary: "手臂前伸、另一手握住手指向身体方向轻拉，拉伸前臂与腕部，适合握力训练后放松，3D 解剖肌群高亮标准示范"
+    summary: "「前臂拉伸」自有 AI 生成示范，深色底目标肌群（前臂屈肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "ankle-circles",
     title: "踝关节绕环",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["踝关节绕环", "脚踝绕环", "踝关节热身"],
-    summary: "坐姿双腿伸直、双脚踝缓慢绕环并勾绷脚尖，活动踝关节，适合跑步与下肢训练前热身，3D 解剖肌群高亮标准示范"
+    summary: "「踝关节绕环」自有 AI 生成示范，深色底目标肌群（胫骨前肌、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "seated-forward-bend",
     title: "坐姿前屈",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["坐姿前屈", "坐位体前屈", "背部伸展式", "坐姿体前屈"],
-    summary: "坐姿双腿并拢伸直、吸气延展脊柱、呼气从髋部折叠双手够向脚尖，拉伸腘绳肌与下背，3D 解剖肌群高亮标准示范"
+    summary: "「坐姿前屈」自有 AI 生成示范，深色底目标肌群（腘绳肌、下背）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "yoga-bridge-pose",
     title: "瑜伽桥式",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["瑜伽桥式", "桥式", "桥式体式", "Setu Bandhasana"],
-    summary: "仰卧屈膝脚踩地、吸气逐节抬起脊柱与骨盆、手臂配合上举再缓慢落回，伸展髋前侧并激活臀部，3D 解剖肌群高亮标准示范"
+    summary: "「瑜伽桥式」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、下背）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-hundred",
     title: "普拉提百次拍击",
-    durationSec: 17,
+    durationSec: 5,
     aliases: ["普拉提百次拍击", "百次拍击", "Hundred", "普拉提 Hundred"],
-    summary: "仰卧卷起上背、双腿抬起伸直、手臂贴体侧小幅上下拍动配合 5 吸 5 呼，激活深层核心，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提百次拍击」自有 AI 生成示范，深色底目标肌群（腹肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-single-leg-stretch",
     title: "普拉提单腿伸展",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["普拉提单腿伸展", "单腿伸展", "Single Leg Stretch"],
-    summary: "仰卧卷起上背、一腿屈膝抱向胸口另一腿前伸，交替换腿保持骨盆稳定，训练核心控制，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提单腿伸展」自有 AI 生成示范，深色底目标肌群（腹肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-scissors",
     title: "普拉提剪刀腿",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["普拉提剪刀腿", "单直腿伸展", "剪刀腿", "Scissors", "Single Straight Leg Stretch"],
-    summary: "仰卧卷起上背、双腿伸直一上一下交替，双手扶上方腿轻拉两次，兼顾核心控制与腘绳肌伸展，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提剪刀腿」自有 AI 生成示范，深色底目标肌群（腹肌、腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   // 2026-11-03：以下 6 条替换原先借用的视频（登山跑借平板支撑、髋外展/内收借器械臀推、三头臂屈伸机借绳索下压、地雷架单臂推举借器械肩推）。来源见 docs/media-sources.md。
   {
     slug: "mountain-climber",
     title: "登山跑",
-    durationSec: 6,
+    durationSec: 5,
     aliases: ["登山跑", "Mountain Climber"],
-    summary: "俯撑位身体保持直线，双膝交替快速提向胸前，肩部稳定在手腕正上方，AI 生成标准动作示范",
+    summary: "「登山跑」自有 AI 生成示范，深色底目标肌群（核心、髋屈肌、肩）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
   },
   {
@@ -646,15 +679,15 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     title: "髋外展机",
     durationSec: 5,
     aliases: ["髋外展机", "坐姿髋外展", "Hip Abduction Machine"],
-    summary: "坐稳背贴靠垫，膝外侧贴垫向外打开双腿，控制回到起点，动作图解（Everkinetic，CC BY-SA 3.0）",
-    badgeLabel: EVERKINETIC_BADGE
+    summary: "「髋外展机」自有 AI 生成示范，深色底目标肌群（臀中肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hip-adduction-machine",
     title: "髋内收机",
-    durationSec: 6,
+    durationSec: 5,
     aliases: ["髋内收机", "坐姿髋内收", "Hip Adduction Machine"],
-    summary: "坐稳背贴靠垫，膝内侧贴垫向内夹合双腿，控制打开回到起点，AI 生成标准动作示范",
+    summary: "「髋内收机」自有 AI 生成示范，深色底目标肌群（大腿内收肌）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
   },
   {
@@ -670,8 +703,8 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     title: "三头臂屈伸机",
     durationSec: 5,
     aliases: ["三头臂屈伸机", "坐姿臂屈伸", "器械臂屈伸", "Seated Dip Machine"],
-    summary: "坐姿握把手于体侧，三头发力向下推至手臂伸直，控制回到屈肘约 90 度，动作图解（Everkinetic，CC BY-SA 3.0）",
-    badgeLabel: EVERKINETIC_BADGE
+    summary: "「三头臂屈伸机」自有 AI 生成示范，深色底目标肌群（肱三头肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   }
 ];
 

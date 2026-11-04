@@ -150,7 +150,7 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
   assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
-  assert.equal(COACH_VIDEOS.length, 87);
+  assert.equal(COACH_VIDEOS.length, 132); // 87 + 45 home B-style
   for (const cv of COACH_VIDEOS) {
     assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= (cv.badgeLabel ? 4 : 10), `${cv.slug} duration`);
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
@@ -248,7 +248,7 @@ test("100% of exerciseSeed (101/101) and 3D gym stations (44/44) resolve coach-a
   const coachAClips = COACH_VIDEOS.filter((v) => v.sourceType === "coach-a");
   const stdClips = COACH_VIDEOS.filter((v) => v.sourceType === "standard-demo");
   assert.equal(coachAClips.length, 45, "45 Coach A clips");
-  assert.equal(stdClips.length, 42, "42 Standard Demo clips");
+  assert.equal(stdClips.length, 87, "87 Standard Demo clips (42 + 45 home B-style)");
 
   for (const clip of COACH_VIDEOS) {
     for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
@@ -279,7 +279,7 @@ test("Scheme A two-tier videos: 100% of exercises & coach programs have standard
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { STANDARD_DEMO_VIDEOS, resolveStandardDemoVideo, toStandardDemoVideo, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
-  assert.equal(STANDARD_DEMO_VIDEOS.length, 86, "All 86 slugs have a standard-demo video");
+  assert.equal(STANDARD_DEMO_VIDEOS.length, 131, "All 131 slugs (86 + 45 home B-style) have a standard-demo video");
   for (const clip of STANDARD_DEMO_VIDEOS) {
     assert.equal(clip.sourceType, "standard-demo");
     assert.equal(clip.hasAudio, false);
@@ -373,4 +373,15 @@ test("timed/hold moves start the focus dial at the plan target (开合跳热身 
   // The gym view must re-sync the dials when the step changes, not only on manual taps.
   const src = readFileSync("src/features/gym/GymPrototype.tsx", "utf8");
   assert.match(src, /useEffect\(\(\) => \{\s*if \(!currentMinimalStep\) return;\s*setMinimalWeight\(currentMinimalStep\.defaultWeight\);\s*setMinimalReps\(currentMinimalStep\.defaultReps\);/);
+});
+test("home program moves resolve the self-generated B-style standard demo", async () => {
+  const { HOME_DEMO_VIDEOS } = await import("@/lib/shared/homeDemoVideos");
+  const { resolveStandardDemoVideo } = await import("@/lib/shared/coachVideo");
+  assert.equal(HOME_DEMO_VIDEOS.length, 45);
+  for (const v of HOME_DEMO_VIDEOS) {
+    const std = resolveStandardDemoVideo(v.title, `/exercise-media/home/${v.slug}.webp`);
+    assert.ok(std, `home move without demo: ${v.title}`);
+    assert.equal(std.slug, v.slug, `home move ${v.title} resolved to ${std.slug}`);
+    assert.equal(std.badgeLabel, "AI 生成示范 · 自有");
+  }
 });
