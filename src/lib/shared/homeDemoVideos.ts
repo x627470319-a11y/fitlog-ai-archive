@@ -49,5 +49,10 @@ export const HOME_DEMO_VIDEOS: Array<{
   { slug: "hanging-knee-raise", title: "悬垂屈膝举腿", durationSec: 6, aliases: ["悬垂屈膝举腿", "悬垂提膝"], summary: "居家动作「悬垂屈膝举腿」自有 AI 生成示范，深色底目标肌群（腹肌、髂腰肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "toes-to-bar", title: "悬垂举腿触杆", durationSec: 6, aliases: ["悬垂举腿触杆", "脚尖触杠"], summary: "居家动作「悬垂举腿触杆」自有 AI 生成示范，深色底目标肌群（腹肌、腹斜肌、髂腰肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "single-leg-glute-bridge", title: "单腿臀桥", durationSec: 6, aliases: ["单腿臀桥"], summary: "居家动作「单腿臀桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
-  { slug: "table-bridge", title: "桌式桥", durationSec: 6, aliases: ["桌式桥", "反向桌式"], summary: "居家动作「桌式桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、肩后束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE }
+  { slug: "table-bridge", title: "桌式桥", durationSec: 6, aliases: ["桌式桥", "反向桌式"], summary: "居家动作「桌式桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、肩后束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "incline-bridge", title: "斜面全桥", durationSec: 6, aliases: ["斜面全桥", "斜面桥"], summary: "居家动作「斜面全桥」自有 AI 生成示范，深色底目标肌群（臀、竖脊肌、肩、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "full-bridge", title: "全桥", durationSec: 6, aliases: ["全桥", "轮式桥"], summary: "居家动作「全桥」自有 AI 生成示范，深色底目标肌群（臀、竖脊肌、肩、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "elevated-pike-push-up", title: "抬脚屈体俯卧撑", durationSec: 6, aliases: ["抬脚屈体俯卧撑", "垫脚屈体俯卧撑"], summary: "居家动作「抬脚屈体俯卧撑」自有 AI 生成示范，深色底目标肌群（肩、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "wall-handstand-hold", title: "靠墙倒立支撑", durationSec: 6, aliases: ["靠墙倒立支撑", "靠墙倒立"], summary: "居家动作「靠墙倒立支撑」自有 AI 生成示范，深色底目标肌群（肩、三头、斜方肌、核心）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "wall-handstand-push-up", title: "靠墙倒立撑", durationSec: 6, aliases: ["靠墙倒立撑", "靠墙倒立俯卧撑"], summary: "居家动作「靠墙倒立撑」自有 AI 生成示范，深色底目标肌群（肩、三头、斜方肌）橙色发光", badgeLabel: HOME_DEMO_BADGE }
 ];
