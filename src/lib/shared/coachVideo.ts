@@ -619,9 +619,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "ankle-circles",
     title: "踝关节绕环",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["踝关节绕环", "脚踝绕环", "踝关节热身"],
-    summary: "坐姿双腿伸直、双脚踝缓慢绕环并勾绷脚尖，活动踝关节，适合跑步与下肢训练前热身，3D 解剖肌群高亮标准示范"
+    summary: "「踝关节绕环」自有 AI 生成示范，深色底目标肌群（胫骨前肌、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "seated-forward-bend",
@@ -658,9 +659,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "pilates-scissors",
     title: "普拉提剪刀腿",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["普拉提剪刀腿", "单直腿伸展", "剪刀腿", "Scissors", "Single Straight Leg Stretch"],
-    summary: "仰卧卷起上背、双腿伸直一上一下交替，双手扶上方腿轻拉两次，兼顾核心控制与腘绳肌伸展，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提剪刀腿」自有 AI 生成示范，深色底目标肌群（腹肌、腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   // 2026-11-03：以下 6 条替换原先借用的视频（登山跑借平板支撑、髋外展/内收借器械臀推、三头臂屈伸机借绳索下压、地雷架单臂推举借器械肩推）。来源见 docs/media-sources.md。
   {
@@ -676,15 +678,15 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     title: "髋外展机",
     durationSec: 5,
     aliases: ["髋外展机", "坐姿髋外展", "Hip Abduction Machine"],
-    summary: "坐稳背贴靠垫，膝外侧贴垫向外打开双腿，控制回到起点，动作图解（Everkinetic，CC BY-SA 3.0）",
-    badgeLabel: EVERKINETIC_BADGE
+    summary: "「髋外展机」自有 AI 生成示范，深色底目标肌群（臀中肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hip-adduction-machine",
     title: "髋内收机",
-    durationSec: 6,
+    durationSec: 5,
     aliases: ["髋内收机", "坐姿髋内收", "Hip Adduction Machine"],
-    summary: "坐稳背贴靠垫，膝内侧贴垫向内夹合双腿，控制打开回到起点，AI 生成标准动作示范",
+    summary: "「髋内收机」自有 AI 生成示范，深色底目标肌群（大腿内收肌）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
   },
   {
