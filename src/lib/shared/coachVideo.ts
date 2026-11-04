@@ -348,9 +348,8 @@ const RAW_COACH_A_VIDEOS: Array<{
   // 2026-10 校正：原 coach-a/hamstring-stretch.mp4 实拍为「仰卧交叉抱腿（4 字）」偏臀肌拉伸，与「腘绳肌拉伸」不符，
   // 动作库暂无对应条目，故「腘绳肌拉伸」改为仅用标准示范（见 RAW_STANDARD_DEMO_VIDEOS）；原视频文件保留未引用。
   {
-    // 原 coach-a/calf-stretch.mp4 实拍内容为「单膝跪姿后抓脚背」= 跪姿股四头肌拉伸，改指向「股四头肌拉伸」。
+    // 实拍内容为「单膝跪姿后抓脚背」= 跪姿股四头肌拉伸。2026-11-04 文件由 coach-a/calf-stretch.* 改名为 quad-stretch.*（原名误导）。
     slug: "quad-stretch",
-    mediaSlug: "calf-stretch",
     title: "股四头肌拉伸",
     durationSec: 42,
     aliases: ["股四头肌拉伸", "跪姿股四头肌拉伸", "大腿前侧拉伸"],
