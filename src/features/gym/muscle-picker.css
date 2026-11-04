@@ -1,0 +1,87 @@
+/* Muscle picker v2 (设计美学 BOT 2026-11-03): one dark card, one body map, one chip row, one summary. */
+.mp-section { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; min-width: 0; }
+.mp-card {
+  --mp-bg: #1E1812; --mp-idle: #74655A; --mp-hover: #85756A; --mp-dim: #A55F41; --mp-inert: #2C241E; --mp-accent: #FF5414;
+  --mp-glow: rgba(255, 84, 20, .55); --mp-hi: #F5EDE4; --mp-mid: rgba(255, 255, 255, .6); --mp-chip: rgba(255, 255, 255, .08);
+  box-sizing: border-box; width: 100%; padding: 16px; border-radius: 20px; background: var(--mp-bg);
+  color: var(--mp-hi); display: flex; flex-direction: column; min-width: 0;
+}
+.mp-head { height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mp-title { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.mp-step { font-size: .75rem; font-weight: 600; letter-spacing: .04em; color: var(--mp-mid); line-height: 1.2; }
+.mp-title strong { font-size: 1rem; font-weight: 600; color: var(--mp-hi); line-height: 1.2; }
+.mp-head-right { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+.mp-seg, .mp-side { display: inline-flex; padding: 0; border-radius: 16px; background: var(--mp-chip); }
+.mp-seg-btn, .mp-side-btn {
+  position: relative; height: 32px; min-width: 52px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent;
+  color: var(--mp-hi); font-size: .75rem; font-weight: 600; line-height: 1; cursor: pointer; transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.mp-side-btn { min-width: 44px; padding: 0 8px; }
+.mp-seg-btn::after, .mp-side-btn::after, .mp-chip::after, .mp-clear::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.mp-seg-btn.is-on, .mp-side-btn.is-on { background: var(--mp-hi); color: #1E1812; }
+.mp-icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; background: transparent; color: var(--mp-hi); cursor: pointer; }
+
+.mp-stage { position: relative; height: 300px; flex: 0 0 300px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+.mp-side { position: absolute; top: 0; right: 0; z-index: 2; }
+.mp-body { height: 280px; width: 140px; overflow: visible; animation: mp-fade 200ms ease-out; }
+@keyframes mp-fade { from { opacity: 0; transform: perspective(600px) rotateY(-60deg); } to { opacity: 1; transform: none; } }
+.mp-hit { fill: transparent; stroke: transparent; stroke-width: 9; stroke-linejoin: round; pointer-events: all; cursor: pointer; }
+.mp-inert { fill: var(--mp-inert); stroke: rgba(255, 255, 255, .10); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mp-muscle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mp-muscle polygon { fill: var(--mp-idle); stroke: rgba(255, 255, 255, .18); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 150ms ease-out; }
+.mp-muscle:hover polygon, .mp-muscle:active polygon { fill: var(--mp-hover); }
+.mp-muscle.is-dim polygon, .mp-band.is-dim polygon { fill: var(--mp-dim); } /* = rgba(255,84,20,.35) over idle */
+.mp-muscle.is-on polygon, .mp-band.is-on polygon { fill: var(--mp-accent); stroke: rgba(255, 255, 255, .18); }
+.mp-muscle.is-on, .mp-band.is-on { filter: drop-shadow(0 0 5.7px var(--mp-glow)); }
+.mp-tip {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); padding: 8px 12px; border-radius: 14px;
+  background: rgba(30, 24, 18, .92); border: 1px solid rgba(255, 255, 255, .12); color: var(--mp-hi); font-size: .8125rem; white-space: nowrap;
+  pointer-events: none; animation: mp-tip 3000ms ease-out forwards;
+}
+@keyframes mp-tip { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+.mp-subrow { min-height: 32px; flex: 0 0 auto; margin-top: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mp-subrow-name, .mp-group-name { flex: 0 0 auto; font-size: .9375rem; font-weight: 600; color: #fff; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 4px; }
+.mp-subrow-name em, .mp-group-name em, .mp-summary em { font-style: normal; font-size: .75rem; font-weight: 500; color: rgba(255, 255, 255, .6); }
+.mp-muted { flex: 0 0 auto; white-space: nowrap; font-size: .8125rem; line-height: 1.3; color: var(--mp-mid); }
+.mp-scroll {
+  flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 24px 6px 0; margin: -6px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.mp-scroll::-webkit-scrollbar { display: none; }
+.mp-chip {
+  position: relative; flex: 0 0 auto; height: 32px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--mp-chip);
+  color: #E8DDD2; font-size: .8125rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease-out;
+}
+.mp-chip.is-on { background: var(--mp-accent); color: #fff; font-weight: 600; }
+
+.mp-summary { min-height: 32px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.mp-summary-text { min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .8125rem; color: var(--mp-hi); }
+.mp-summary-text em { white-space: nowrap; }
+.mp-clear { position: relative; flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent; color: var(--mp-hi); font-size: .8125rem; font-weight: 500; cursor: pointer; }
+
+/* text mode: same chips, grouped; fills the 300px stage slot */
+.mp-text { height: 300px; flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.mp-text > .mp-scroll { flex: 0 0 auto; }
+.mp-groups { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.mp-group { display: flex; flex-direction: column; gap: 8px; }
+.mp-group-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; padding: 6px 0; }
+
+.mp-card { container-type: inline-size; }
+.mp-seg-btn, .mp-side-btn { white-space: nowrap; flex: 0 0 auto; }
+@container (max-width: 300px) { .mp-step { display: none; } }
+
+/* beat `.gym-page button` (0,1,1) */
+.mp-card button.mp-seg-btn, .mp-card button.mp-side-btn { color: var(--mp-hi); font-size: .75rem; font-weight: 600; }
+.mp-card button.mp-seg-btn.is-on, .mp-card button.mp-side-btn.is-on { color: #1E1812; }
+.mp-card button.mp-icon-btn, .mp-card button.mp-clear { color: var(--mp-hi); font-size: .8125rem; font-weight: 500; }
+.mp-card button.mp-chip { color: #E8DDD2; font-size: .8125rem; font-weight: 500; }
+.mp-card button.mp-chip.is-on { color: #fff; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-body, .mp-tip { animation: none; }
+  .mp-muscle.is-on, .mp-band.is-on { filter: none; }
+  .mp-muscle polygon, .mp-chip, .mp-seg-btn, .mp-side-btn { transition: none; }
+}
+
+.mp-sep { flex: 0 0 1px; align-self: center; height: 16px; background: rgba(255, 255, 255, .16); margin: 0 4px; }
