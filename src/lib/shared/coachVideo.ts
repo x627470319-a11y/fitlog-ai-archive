@@ -361,7 +361,7 @@ const RAW_COACH_A_VIDEOS: Array<{
 const AI_STANDARD_BADGE = "AI 生成示范 · 自有";
 const EVERKINETIC_BADGE = "动作图解 · Everkinetic CC BY-SA 3.0";
 /** coach-a 派生的标准示范中，文件已换成自有 AI 版本的 slug（免费用户看到这些） */
-const AI_DERIVED_STANDARD_SLUGS = new Set(["lat-pulldown", "barbell-bench-press", "incline-dumbbell-press", "parallel-bar-dips", "lying-triceps-extension", "y-lateral-raise", "single-arm-cable-pulldown", "neutral-grip-lat-pulldown", "single-arm-machine-row", "wide-elbow-seated-row", "cable-biceps-curl"]);
+const AI_DERIVED_STANDARD_SLUGS = new Set(["lat-pulldown", "barbell-bench-press", "incline-dumbbell-press", "parallel-bar-dips", "lying-triceps-extension", "y-lateral-raise", "single-arm-cable-pulldown", "neutral-grip-lat-pulldown", "single-arm-machine-row", "wide-elbow-seated-row", "cable-biceps-curl", "single-leg-deadlift", "bulgarian-split-squat", "goblet-squat", "romanian-deadlift", "roman-chair-back-extension", "pec-deck-fly"]);
 
 const RAW_STANDARD_DEMO_VIDEOS: Array<{
   slug: string;
