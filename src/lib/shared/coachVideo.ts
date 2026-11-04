@@ -477,16 +477,18 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "burpee",
     title: "波比跳",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["波比跳", "立卧撑跳", "标准波比跳"],
-    summary: "下蹲撑地后跳成平板支撑、完成俯卧撑后收腿起跳击掌，高效调动全身肌群与无氧心肺，3D 解剖肌群高亮标准示范"
+    summary: "「波比跳」自有 AI 生成示范，深色底目标肌群（胸、股四头肌、臀、肩）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "jumping-jack",
     title: "开合跳",
-    durationSec: 11,
+    durationSec: 5,
     aliases: ["开合跳", "热身开合跳"],
-    summary: "前脚掌富有弹性起跳、双腿向外分开同时双手于头顶击掌，快速提升心率与肩髋活动度，3D 解剖肌群高亮标准示范"
+    summary: "「开合跳」自有 AI 生成示范，深色底目标肌群（小腿、臀、三角肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "rowing-machine",
@@ -507,17 +509,18 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "sled-push-pull",
     title: "雪橇推拉",
-    durationSec: 15,
+    durationSec: 5,
     aliases: ["雪橇推拉", "雪橇推", "雪橇拉", "负重雪橇"],
-    summary: "身体呈 45° 强力前倾、核心绷紧传导下肢蹬地爆发力持续推动或拉动雪橇，功能性下肢力量与体能真人标准动作示范",
-    badgeLabel: "标准动作示范"
+    summary: "「雪橇推拉」自有 AI 生成示范，深色底目标肌群（股四头肌、臀、小腿）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "skierg",
     title: "滑雪机",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["滑雪机", "越野滑雪机", "SkiErg"],
-    summary: "双手高举握把、核心折腹与背阔肌下压协同发力并顺势微屈膝屈髋，高效强化上肢拉引与心肺爆发力，3D 解剖高亮标准示范"
+    summary: "「滑雪机」自有 AI 生成示范，深色底目标肌群（背阔肌、肱三头肌、核心）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "wall-ball",
@@ -651,9 +654,9 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "mountain-climber",
     title: "登山跑",
-    durationSec: 6,
+    durationSec: 5,
     aliases: ["登山跑", "Mountain Climber"],
-    summary: "俯撑位身体保持直线，双膝交替快速提向胸前，肩部稳定在手腕正上方，AI 生成标准动作示范",
+    summary: "「登山跑」自有 AI 生成示范，深色底目标肌群（核心、髋屈肌、肩）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
   },
   {
