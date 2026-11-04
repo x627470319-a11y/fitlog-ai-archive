@@ -422,23 +422,26 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "front-raise",
     title: "前平举",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["前平举", "哑铃前平举", "交替前平举", "杠铃前平举"],
-    summary: "站姿核心收紧、手肘微屈将负重平稳抬至与肩同高再控制下放，孤立强化三角肌前束，3D 解剖肌群高亮标准示范"
+    summary: "「前平举」自有 AI 生成示范，深色底目标肌群（三角肌前束）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "conventional-deadlift",
     title: "传统硬拉",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["硬拉", "传统硬拉", "杠铃硬拉"],
-    summary: "双脚与髋同宽、杠铃贴近胫骨、沉髋挺胸建立腹内压，脚蹬地与伸髋同步锁定，3D 解剖后链肌群高亮标准示范"
+    summary: "「传统硬拉」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、竖脊肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "glute-bridge",
     title: "臀桥",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["臀桥", "徒手臀桥", "仰卧臀桥", "弹力带臀桥"],
-    summary: "仰卧屈膝双脚踩实、收紧臀大肌将髋部向上顶起至肩髋膝成一直线，避免腰椎过度反弓，3D 解剖臀肌高亮标准示范"
+    summary: "「臀桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "elliptical-trainer",
@@ -492,10 +495,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "farmer-walk",
     title: "农夫行走",
-    durationSec: 16,
+    durationSec: 5,
     aliases: ["农夫行走", "六角杠农夫走", "哑铃农夫行走", "壶铃农夫行走"],
-    summary: "双手紧握大重量负重、沉肩挺胸收紧核心抗侧屈，步伐稳健快速前行，强化握力、斜方肌与核心稳定，真人标准动作示范",
-    badgeLabel: "标准动作示范"
+    summary: "「农夫行走」自有 AI 生成示范，深色底目标肌群（前臂、斜方肌、核心）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "sled-push-pull",
@@ -522,9 +525,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "russian-twist",
     title: "俄罗斯转体",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["俄罗斯转体", "坐姿俄罗斯转体", "负重俄罗斯转体"],
-    summary: "坐姿屈膝躯干后倾约 45°、收紧腹横肌带动胸廓左右旋转，精准强化腹内外斜肌与核心抗旋转控制，3D 解剖高亮标准示范"
+    summary: "「俄罗斯转体」自有 AI 生成示范，深色底目标肌群（腹斜肌、腹直肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "hamstring-stretch",
