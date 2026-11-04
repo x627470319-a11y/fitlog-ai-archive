@@ -262,3 +262,54 @@
 | hip-abduction-machine | hip-abduction-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
 | hip-adduction-machine | hip-adduction-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
 | triceps-dip-machine | triceps-dip-machine.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+
+## 第 4 批：燃记教练（coach-a）动作的 B 风格标准示范
+
+真人教练视频（/exercise-media/coach-a/）原样保留；下列文件是额外加的 AI 标准示范（/exercise-media/standard-demo/），通过 AI_DERIVED_STANDARD_SLUGS 标记“AI 生成示范”。lat-pulldown 在之前批次已完成。旧的派生示范移到仓库外 demo-audit/legacy-standard-demo/coach-derived/ 留档。
+
+| slug | 文件 | 来源 | 分支 |
+|---|---|---|---|
+| barbell-bench-press | barbell-bench-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| incline-dumbbell-press | incline-dumbbell-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| parallel-bar-dips | parallel-bar-dips.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| lying-triceps-extension | lying-triceps-extension.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| y-lateral-raise | y-lateral-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| single-arm-cable-pulldown | single-arm-cable-pulldown.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| neutral-grip-lat-pulldown | neutral-grip-lat-pulldown.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| single-arm-machine-row | single-arm-machine-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| wide-elbow-seated-row | wide-elbow-seated-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| cable-biceps-curl | cable-biceps-curl.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| single-leg-deadlift | single-leg-deadlift.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| bulgarian-split-squat | bulgarian-split-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| goblet-squat | goblet-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| front-squat | front-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| romanian-deadlift | romanian-deadlift.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| roman-chair-back-extension | roman-chair-back-extension.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| pec-deck-fly | pec-deck-fly.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| rear-delt-fly | rear-delt-fly.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| leg-extension | leg-extension.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| dumbbell-bench-press | dumbbell-bench-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| dumbbell-shoulder-press | dumbbell-shoulder-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| lateral-raise | lateral-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| seated-row | seated-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| barbell-back-squat | barbell-back-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| incline-machine-press | incline-machine-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| leg-press | leg-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| biceps-curl | biceps-curl.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| machine-chest-press | machine-chest-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| leg-curl | leg-curl.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hack-squat | hack-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| lunge | lunge.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| machine-hip-thrust | machine-hip-thrust.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| pull-up | pull-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| push-up | push-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| triceps-pushdown | triceps-pushdown.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| machine-shoulder-press | machine-shoulder-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| crunch | crunch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| plank | plank.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| treadmill-run | treadmill-run.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| back-stretch | back-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hip-flexor-stretch | hip-flexor-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| hanging-leg-raise | hanging-leg-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| quad-stretch | quad-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
+| chest-shoulder-stretch | chest-shoulder-stretch.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b |
