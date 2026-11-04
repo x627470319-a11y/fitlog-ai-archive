@@ -151,7 +151,7 @@ export function MinimalGymView({
   const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
-  const cta = completeCtaState(steps, activeStepIndex, doseText);
+  const cta = completeCtaState(steps, activeStepIndex); // label stays 「完成第 N 组」; dose is shown in the steppers above
   const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
   const currentCoachVideo = ownCoachVideo;
   const { canViewCoachRealVideo } = useCoachVideoAccess();
@@ -400,7 +400,7 @@ export function MinimalGymView({
           {/* Completed Sets Strip */}
           <div className="mgym-completed-strip" data-testid="mgym-completed-strip">
             <div className="mgym-completed-head">
-              <span className="ds-balance">本动作今日已完成 <span className="ds-nowrap">({stepSetsLog.length} 组)</span></span>
+              <span className="mgym-completed-title">本动作今日已完成 <span className="ds-nowrap">({stepSetsLog.length} 组)</span></span>
               <small>点按即记入训练日志</small>
             </div>
             {stepSetsLog.length > 0 ? (
@@ -424,21 +424,16 @@ export function MinimalGymView({
           <div className="mgym-mobile-video-drawer" data-testid="mgym-mobile-video-drawer">
             <button
               type="button"
-              className="mgym-video-summary-bar"
+              className="mgym-video-summary-bar mgym-video-row"
+              aria-expanded={videoExpanded}
               data-testid="mgym-video-toggle"
               onClick={() => setVideoExpanded((v) => !v)}
             >
-              <div className="mgym-video-summary-left">
-                {videoBadge ? <span className="mgym-video-badge" data-testid="mgym-video-badge">{videoBadge}</span> : null}
-                <strong>{currentStep.name}</strong>
-              </div>
-              <span className="mgym-video-expand-cta">
-                {videoExpanded ? (
-                  <>收起视频 <ChevronUp size={14} /></>
-                ) : (
-                  <><Icon as={LuPlay} /> 点击展开视频</>
-                )}
+              <span className="mgym-video-row-text">
+                <strong>{videoBadge || "动作示范"}</strong>
+                <small>{currentStep.name} · {videoExpanded ? "点按收起视频" : "点按展开视频"}</small>
               </span>
+              {videoExpanded ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
             </button>
             {videoExpanded ? (
               <div className="mgym-mobile-video-body">
