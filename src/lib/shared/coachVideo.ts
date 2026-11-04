@@ -540,24 +540,27 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "hamstring-stretch",
     title: "腘绳肌拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["腘绳肌拉伸", "大腿后侧拉伸"],
-    summary: "仰卧单腿伸直上抬、双手扶大腿后侧缓慢牵拉，对侧腿贴地保持骨盆稳定，放松腘绳肌，3D 解剖肌群高亮标准示范"
+    summary: "「腘绳肌拉伸」自有 AI 生成示范，深色底目标肌群（腘绳肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "calf-stretch",
     title: "小腿拉伸",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["小腿拉伸", "下肢拉伸"],
-    summary: "单脚脚跟搭在凳上、膝盖伸直、屈髋手拉脚尖回勾，拉伸小腿后侧腓肠肌与跟腱，3D 解剖肌群高亮标准示范"
+    summary: "「小腿拉伸」自有 AI 生成示范，深色底目标肌群（腓肠肌、比目鱼肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   // --- 热身 / 拉伸 / 放松（2026-10 新增，3D 肌群高亮动态示范）---
   {
     slug: "thoracic-rotation-quadruped",
     title: "四足胸椎旋转",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["四足胸椎旋转", "四足跪姿胸椎旋转", "跪姿胸椎旋转", "胸椎旋转"],
-    summary: "四足跪姿、一手撑地另一手向天花板打开，眼睛跟随指尖、骨盆不动只转胸椎，激活上背与胸椎灵活度，3D 解剖肌群高亮标准示范"
+    summary: "「四足胸椎旋转」自有 AI 生成示范，深色底目标肌群（上背、腹斜肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "quad-stretch",
@@ -569,30 +572,34 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "lying-quad-stretch",
     title: "俯卧股四头肌拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["俯卧股四头肌拉伸", "趴姿股四头肌拉伸"],
-    summary: "俯卧、单手抓同侧脚背拉向臀部，髋部贴地不翻转，温和拉伸大腿前侧，3D 解剖肌群高亮标准示范"
+    summary: "「俯卧股四头肌拉伸」自有 AI 生成示范，深色底目标肌群（股四头肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "butterfly-stretch",
     title: "蝴蝶式拉伸",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["蝴蝶式拉伸", "蝴蝶式", "束角式", "蝴蝶式内收肌拉伸", "坐姿内收肌拉伸"],
-    summary: "坐姿脚掌相对、脚跟拉近、膝盖自然向两侧下沉，挺直背部放松大腿内侧内收肌，3D 解剖肌群高亮标准示范"
+    summary: "「蝴蝶式拉伸」自有 AI 生成示范，深色底目标肌群（大腿内收肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "kneeling-lat-stretch",
     title: "跪姿背阔肌拉伸",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["跪姿背阔肌拉伸", "跪姿侧向伸展"],
-    summary: "四足跪姿、双手向前并向一侧斜向伸远，臀部后坐，拉长背阔肌与体侧，3D 解剖肌群高亮标准示范"
+    summary: "「跪姿背阔肌拉伸」自有 AI 生成示范，深色底目标肌群（背阔肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "neck-side-stretch",
     title: "颈侧拉伸",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["颈侧拉伸", "颈部侧屈拉伸", "斜方肌上束拉伸"],
-    summary: "站姿沉肩、头缓慢向一侧倾、同侧手轻扶头部辅助，放松颈侧与斜方肌上束，3D 解剖肌群高亮标准示范"
+    summary: "「颈侧拉伸」自有 AI 生成示范，深色底目标肌群（斜方肌上束、斜角肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "wrist-circles",
@@ -604,9 +611,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "forearm-stretch",
     title: "前臂拉伸",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["前臂拉伸", "手腕拉伸", "前臂屈肌拉伸"],
-    summary: "手臂前伸、另一手握住手指向身体方向轻拉，拉伸前臂与腕部，适合握力训练后放松，3D 解剖肌群高亮标准示范"
+    summary: "「前臂拉伸」自有 AI 生成示范，深色底目标肌群（前臂屈肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "ankle-circles",
