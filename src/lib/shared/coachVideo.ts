@@ -414,9 +414,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "face-pull",
     title: "面拉",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["面拉", "绳索面拉", "高位绳索面拉"],
-    summary: "双手抓握绳索向额头两侧拉引并伴随肩外旋、手肘高于手腕，精准激活三角肌后束与肩袖肌群，3D 解剖肌群高亮标准示范"
+    summary: "「面拉」自有 AI 生成示范，深色底目标肌群（三角肌后束、菱形肌、肩袖）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "front-raise",
