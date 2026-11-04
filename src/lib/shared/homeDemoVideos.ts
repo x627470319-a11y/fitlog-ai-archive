@@ -35,5 +35,10 @@ export const HOME_DEMO_VIDEOS: Array<{
   { slug: "kettlebell-farmer-carry", title: "壶铃农夫行走", durationSec: 6, aliases: ["壶铃农夫行走", "农夫走", "负重行走"], summary: "居家动作「壶铃农夫行走」自有 AI 生成示范，深色底目标肌群（核心、前臂、斜方肌、腿）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "kettlebell-sumo-deadlift", title: "壶铃相扑硬拉", durationSec: 6, aliases: ["壶铃相扑硬拉", "相扑硬拉"], summary: "居家动作「壶铃相扑硬拉」自有 AI 生成示范，深色底目标肌群（臀、腿、背、内收肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "kettlebell-single-arm-row", title: "壶铃单臂划船", durationSec: 6, aliases: ["壶铃单臂划船", "壶铃单手划船"], summary: "居家动作「壶铃单臂划船」自有 AI 生成示范，深色底目标肌群（背、二头、肩后束）橙色发光", badgeLabel: HOME_DEMO_BADGE },
-  { slug: "turkish-get-up", title: "土耳其起立", durationSec: 8, aliases: ["土耳其起立", "TGU", "壶铃起立"], summary: "居家动作「土耳其起立」自有 AI 生成示范，深色底目标肌群（核心、肩、臀、腿）橙色发光", badgeLabel: HOME_DEMO_BADGE }
+  { slug: "turkish-get-up", title: "土耳其起立", durationSec: 8, aliases: ["土耳其起立", "TGU", "壶铃起立"], summary: "居家动作「土耳其起立」自有 AI 生成示范，深色底目标肌群（核心、肩、臀、腿）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "wall-push-up", title: "墙壁俯卧撑", durationSec: 6, aliases: ["墙壁俯卧撑", "扶墙俯卧撑"], summary: "居家动作「墙壁俯卧撑」自有 AI 生成示范，深色底目标肌群（胸、肩前束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "knee-push-up", title: "跪姿俯卧撑", durationSec: 6, aliases: ["跪姿俯卧撑", "跪式俯卧撑"], summary: "居家动作「跪姿俯卧撑」自有 AI 生成示范，深色底目标肌群（胸、肩前束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "assisted-squat", title: "扶物深蹲", durationSec: 6, aliases: ["扶物深蹲", "扶椅深蹲"], summary: "居家动作「扶物深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "narrow-squat", title: "窄距深蹲", durationSec: 6, aliases: ["窄距深蹲", "窄站距深蹲"], summary: "居家动作「窄距深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "assisted-pistol-squat", title: "辅助单腿深蹲", durationSec: 6, aliases: ["辅助单腿深蹲", "辅助手枪蹲"], summary: "居家动作「辅助单腿深蹲」自有 AI 生成示范，深色底目标肌群（股四头肌、臀）橙色发光", badgeLabel: HOME_DEMO_BADGE }
 ];
