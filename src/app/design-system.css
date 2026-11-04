@@ -154,7 +154,7 @@ html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; over
 }
 /* Design review 3 — contrast ≥ 4.5:1 (speclint `contrast`). --c-accent-ink = darker brand orange for text on light. */
 :root { --c-accent-ink: #A3440B; --c-danger-ink: #B42318; }
-html body .pg-tag.is-goal, html body .pg-diet-pill, html body [data-testid=workout-reminder-trigger],
+html body .pg-tag.is-goal, html body .pg-diet-pill, html body [data-testid=workout-reminder-trigger]:not(.ds-more-item),
 html body .mini-action.primary, html .gym-page .mgym-tag-muscle, html .gym-page .mgym-video-expand-cta,
 html .gym-page .mgym-step-chip.is-add, html .gym-page .mgym-step-chip.is-add span, html .gym-page .mgym-set-progress-badge span,
 html body .auth-link a, html body .auth-links a, html body .rest-timer strong { color: var(--c-accent-ink) !important; }
@@ -377,6 +377,9 @@ html body .ds-more-item {
   text-decoration: none; cursor: pointer; width: 100%; text-align: left;
 }
 html body .ds-more-item:hover, html body .ds-more-item[aria-pressed="true"] { background: var(--c-brand-soft); color: var(--c-brand-strong); }
+/* Menu items share one ink: dark text + dark line icon; state is a 6px brand dot, never orange text. */
+html body .ds-more-item, html body .ds-more-item svg { color: var(--c-text); }
+html body .ds-more-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-brand); margin-left: auto; flex: none; }
 html body .ds-more-item .gym-compact-pill, html body .ds-more-item .ds-pill,
 html body .ds-more-item button { width: 100%; justify-content: flex-start; }
 /* Hero density: one primary CTA; details fold holds long status + secondary links */
