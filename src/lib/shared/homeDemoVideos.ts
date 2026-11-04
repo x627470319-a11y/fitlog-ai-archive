@@ -44,5 +44,10 @@ export const HOME_DEMO_VIDEOS: Array<{
   { slug: "eccentric-pull-up", title: "离心引体向上", durationSec: 6, aliases: ["离心引体向上", "负向引体"], summary: "居家动作「离心引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "half-pull-up", title: "半程引体向上", durationSec: 6, aliases: ["半程引体向上"], summary: "居家动作「半程引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "close-grip-pull-up", title: "窄握引体向上", durationSec: 6, aliases: ["窄握引体向上", "窄距引体"], summary: "居家动作「窄握引体向上」自有 AI 生成示范，深色底目标肌群（背阔肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
-  { slug: "band-assisted-pull-up", title: "弹力带助力引体", durationSec: 6, aliases: ["弹力带助力引体", "弹力带辅助引体向上"], summary: "居家动作「弹力带助力引体」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE }
+  { slug: "band-assisted-pull-up", title: "弹力带助力引体", durationSec: 6, aliases: ["弹力带助力引体", "弹力带辅助引体向上"], summary: "居家动作「弹力带助力引体」自有 AI 生成示范，深色底目标肌群（背阔肌、菱形肌、二头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "lying-straight-leg-raise", title: "仰卧直腿举腿", durationSec: 6, aliases: ["仰卧直腿举腿", "仰卧举腿"], summary: "居家动作「仰卧直腿举腿」自有 AI 生成示范，深色底目标肌群（腹直肌、髂腰肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "hanging-knee-raise", title: "悬垂屈膝举腿", durationSec: 6, aliases: ["悬垂屈膝举腿", "悬垂提膝"], summary: "居家动作「悬垂屈膝举腿」自有 AI 生成示范，深色底目标肌群（腹肌、髂腰肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "toes-to-bar", title: "悬垂举腿触杆", durationSec: 6, aliases: ["悬垂举腿触杆", "脚尖触杠"], summary: "居家动作「悬垂举腿触杆」自有 AI 生成示范，深色底目标肌群（腹肌、腹斜肌、髂腰肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "single-leg-glute-bridge", title: "单腿臀桥", durationSec: 6, aliases: ["单腿臀桥"], summary: "居家动作「单腿臀桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "table-bridge", title: "桌式桥", durationSec: 6, aliases: ["桌式桥", "反向桌式"], summary: "居家动作「桌式桥」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、肩后束、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE }
 ];
