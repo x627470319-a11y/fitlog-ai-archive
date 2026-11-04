@@ -151,7 +151,7 @@ export function MinimalGymView({
   const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
-  const cta = completeCtaState(steps, activeStepIndex, doseText);
+  const cta = completeCtaState(steps, activeStepIndex); // label stays 「完成第 N 组」; dose is shown in the steppers above
   const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
   const currentCoachVideo = ownCoachVideo;
   const { canViewCoachRealVideo } = useCoachVideoAccess();
@@ -277,6 +277,7 @@ export function MinimalGymView({
           ) : null}
 
           {/* Giant thumb-friendly Weight & Reps Dials */}
+          <div className="mgym-dials-wrap">
           <div className={`mgym-dials-grid${showWeight ? "" : " is-single"}`} data-log-mode={logMode}>
             {showWeight ? (
             <div className="mgym-dial-box" data-testid="mgym-dial-weight">
@@ -284,23 +285,22 @@ export function MinimalGymView({
               <div className="mgym-dial-value-row">
                 <button
                   type="button"
-                  className="mgym-dial-step"
+                  className="mgym-dial-step is-minus"
+                  aria-label="重量减 2.5 kg"
                   onClick={() => onChangeWeight(Math.max(0, Number((weight - 2.5).toFixed(1))))}
                 >
                   -2.5
                 </button>
-                <strong className="mgym-dial-number">{weight}</strong>
+                <strong className="mgym-dial-number" aria-live="polite">{weight}</strong>
                 <button
                   type="button"
                   className="mgym-dial-step is-plus"
+                  aria-label="重量加 2.5 kg"
                   onClick={() => onChangeWeight(Number((weight + 2.5).toFixed(1)))}
                 >
                   +2.5
                 </button>
               </div>
-              {currentStep.lastSetText ? (
-                <small className="mgym-dial-sub" data-testid="mgym-last-set">{currentStep.lastSetText}</small>
-              ) : null}
             </div>
             ) : null}
 
@@ -312,15 +312,17 @@ export function MinimalGymView({
               <div className="mgym-dial-value-row">
                 <button
                   type="button"
-                  className="mgym-dial-step"
+                  className="mgym-dial-step is-minus"
+                  aria-label={`减 ${amountStep}`}
                   onClick={() => onChangeReps(Math.max(1, reps - amountStep))}
                 >
                   -{amountStep}
                 </button>
-                <strong className="mgym-dial-number">{reps}</strong>
+                <strong className="mgym-dial-number" aria-live="polite">{reps}</strong>
                 <button
                   type="button"
                   className="mgym-dial-step is-plus"
+                  aria-label={`加 ${amountStep}`}
                   onClick={() => onChangeReps(reps + amountStep)}
                 >
                   +{amountStep}
@@ -329,10 +331,12 @@ export function MinimalGymView({
               <small className="mgym-dial-sub">
                 {showWeight ? `目标区间：${currentStep.targetReps} 次` : logMode === "reps" ? `自重动作 · 无需记重量 · 目标 ${currentStep.targetReps} 次` : `目标 ${currentStep.targetReps} ${amountUnit}`}
               </small>
-              {!showWeight && currentStep.lastSetText ? (
-                <small className="mgym-dial-sub" data-testid="mgym-last-set">{currentStep.lastSetText}</small>
-              ) : null}
             </div>
+            {/* One full-width meta line under both dials, so 「上次训练：50 kg × 12 次」 never wraps inside a half-width card. */}
+            {currentStep.lastSetText ? (
+              <small className="mgym-dial-sub mgym-dials-meta" data-testid="mgym-last-set">{currentStep.lastSetText}</small>
+            ) : null}
+          </div>
           </div>
 
           {/* Primary Action Button OR Inline Rest Countdown Bar */}
@@ -396,7 +400,7 @@ export function MinimalGymView({
           {/* Completed Sets Strip */}
           <div className="mgym-completed-strip" data-testid="mgym-completed-strip">
             <div className="mgym-completed-head">
-              <span className="ds-balance">本动作今日已完成 <span className="ds-nowrap">({stepSetsLog.length} 组)</span></span>
+              <span className="mgym-completed-title">本动作今日已完成 <span className="ds-nowrap">({stepSetsLog.length} 组)</span></span>
               <small>点按即记入训练日志</small>
             </div>
             {stepSetsLog.length > 0 ? (
@@ -420,21 +424,16 @@ export function MinimalGymView({
           <div className="mgym-mobile-video-drawer" data-testid="mgym-mobile-video-drawer">
             <button
               type="button"
-              className="mgym-video-summary-bar"
+              className="mgym-video-summary-bar mgym-video-row"
+              aria-expanded={videoExpanded}
               data-testid="mgym-video-toggle"
               onClick={() => setVideoExpanded((v) => !v)}
             >
-              <div className="mgym-video-summary-left">
-                {videoBadge ? <span className="mgym-video-badge" data-testid="mgym-video-badge">{videoBadge}</span> : null}
-                <strong>{currentStep.name}</strong>
-              </div>
-              <span className="mgym-video-expand-cta">
-                {videoExpanded ? (
-                  <>收起视频 <ChevronUp size={14} /></>
-                ) : (
-                  <><Icon as={LuPlay} /> 点击展开视频</>
-                )}
+              <span className="mgym-video-row-text">
+                <strong>{videoBadge || "动作示范"}</strong>
+                <small>{currentStep.name} · {videoExpanded ? "点按收起视频" : "点按展开视频"}</small>
               </span>
+              {videoExpanded ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
             </button>
             {videoExpanded ? (
               <div className="mgym-mobile-video-body">

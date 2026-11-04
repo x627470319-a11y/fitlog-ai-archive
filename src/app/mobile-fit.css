@@ -61,10 +61,6 @@ html body .gym-page .mgym-topbar-right {
   [data-testid="coach-video-fullscreen"] {
     min-height: var(--btn-md);
   }
-  html body .gym-page .mgym-dial-step {
-    min-width: 44px;
-    min-height: 44px;
-  }
   .food-row-add {
     width: var(--btn-md);
     height: var(--btn-md);
@@ -129,31 +125,7 @@ html body .gym-page .mgym-topbar-right {
   }
 }
 
-/* Part 3: gym dial steppers must stay inside their card at 40px+ (phone screenshot bug). */
-@media (pointer: coarse), (max-width: 760px) {
-  html body .gym-page .mgym-dial-box {
-    min-width: 0;
-    padding: 12px 6px;
-    overflow: hidden;
-  }
-  html body .gym-page .mgym-dial-value-row {
-    min-width: 0;
-    gap: 4px;
-  }
-  html body .gym-page .mgym-dial-number {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: center;
-    font-size: var(--fs-display);
-  }
-  html body .gym-page .mgym-dial-step {
-    flex: 0 0 auto;
-    min-width: var(--btn-md);
-    min-height: 44px;
-    padding: 0 4px;
-    font-size: var(--fs-cap);
-  }
-}
+/* Part 3: gym dial steppers — layout now lives in gym-mobile.css (nov3 D14 grid rebuild). */
 
 /* Part 3: last content must clear the fixed bottom nav (measured height incl. safe-area). */
 html body .app-main {

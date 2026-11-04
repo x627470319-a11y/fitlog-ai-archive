@@ -9,7 +9,7 @@ const OUT=process.env.OUT||'tmp/qa/lint', TAG=process.env.TAG||'run';
 fs.mkdirSync(OUT+'/shots',{recursive:true});
 const WIDTHS=(process.env.WIDTHS||'360,375,390,454,717,800').split(',').map(Number);
 const SCALES=(process.env.SCALES||'100,150').split(',').map(Number);
-const ROUTES=(process.env.ROUTES||'/,HOMEFOLD,/training,REMIND,GUIDE,GYM3D,GYM2D,GYMLIST,GYMMUSCLE,/training/gym?mode=program&layout=minimal,MDRAWER,FOCUS,/food,/foods,/exercises,/plan,/programs,PDETAIL,PMINE,/programs/diet,/settings,/settings/theme,/onboarding,/upgrade,EMPTY:/,EMPTY:/training,EMPTY:/food,/login,/register,/forgot-password,/reset-password,/welcome').split(',');
+const ROUTES=(process.env.ROUTES||'/,HOMEFOLD,/training,REMIND,GUIDE,GYM3D,GYM2D,GYMLIST,GYMMUSCLE,/training/gym?mode=program&layout=minimal,STR:/training/gym?mode=program&layout=minimal,STR:FOCUS,MDRAWER,FOCUS,/food,/foods,/exercises,/plan,/programs,PDETAIL,PMINE,/programs/diet,/settings,/settings/theme,/onboarding,/upgrade,EMPTY:/,EMPTY:/training,EMPTY:/food,/login,/register,/forgot-password,/reset-password,/welcome').split(',');
 const SHOTS_ALL=process.env.SHOTS_ALL?process.env.SHOTS_ALL.split(',').map(Number):[];
 const UA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const b=await launch();
@@ -27,6 +27,11 @@ for(const [m,n,c] of [['breakfast','燕麦牛奶',380],['dinner','三文鱼沙�
 let MINE='',PSLUG='ranji-home-bodyweight-3x';try{const mj=await (await s.request.get(BASE+'/api/programs/mine')).json();const arr=mj.programs||mj.items||mj.mine||(Array.isArray(mj)?mj:[]);MINE=String(arr[0]?.id||'');}catch{}
 const state=await s.storageState(); await s.close();
 // empty user (fresh guest, no data, onboarding skipped)
+// strength user (weighted program): the weight+reps dial pair only renders for loaded moves (nov3 stepper-overlap bug was invisible to a bodyweight-only seed)
+const s3=await b.newContext({extraHTTPHeaders:{Origin:ORIGIN}});await s3.request.post(BASE+'/api/auth/guest');await s3.request.patch(BASE+'/api/onboarding',{data:{action:'skip'}}).catch(()=>{});
+await s3.request.post(BASE+'/api/programs/mine',{data:{slug:process.env.STR_SLUG||'ranji-5x5-strength'}});
+for(const [n,w,g] of [['杠铃深蹲',100,'腿'],['杠铃卧推',50,'胸'],['杠铃划船',60,'背'],['深蹲',100,'腿'],['卧推',50,'胸']])await s3.request.post(BASE+'/api/training/logs',{data:{exercise_name:n,muscle_group:g,sets:1,reps:12,weight_kg:w,duration_minutes:5}});
+const strState=await s3.storageState();await s3.close();
 const s2=await b.newContext({extraHTTPHeaders:{Origin:ORIGIN}});await s2.request.post(BASE+'/api/auth/guest');await s2.request.patch(BASE+'/api/onboarding',{data:{action:'skip'}}).catch(()=>{});const emptyState=await s2.storageState();await s2.close();
 
 const LINT=(scale)=>{
@@ -55,10 +60,11 @@ const LINT=(scale)=>{
    let a=el,ta=cs.textAlign;while(a&&getComputedStyle(a).display==='inline'){a=a.parentElement;ta=getComputedStyle(a).textAlign;}
    if(/right|end|center/.test(ta)&&!/^start$/.test(ta))out.push({kind:'num-align',el:desc(el),text:t,val:ta,rect:R(el)});}
  }
+ const inClip=(e,x,y)=>{for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const o=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(o.overflowX+o.overflowY)){const r=a.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top||y>r.bottom)return false;}}return true;};
  // overlap
  for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++){const a=texts[i],c=texts[j];if(a.el===c.el||rel(a.el,c.el))continue;if(fixedAnc(a.el)!==fixedAnc(c.el))continue; // different stacking layer (fixed nav / overlay) = nav-cover check, not overlap
   const ix=Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x),iy=Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y);
-  if(ix>3&&iy>Math.min(a.h,c.h)*0.35){const px=Math.max(a.x,c.x)+ix/2,py=Math.max(a.y,c.y)+iy/2;if(px<0||py<0||px>W||py>H)continue;const top=document.elementFromPoint(px,py);if(!top||!(rel(top,a.el)||rel(top,c.el)))continue;
+  if(ix>3&&iy>Math.min(a.h,c.h)*0.35){const px=Math.max(a.x,c.x)+ix/2,py=Math.max(a.y,c.y)+iy/2;if(px<0||py<0||px>W||py>H)continue;if(!inClip(a.el,px,py)||!inClip(c.el,px,py))continue;/* one side scrolled out of its own scroller = not visible, not an overlap (nov3 D14 focus panel) */const top=document.elementFromPoint(px,py);if(!top||!(rel(top,a.el)||rel(top,c.el)))continue;
    out.push({kind:'text-overlap',el:desc(a.el)+' × '+desc(c.el),text:a.t+' × '+c.t,rect:[Math.round(px-ix/2),Math.round(py-iy/2),Math.round(ix),Math.round(iy)]});}}
  // covered (incl. nav-cover)
  {const seen=new Set();for(const t of texts){const cy=t.y+t.h/2;if(cy<0||cy>H)continue;const cx=t.x+t.w/2;if(cx<0||cx>W)continue;const e=document.elementFromPoint(cx,cy);
@@ -67,6 +73,25 @@ const LINT=(scale)=>{
    if(fa&&nav&&(nav.contains(e)||fa.contains(nav)||nav.contains(fa))){ // only a bug if user cannot scroll it free
      const maxY=document.documentElement.scrollHeight-H;if(scrollY>=maxY-2)out.push({kind:'nav-cover',el:desc(t.el),text:t.t,rect:[Math.round(t.x),Math.round(t.y),Math.round(t.w),Math.round(t.h)]});}
    else if(!fa&&(e.innerText||'').trim()&&!(()=>{for(let a=t.el.parentElement;a&&a!==document.body;a=a.parentElement){const o=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(o.overflowY+o.overflowX)){const r=a.getBoundingClientRect();if(t.y+t.h/2>r.bottom||t.y+t.h/2<r.top||t.x+t.w/2>r.right||t.x+t.w/2<r.left)return true;}}return false;})())/* clipped by its own scroller = scrolled out of view, not covered (nov3 gym picker 05) */out.push({kind:'text-covered',el:desc(t.el)+' under '+desc(e),text:t.t,rect:[Math.round(t.x),Math.round(t.y),Math.round(t.w),Math.round(t.h)]});}}}
+ // box-overlap (nov3 D14): text×button and button×button bounding boxes must not intersect.
+ // Excludes ancestor/descendant pairs, different fixed layers, and intentional stacks marked [data-lint-stack].
+ {const BTN_SEL='button,[role=button],a.button,input:not([type=hidden]),select,textarea';
+  const stackOk=e=>!!e.closest('[data-lint-stack],[data-lint-skip],.gym-scene-label,svg,canvas');
+  const clipR=e=>{let r={l:-1e9,t:-1e9,r:1e9,b:1e9};for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){const o=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(o.overflowX+o.overflowY)){const q=a.getBoundingClientRect();r={l:Math.max(r.l,q.left),t:Math.max(r.t,q.top),r:Math.min(r.r,q.right),b:Math.min(r.b,q.bottom)};}}return r;};
+  const cut=(x,c)=>({x:Math.max(x.x,c.l),y:Math.max(x.y,c.t),r:Math.min(x.x+x.w,c.r),b:Math.min(x.y+x.h,c.b)});
+  const btns=[...document.querySelectorAll(BTN_SEL)].filter(e=>vis(e)&&!stackOk(e)&&!e.closest('.__aud')).map(e=>{let r=e.getBoundingClientRect();if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)){const c=getComputedStyle(e),pl=parseFloat(c.paddingLeft)+parseFloat(c.borderLeftWidth),pr=parseFloat(c.paddingRight)+parseFloat(c.borderRightWidth);r={left:r.left+pl,top:r.top,width:Math.max(0,r.width-pl-pr),height:r.height};}/* inputs: only the content box (value area) counts; an icon button inside the padding is an intentional stack */return {el:e,t:((e.innerText||e.value||e.getAttribute('aria-label')||'').trim()).slice(0,16),...cut({x:r.left,y:r.top,w:r.width,h:r.height},clipR(e))};}).filter(o=>o.r-o.x>2&&o.b-o.y>2&&o.b>0&&o.y<H);
+  const txt=texts.filter(t=>!stackOk(t.el)).map(t=>({el:t.el,t:t.t,...cut(t,clipR(t.el))})).filter(o=>o.r-o.x>1&&o.b-o.y>1&&o.b>0&&o.y<H);
+  const hit=(a,c)=>{const ix=Math.min(a.r,c.r)-Math.max(a.x,c.x),iy=Math.min(a.b,c.b)-Math.max(a.y,c.y);return ix>2&&iy>2?[Math.max(a.x,c.x),Math.max(a.y,c.y),ix,iy]:null;};
+  const seen=new Set();const push=(kind,a,c,r)=>{const k=kind+desc(a.el)+a.t+desc(c.el)+c.t;if(seen.has(k))return;seen.add(k);out.push({kind,el:desc(a.el)+' × '+desc(c.el),text:a.t+' × '+c.t,rect:r.map(Math.round)});};
+  for(const t of txt)for(const bt of btns){if(rel(t.el,bt.el)||fixedAnc(t.el)!==fixedAnc(bt.el))continue;const lb=bt.el.closest('label');if(lb&&lb.contains(t.el))continue;const r=hit(t,bt);if(r)push('text-btn-overlap',t,bt,r);}
+  for(let i=0;i<btns.length;i++)for(let j=i+1;j<btns.length;j++){const a=btns[i],c=btns[j];if(rel(a.el,c.el)||fixedAnc(a.el)!==fixedAnc(c.el))continue;const r=hit(a,c);if(r)push('btn-overlap',a,c,r);}}
+ // num-clipped (nov3 D14): key numbers (>=17px numerals) must fit their own box and their container.
+ for(const e of document.querySelectorAll('body *')){const own=[...e.childNodes].filter(c=>c.nodeType===3).map(c=>c.textContent).join('').trim();if(!own||!/\d/.test(own)||!/^[\d\s.,:/+\-×x%]+$/.test(own)||e.closest('svg,canvas,.__aud,[data-lint-skip]'))continue;
+  const cs=getComputedStyle(e);if(parseFloat(cs.fontSize)<17*k||!vis(e))continue;const r=e.getBoundingClientRect();if(!onScreen(r))continue;
+  const rg=document.createRange();rg.selectNodeContents(e);const tr=rg.getBoundingClientRect();
+  const par=e.parentElement.getBoundingClientRect();
+  const over=cs.display!=='inline'&&e.scrollWidth>e.clientWidth+1?`scrollWidth ${e.scrollWidth}>${e.clientWidth}`:(tr.left<r.left-1||tr.right>r.right+1)?`text ${Math.round(tr.width)}px > box ${Math.round(r.width)}px`:(r.left<par.left-1||r.right>par.right+1)?`box exits parent ${desc(e.parentElement)}`:'';
+  if(over)out.push({kind:'num-clipped',el:desc(e),text:own.slice(0,12),val:over,rect:R(e)});}
  if(document.documentElement.scrollWidth>W+1)out.push({kind:'h-overflow',el:'document',text:`scrollWidth ${document.documentElement.scrollWidth}>${W}`});
  const isMint=c=>{const m=c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);if(!m)return false;if(m[4]!==undefined&&+m[4]<0.08)return false;let [r,g,bb]=[+m[1]/255,+m[2]/255,+m[3]/255];const mx=Math.max(r,g,bb),mn=Math.min(r,g,bb),d=mx-mn;if(d<0.12)return false;let h=mx===g?60*((bb-r)/d+2):mx===r?60*(((g-bb)/d)%6):60*((r-g)/d+4);if(h<0)h+=360;return h>=95&&h<=185;};
  for(const e of document.querySelectorAll('body *')){if(e.closest('svg,canvas,.__aud,[data-allow-green],[data-lint-skip] *'))continue;const r=e.getBoundingClientRect();if(!onScreen(r)||!vis(e))continue;const cs=getComputedStyle(e);
@@ -154,11 +179,13 @@ for(const scale of SCALES)for(const w of WIDTHS){
  for(const c of [ctx,out])if(scale!==100)await c.addInitScript(sc=>{const ap=()=>{try{const host=document.head||document.documentElement;if(host&&!document.getElementById('__qa_fs')){const st=document.createElement('style');st.id='__qa_fs';st.textContent='html{font-size:'+sc+'% !important}'+' *{transition-property:none !important}';host.appendChild(st);}}catch(e){}/* stylesheet, not inline: hydration rewrites <html style> (nov3 gym 8-10px phantoms) */document.documentElement.style.setProperty('--text-scale',String(sc/100));document.documentElement.setAttribute('data-text-scale',String(sc));};ap();document.addEventListener('DOMContentLoaded',ap);setInterval(ap,100);},scale);
  const emp=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:UA,locale:'zh-CN',storageState:emptyState});
  if(scale!==100)await emp.addInitScript(sc=>{const ap=()=>{try{const host=document.head||document.documentElement;if(host&&!document.getElementById('__qa_fs')){const st=document.createElement('style');st.id='__qa_fs';st.textContent='html{font-size:'+sc+'% !important}'+' *{transition-property:none !important}';host.appendChild(st);}}catch(e){}/* stylesheet, not inline: hydration rewrites <html style> (nov3 gym 8-10px phantoms) */document.documentElement.setAttribute('data-text-scale',String(sc));};ap();document.addEventListener('DOMContentLoaded',ap);setInterval(ap,100);},scale);
- const pm=await ctx.newPage(),po=await out.newPage(),pe=await emp.newPage();
+ const str=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:UA,locale:'zh-CN',storageState:strState});
+ if(scale!==100)await str.addInitScript(sc=>{const ap=()=>{try{const host=document.head||document.documentElement;if(host&&!document.getElementById('__qa_fs')){const st=document.createElement('style');st.id='__qa_fs';st.textContent='html{font-size:'+sc+'% !important}'+' *{transition-property:none !important}';host.appendChild(st);}}catch(e){}document.documentElement.setAttribute('data-text-scale',String(sc));};ap();document.addEventListener('DOMContentLoaded',ap);setInterval(ap,100);},scale);
+ const pm=await ctx.newPage(),po=await out.newPage(),pe=await emp.newPage(),ps=await str.newPage();
  const ACT={HOMEFOLD:['/','[data-testid=dashboard-hero-details]'],REMIND:['/training',"[data-testid=training-more-menu] > button?|button:has-text('打卡提醒'), button:has-text('提醒 ')"],GUIDE:['/training',"[data-testid=training-more-menu] > button?|button:has-text('玩法引导')"],GYM3D:['/training/gym','[data-testid=mgym-switch-full-venue]?'],GYM2D:['/training/gym','[data-testid=mgym-switch-full-venue]?|[data-testid=gym-view-2d]'],GYMLIST:['/training/gym','[data-testid=mgym-switch-full-venue]?|[data-testid=gym-view-list]'],GYMMUSCLE:['/training/gym','[data-testid=mgym-switch-full-venue]?|[data-testid=gym-view-muscle]'],MDRAWER:['/training/gym?mode=program&layout=minimal','[data-testid=mgym-open-muscle-drawer]'],FOCUS:['/training/gym?mode=program&layout=minimal','[data-testid=mgym-open-focus]'],PDETAIL:['/programs/'+PSLUG,null],PMINE:['/programs/mine/'+MINE,null]};
  for(const route of ROUTES){
-  const isEmpty=route.startsWith('EMPTY:');const r0=isEmpty?route.slice(6):route;const act=ACT[r0];
-  const p=isEmpty?pe:/^\/(login|register|welcome|forgot-password|reset-password)/.test(r0)?po:pm;const url=act?act[0]:r0;
+  const isEmpty=route.startsWith('EMPTY:'),isStr=route.startsWith('STR:');const r0=isEmpty?route.slice(6):isStr?route.slice(4):route;const act=ACT[r0];
+  const p=isStr?ps:isEmpty?pe:/^\/(login|register|welcome|forgot-password|reset-password)/.test(r0)?po:pm;const url=act?act[0]:r0;
   try{await p.goto(BASE+url,{waitUntil:'load',timeout:60000});await p.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});await p.evaluate(()=>document.fonts&&document.fonts.ready);await p.waitForTimeout(1500);
    if(act&&act[1])for(let sel of act[1].split('|')){const opt=sel.endsWith('?');if(opt)sel=sel.slice(0,-1);const L=p.locator(sel).first();if(opt&&!(await L.isVisible().catch(()=>false)))continue;await L.click({timeout:10000});await p.waitForTimeout(1500);}
    // settle: finish running CSS animations/transitions so we never measure a mid-animation frame (nov3: 33px/17px phantom widths)
@@ -176,7 +203,7 @@ for(const scale of SCALES)for(const w of WIDTHS){
    console.log(scale,w,route,iss.length);
   }catch(e){console.log('ERR',scale,w,route,e.message.slice(0,80));}
  }
- await ctx.close();await out.close();await emp.close();
+ await ctx.close();await out.close();await emp.close();await str.close();
 }
 fs.writeFileSync(`${OUT}/${TAG}-issues.json`,JSON.stringify(all,null,1));
 const kinds=[...new Set(all.map(a=>a.kind))].sort();
