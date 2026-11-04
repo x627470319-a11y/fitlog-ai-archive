@@ -54,5 +54,8 @@ export const HOME_DEMO_VIDEOS: Array<{
   { slug: "full-bridge", title: "全桥", durationSec: 6, aliases: ["全桥", "轮式桥"], summary: "居家动作「全桥」自有 AI 生成示范，深色底目标肌群（臀、竖脊肌、肩、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "elevated-pike-push-up", title: "抬脚屈体俯卧撑", durationSec: 6, aliases: ["抬脚屈体俯卧撑", "垫脚屈体俯卧撑"], summary: "居家动作「抬脚屈体俯卧撑」自有 AI 生成示范，深色底目标肌群（肩、三头）橙色发光", badgeLabel: HOME_DEMO_BADGE },
   { slug: "wall-handstand-hold", title: "靠墙倒立支撑", durationSec: 6, aliases: ["靠墙倒立支撑", "靠墙倒立"], summary: "居家动作「靠墙倒立支撑」自有 AI 生成示范，深色底目标肌群（肩、三头、斜方肌、核心）橙色发光", badgeLabel: HOME_DEMO_BADGE },
-  { slug: "wall-handstand-push-up", title: "靠墙倒立撑", durationSec: 6, aliases: ["靠墙倒立撑", "靠墙倒立俯卧撑"], summary: "居家动作「靠墙倒立撑」自有 AI 生成示范，深色底目标肌群（肩、三头、斜方肌）橙色发光", badgeLabel: HOME_DEMO_BADGE }
+  { slug: "wall-handstand-push-up", title: "靠墙倒立撑", durationSec: 6, aliases: ["靠墙倒立撑", "靠墙倒立俯卧撑"], summary: "居家动作「靠墙倒立撑」自有 AI 生成示范，深色底目标肌群（肩、三头、斜方肌）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "kettlebell-deadlift", title: "壶铃硬拉", durationSec: 6, aliases: ["壶铃硬拉", "壶铃直腿硬拉"], summary: "居家动作「壶铃硬拉」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、下背）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "kettlebell-windmill", title: "壶铃风车", durationSec: 8, aliases: ["壶铃风车", "风车式"], summary: "居家动作「壶铃风车」自有 AI 生成示范，深色底目标肌群（腹斜肌、核心、肩）橙色发光", badgeLabel: HOME_DEMO_BADGE },
+  { slug: "kettlebell-clean", title: "壶铃高翻", durationSec: 6, aliases: ["壶铃高翻", "壶铃上搏", "壶铃翻铃"], summary: "居家动作「壶铃高翻」自有 AI 生成示范，深色底目标肌群（臀、背、前臂）橙色发光", badgeLabel: HOME_DEMO_BADGE }
 ];
