@@ -1,7 +1,7 @@
 /* Muscle picker v2 (设计美学 BOT 2026-11-03): one dark card, one body map, one chip row, one summary. */
 .mp-section { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; min-width: 0; }
 .mp-card {
-  --mp-bg: #1E1812; --mp-idle: #3A302A; --mp-hover: #4A3E36; --mp-inert: #2C241E; --mp-accent: #FF5414;
+  --mp-bg: #1E1812; --mp-idle: #74655A; --mp-hover: #85756A; --mp-dim: #A55F41; --mp-inert: #2C241E; --mp-accent: #FF5414;
   --mp-glow: rgba(255, 84, 20, .55); --mp-hi: #F5EDE4; --mp-mid: rgba(255, 255, 255, .6); --mp-chip: rgba(255, 255, 255, .08);
   box-sizing: border-box; width: 100%; padding: 16px; border-radius: 20px; background: var(--mp-bg);
   color: var(--mp-hi); display: flex; flex-direction: column; min-width: 0;
@@ -23,15 +23,14 @@
 
 .mp-stage { position: relative; height: 300px; flex: 0 0 300px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
 .mp-side { position: absolute; top: 0; right: 0; z-index: 2; }
-.mp-extra { position: absolute; left: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 12px; }
 .mp-body { height: 280px; width: 140px; overflow: visible; animation: mp-fade 200ms ease-out; }
 @keyframes mp-fade { from { opacity: 0; transform: perspective(600px) rotateY(-60deg); } to { opacity: 1; transform: none; } }
 .mp-hit { fill: transparent; stroke: transparent; stroke-width: 9; stroke-linejoin: round; pointer-events: all; cursor: pointer; }
 .mp-inert { fill: var(--mp-inert); stroke: rgba(255, 255, 255, .10); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 .mp-muscle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.mp-muscle polygon { fill: var(--mp-idle); stroke: rgba(255, 255, 255, .10); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 150ms ease-out; }
+.mp-muscle polygon { fill: var(--mp-idle); stroke: rgba(255, 255, 255, .18); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 150ms ease-out; }
 .mp-muscle:hover polygon, .mp-muscle:active polygon { fill: var(--mp-hover); }
-.mp-muscle.is-dim polygon, .mp-band.is-dim polygon { fill: rgba(255, 84, 20, .35); }
+.mp-muscle.is-dim polygon, .mp-band.is-dim polygon { fill: var(--mp-dim); } /* = rgba(255,84,20,.35) over idle */
 .mp-muscle.is-on polygon, .mp-band.is-on polygon { fill: var(--mp-accent); stroke: rgba(255, 255, 255, .18); }
 .mp-muscle.is-on, .mp-band.is-on { filter: drop-shadow(0 0 5.7px var(--mp-glow)); }
 .mp-tip {
@@ -44,7 +43,7 @@
 .mp-subrow { min-height: 32px; flex: 0 0 auto; margin-top: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .mp-subrow-name, .mp-group-name { flex: 0 0 auto; font-size: .9375rem; font-weight: 600; color: #fff; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 4px; }
 .mp-subrow-name em, .mp-group-name em, .mp-summary em { font-style: normal; font-size: .75rem; font-weight: 500; color: rgba(255, 255, 255, .6); }
-.mp-muted { font-size: .8125rem; line-height: 1.3; color: var(--mp-mid); }
+.mp-muted { flex: 0 0 auto; white-space: nowrap; font-size: .8125rem; line-height: 1.3; color: var(--mp-mid); }
 .mp-scroll {
   flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 24px 6px 0; margin: -6px 0;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
@@ -55,8 +54,6 @@
   color: #E8DDD2; font-size: .8125rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease-out;
 }
 .mp-chip.is-on { background: var(--mp-accent); color: #fff; font-weight: 600; }
-.mp-extra .mp-chip { background: rgba(255, 255, 255, .10); }
-.mp-extra .mp-chip.is-on { background: var(--mp-accent); }
 
 .mp-summary { min-height: 32px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .mp-summary-text { min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .8125rem; color: var(--mp-hi); }
@@ -86,3 +83,5 @@
   .mp-muscle.is-on, .mp-band.is-on { filter: none; }
   .mp-muscle polygon, .mp-chip, .mp-seg-btn, .mp-side-btn { transition: none; }
 }
+
+.mp-sep { flex: 0 0 1px; align-self: center; height: 16px; background: rgba(255, 255, 255, .16); margin: 0 4px; }

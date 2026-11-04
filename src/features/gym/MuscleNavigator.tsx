@@ -434,13 +434,6 @@ export function MuscleNavigator({
                 );
               })}
             </svg>
-            <div className="mp-extra" role="group" aria-label="不在人体图上的类别">
-              {(["有氧", "拉伸"] as const).map((id) => (
-                <button key={id} type="button" data-testid={`muscle-map-extra-${id}`}
-                  className={`mp-chip is-sm${selectedMuscle === id ? " is-on" : ""}`}
-                  onClick={() => handleChooseMuscle(id, "all")}>{id}</button>
-              ))}
-            </div>
             {showTip ? <div className="mp-tip" role="status">点肌肉选部位 · 左右滑动翻面</div> : null}
           </div>
         ) : (
@@ -483,10 +476,25 @@ export function MuscleNavigator({
                     {sub.id === "all" ? "全部" : sub.shortLabel}
                   </button>
                 ))}
+                {selectedMuscle !== "有氧" && selectedMuscle !== "拉伸" ? <span className="mp-sep" aria-hidden="true" /> : null}
+                {(["有氧", "拉伸"] as const).map((id) => (
+                  <button key={id} type="button" data-testid={`muscle-map-extra-${id}`}
+                    className={`mp-chip${selectedMuscle === id ? " is-on" : ""}`}
+                    onClick={() => handleChooseMuscle(id, "all")}>{id}</button>
+                ))}
               </div>
             </>
           ) : (
-            <span className="mp-muted">点图上的肌肉，下面会列出细分部位</span>
+            <>
+              <span className="mp-muted">点肌肉选部位，或</span>
+              <div className="mp-scroll" role="group" aria-label="不在人体图上的类别">
+                {(["有氧", "拉伸"] as const).map((id) => (
+                  <button key={id} type="button" data-testid={`muscle-map-extra-${id}`}
+                    className="mp-chip"
+                    onClick={() => handleChooseMuscle(id, "all")}>{id}</button>
+                ))}
+              </div>
+            </>
           )}
         </div>
 
