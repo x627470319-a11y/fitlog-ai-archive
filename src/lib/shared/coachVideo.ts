@@ -1,3 +1,4 @@
+import { HOME_DEMO_VIDEOS } from "./homeDemoVideos";
 /**
  * Shared exercise video metadata:
  * 1) 46 Coach A (燃记教练 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
@@ -370,6 +371,7 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   summary: string;
   badgeLabel?: string;
 }> = [
+  ...HOME_DEMO_VIDEOS,
   {
     slug: "barbell-bent-over-row",
     title: "杠铃划船",

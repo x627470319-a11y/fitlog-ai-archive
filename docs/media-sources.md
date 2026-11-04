@@ -107,24 +107,24 @@
 ## 居家动作（自重进阶 / 弹力带 / 壶铃，2026-11-03）
 
 - 图解：AI 生成原图（GenerateImage，无文字）+ `scripts/build_exercise_media_cards.py` 的 `build_card()` 合成卡片，路径 `public/exercise-media/home/<slug>.webp|png`，每张都人工看过。
-- 演示视频：本批没有找到可用的 CC0/CC-BY 视频，也没有生成 AI 视频，页面统一显示「暂无演示」+ 图解。
+- 演示视频：3 套居家计划用到的 23 个动作已补 B 风格自有 AI 生成示范（见文末「自有 AI 生成示范 · B 风格」）；其余仍显示「暂无演示」+ 图解，后续批次补齐。
 - 文案均为原创，体系名为「自重进阶」。
 
 | 动作 | slug | 图解 | 演示 | 来源 |
 |---|---|---|---|---|
 | 墙壁俯卧撑 | wall-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 上斜俯卧撑 | incline-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 上斜俯卧撑 | incline-push-up | ✅ | standard-demo/incline-push-up.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 跪姿俯卧撑 | kneeling-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 窄距俯卧撑 | close-grip-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 窄距俯卧撑 | close-grip-push-up | ✅ | standard-demo/close-grip-push-up.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 扶物深蹲 | assisted-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 半程深蹲 | half-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 半程深蹲 | half-squat | ✅ | standard-demo/half-squat.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 窄距深蹲 | close-stance-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 辅助单腿深蹲 | assisted-pistol-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 斜身引体 | inverted-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 斜身引体 | inverted-row | ✅ | standard-demo/inverted-row.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 离心引体向上 | negative-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 半程引体向上 | half-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 窄握引体向上 | close-grip-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 仰卧屈膝举腿 | lying-bent-knee-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 仰卧屈膝举腿 | lying-bent-knee-raise | ✅ | standard-demo/lying-bent-knee-raise.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 仰卧直腿举腿 | lying-straight-leg-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 悬垂屈膝举腿 | hanging-knee-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 悬垂举腿触杆 | toes-to-bar | ✅ | 暂无演示 | AI 生成图解（本项目） |
@@ -132,28 +132,62 @@
 | 桌式桥 | tabletop-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 斜面全桥 | incline-wheel-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 全桥 | full-bridge | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 屈体俯卧撑 | pike-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 屈体俯卧撑 | pike-push-up | ✅ | standard-demo/pike-push-up.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 抬脚屈体俯卧撑 | elevated-pike-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 靠墙倒立支撑 | wall-handstand-hold | ✅ | 暂无演示 | AI 生成图解（本项目） |
 | 靠墙倒立撑 | wall-handstand-push-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带划船 | band-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带面拉 | band-face-pull | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带胸推 | band-chest-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带肩推 | band-shoulder-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带侧平举 | band-lateral-raise | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带二头弯举 | band-biceps-curl | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带三头下压 | band-triceps-pushdown | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带深蹲 | band-squat | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带侧向行走 | band-lateral-walk | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带臀桥外展 | band-glute-bridge-abduction | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带划船 | band-row | ✅ | standard-demo/band-row.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带面拉 | band-face-pull | ✅ | standard-demo/band-face-pull.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带胸推 | band-chest-press | ✅ | standard-demo/band-chest-press.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带肩推 | band-shoulder-press | ✅ | standard-demo/band-shoulder-press.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带侧平举 | band-lateral-raise | ✅ | standard-demo/band-lateral-raise.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带二头弯举 | band-biceps-curl | ✅ | standard-demo/band-biceps-curl.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带三头下压 | band-triceps-pushdown | ✅ | standard-demo/band-triceps-pushdown.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带深蹲 | band-squat | ✅ | standard-demo/band-squat.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带侧向行走 | band-lateral-walk | ✅ | standard-demo/band-lateral-walk.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 弹力带臀桥外展 | band-glute-bridge-abduction | ✅ | standard-demo/band-glute-bridge-abduction.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 弹力带助力引体 | band-assisted-pull-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 弹力带肩部拉伸 | band-shoulder-dislocate | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 壶铃摆荡 | kettlebell-swing | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 弹力带肩部拉伸 | band-shoulder-dislocate | ✅ | standard-demo/band-shoulder-dislocate.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 壶铃摆荡 | kettlebell-swing | ✅ | standard-demo/kettlebell-swing.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 壶铃硬拉 | kettlebell-deadlift | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 壶铃单臂划船 | kettlebell-single-arm-row | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 壶铃推举 | kettlebell-press | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 土耳其起立 | turkish-get-up | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃单臂划船 | kettlebell-single-arm-row | ✅ | standard-demo/kettlebell-single-arm-row.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 壶铃推举 | kettlebell-press | ✅ | standard-demo/kettlebell-press.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 土耳其起立 | turkish-get-up | ✅ | standard-demo/turkish-get-up.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 壶铃风车 | kettlebell-windmill | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 壶铃农夫行走 | kettlebell-farmer-carry | ✅ | 暂无演示 | AI 生成图解（本项目） |
-| 壶铃相扑硬拉 | kettlebell-sumo-deadlift | ✅ | 暂无演示 | AI 生成图解（本项目） |
+| 壶铃农夫行走 | kettlebell-farmer-carry | ✅ | standard-demo/kettlebell-farmer-carry.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
+| 壶铃相扑硬拉 | kettlebell-sumo-deadlift | ✅ | standard-demo/kettlebell-sumo-deadlift.mp4/.webp/.gif（B 风格自有 AI 生成） | AI 生成图解（本项目） |
 | 壶铃高翻 | kettlebell-clean | ✅ | 暂无演示 | AI 生成图解（本项目） |
+
+## 自有 AI 生成示范 · B 风格（2026-11-03）
+
+- 风格：深色底 `#1E1812`（--c-card-dark）+ 浅色人体 + 目标肌群橙色发光 `#FF5414`（--c-brand-strong），弹力带统一橙色，壶铃为高光银色。
+- 来源：燃记使用 Grok Bot 的 GenerateVideo 文生视频**自行生成**，提示词仅为文字描述，**未使用任何第三方图片/视频作参考**，不含 standard-demo 旧素材帧。
+- 版权：自有素材，**不存在第三方版权问题**；状态 `✅ 干净`，可商用。
+- 规格：640×360 H.264 mp4（24fps，无音轨）+ 480×270 webp + 360 宽 gif，循环播放。
+- 登记位置：`src/lib/shared/homeDemoVideos.ts`（由 coachVideo.ts 的 RAW_STANDARD_DEMO_VIDEOS 引入）。
+
+| slug | 文件 | 来源 | 引入 | 状态 |
+|---|---|---|---|---|
+| incline-push-up | incline-push-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| half-squat | half-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| close-grip-push-up | close-grip-push-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| inverted-row | inverted-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| lying-bent-knee-raise | lying-bent-knee-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| pike-push-up | pike-push-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-squat | band-squat.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-chest-press | band-chest-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-shoulder-press | band-shoulder-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-glute-bridge-abduction | band-glute-bridge-abduction.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-triceps-pushdown | band-triceps-pushdown.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-shoulder-dislocate | band-shoulder-dislocate.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-row | band-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-face-pull | band-face-pull.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-lateral-walk | band-lateral-walk.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-lateral-raise | band-lateral-raise.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| band-biceps-curl | band-biceps-curl.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| kettlebell-swing | kettlebell-swing.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| kettlebell-press | kettlebell-press.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| kettlebell-farmer-carry | kettlebell-farmer-carry.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| kettlebell-sumo-deadlift | kettlebell-sumo-deadlift.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| kettlebell-single-arm-row | kettlebell-single-arm-row.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
+| turkish-get-up | turkish-get-up.mp4/.webp/.gif | 自有 AI 生成（B 风格，无参考图） | feat/home-demo-b | ✅ 干净 |
