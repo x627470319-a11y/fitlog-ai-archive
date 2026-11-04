@@ -626,30 +626,34 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "seated-forward-bend",
     title: "坐姿前屈",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["坐姿前屈", "坐位体前屈", "背部伸展式", "坐姿体前屈"],
-    summary: "坐姿双腿并拢伸直、吸气延展脊柱、呼气从髋部折叠双手够向脚尖，拉伸腘绳肌与下背，3D 解剖肌群高亮标准示范"
+    summary: "「坐姿前屈」自有 AI 生成示范，深色底目标肌群（腘绳肌、下背）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "yoga-bridge-pose",
     title: "瑜伽桥式",
-    durationSec: 14,
+    durationSec: 5,
     aliases: ["瑜伽桥式", "桥式", "桥式体式", "Setu Bandhasana"],
-    summary: "仰卧屈膝脚踩地、吸气逐节抬起脊柱与骨盆、手臂配合上举再缓慢落回，伸展髋前侧并激活臀部，3D 解剖肌群高亮标准示范"
+    summary: "「瑜伽桥式」自有 AI 生成示范，深色底目标肌群（臀、腘绳肌、下背）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-hundred",
     title: "普拉提百次拍击",
-    durationSec: 17,
+    durationSec: 5,
     aliases: ["普拉提百次拍击", "百次拍击", "Hundred", "普拉提 Hundred"],
-    summary: "仰卧卷起上背、双腿抬起伸直、手臂贴体侧小幅上下拍动配合 5 吸 5 呼，激活深层核心，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提百次拍击」自有 AI 生成示范，深色底目标肌群（腹肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-single-leg-stretch",
     title: "普拉提单腿伸展",
-    durationSec: 12,
+    durationSec: 5,
     aliases: ["普拉提单腿伸展", "单腿伸展", "Single Leg Stretch"],
-    summary: "仰卧卷起上背、一腿屈膝抱向胸口另一腿前伸，交替换腿保持骨盆稳定，训练核心控制，3D 解剖肌群高亮标准示范"
+    summary: "「普拉提单腿伸展」自有 AI 生成示范，深色底目标肌群（腹肌）橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "pilates-scissors",
