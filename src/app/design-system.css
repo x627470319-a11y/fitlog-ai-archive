@@ -333,6 +333,8 @@ html body .ds-pretty { text-wrap-style: pretty; }
 html body .gym-page .gym-map-caption { position: static !important; transform: none !important; order: 99; grid-column: 1 / -1; flex-basis: 100%; margin-top: var(--sp-2); z-index: auto; }
 /* batch11 (nov3 D13): muscle map — terms never split mid-word; at ≤454 figure on top full-width, labels below as 2-col grid */
 html body .mnav-hotspot-tag strong, html body .mnav-hotspot-tag small { word-break: keep-all; overflow-wrap: break-word; text-wrap-style: balance; }
+/* nov3 D14: when the stage is too narrow for two label columns (side panel at large text), labels go to one column so 「单臂划船宽度」 never spills onto the neighbour tag */
+html body .mnav-hotspot-tag, html body .mnav-side-hotspots { min-width: 0; }
 html body .mnav-map-stage { container: mnav / inline-size; }
 @container mnav (max-width: 26rem) {
   html body .mnav-map-canvas-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "fig fig" "l r"; gap: var(--sp-2); }
@@ -342,6 +344,9 @@ html body .mnav-map-stage { container: mnav / inline-size; }
   html body .mnav-side-hotspots { gap: var(--sp-2); }
   html body .mnav-hotspot-tag { width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--inner-radius); min-height: var(--hit-min); }
   html body .mnav-body-svg { max-width: 210px; height: 260px; }
+}
+@container mnav (max-width: 20rem) {
+  html body .mnav-map-canvas-wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fig" "l" "r"; }
 }
 /* batch11: warm, clearly visible body figure — peach muscles with a 4:1 terracotta outline */
 html body .mnav-svg-region { stroke: #b8683e; stroke-width: 1.2; }

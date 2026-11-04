@@ -1289,15 +1289,19 @@ html .gym-page .gym-quick-log-strip {
   border: 1px solid rgba(255, 106, 26, 0.28);
 }
 html .gym-page .gym-fields.gym-fields-compact {
+  container: gymfields / inline-size;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
 }
+/* nov3 D14: label | value as a 2-col grid (value column shrinks, never a fixed 64px that
+   spills past the card at large text); stacks label over value when the pair is narrow. */
 html .gym-page .gym-fields.gym-fields-compact label {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
+  min-width: 0;
   gap: 6px;
   padding: 3px 8px;
   border-radius: 8px;
@@ -1312,7 +1316,8 @@ html .gym-page .gym-fields.gym-fields-compact label span {
   white-space: nowrap;
 }
 html .gym-page .gym-fields.gym-fields-compact label input {
-  width: 64px;
+  width: 100%;
+  min-width: 0;
   min-height: 28px;
   height: 28px;
   padding: 2px 6px;
@@ -1321,6 +1326,10 @@ html .gym-page .gym-fields.gym-fields-compact label input {
   text-align: right;
   border: 0;
   background: transparent;
+}
+@container gymfields (max-width: 20rem) {
+  html .gym-page .gym-fields.gym-fields-compact label { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html .gym-page .gym-fields.gym-fields-compact label input { text-align: left; padding-inline: 0; }
 }
 html .gym-page .gym-prog-btn-row {
   display: flex;
