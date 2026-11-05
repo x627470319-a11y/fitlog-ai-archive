@@ -1,0 +1,33 @@
+/* ALIGN layer (DESIGN-SPEC §对齐). Loaded last. Fixes app(WebView)-only drift:
+   - media never wider than its card (grid min-content blowout from intrinsic video width)
+   - head rows: title shrinks, actions stay inside the card
+   - chip/counter pairs share top edge + min-height; wrapped chip text hangs under text, not icon
+   - stepper labels use body size like other numeric controls
+   - horizontal scroll strips show an edge fade when more content exists ([data-hfade]) */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+.cvp-card { min-width: 0; max-width: 100%; contain: inline-size; }
+.cvp-stage { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.cvp-stage > * { min-width: 0; max-width: 100%; }
+.cvp-video { max-width: 100%; justify-self: stretch; }
+.cvp-card.is-original-ratio:not(.is-landscape) .cvp-video { justify-self: center; }
+.cvp-head, .cvp-title-row { min-width: 0; }
+.cvp-title-row { flex: 1 1 100%; flex-wrap: nowrap; }
+.cvp-title-row .cvp-badge { flex: none; white-space: nowrap; }
+.cvp-title-row .cvp-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvp-head-actions { flex: none; margin-left: auto; }
+.cvp-tabs { min-width: 0; max-width: 100%; }
+
+html .gym-page .mgym-exercise-head { align-items: flex-start; min-width: 0; }
+html .gym-page .mgym-exercise-head > div:first-child { min-width: 0; flex: 1 1 auto; }
+html .gym-page .mgym-tag-muscle, html .gym-page .mgym-tag-machine {
+  display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 4px;
+  align-items: start; min-height: 28px; box-sizing: border-box; padding: 5px 10px; line-height: 18px; border-radius: 14px; text-align: left;
+}
+html .gym-page .mgym-tag-muscle > svg, html .gym-page .mgym-tag-machine > svg { margin-top: 3px; }
+html .gym-page .mgym-set-progress-badge { min-height: 28px; box-sizing: border-box; padding: 5px 10px; line-height: 18px; border-radius: 14px; justify-content: center; }
+html .gym-page .mgym-dial-step { font-size: var(--fs-body); font-weight: 700; line-height: 1; }
+
+[data-hfade] { --hf-l: 0px; --hf-r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf-l), #000 calc(100% - var(--hf-r)), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf-l), #000 calc(100% - var(--hf-r)), transparent 100%); }
+[data-hfade~="r"] { --hf-r: 28px; }
+[data-hfade~="l"] { --hf-l: 20px; }

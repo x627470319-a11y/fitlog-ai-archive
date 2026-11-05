@@ -25,3 +25,12 @@
 筛选：一行常用标签 +「更多筛选」抽屉，禁止 3–4 行筛选条占满首屏。
 文案：复合标签去冗余（「本动作已完成 · 下一个动作」→「下一动作」）；「内测」徽标默认不展示，解锁态最多短词「教练实拍」。
 折叠标题 ≤ 6 字（如「营养与额度」）；发现页导语 ≤ 1 短句。
+
+## 对齐（草案 2026-11-04，App WebView 问题后补）
+- 字号只走 rem token；App 壳固定 WebView textZoom=100，系统字体放大经 `RanjiFontScale/x` 转成根字号（100–150%），与 speclint 150% 同一路径。
+- 同一行的标签 / 计数框：顶边对齐，统一 min-height 28px、圆角 14px、行高 18px；标签换行时第二行与文字左缘对齐（图标单独一列）。
+- 媒体（video/img/canvas）宽度不得超过所在卡片；grid 容器用 `minmax(0,1fr)`，卡片 `min-width:0`。
+- 卡片头部：标题可省略号收缩，操作按钮（收起等）`flex:none` 永远在卡片内。
+- 步进按钮（±）与输入数值同属数字控件，字号用 --fs-body，不用 --fs-cap。
+- 横向滚动条带：内容超出时可滚方向必须有 20–28px 渐隐（`data-hfade`，由 HScrollFade 自动标记）。
+- QA（speclint）：media-overflow、wrap-misalign、strip-no-hint 三项检查为 0。

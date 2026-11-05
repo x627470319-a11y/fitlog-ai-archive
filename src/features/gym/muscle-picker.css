@@ -23,7 +23,7 @@
 
 .mp-stage { position: relative; height: 300px; flex: 0 0 300px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
 .mp-side { position: absolute; top: 0; right: 0; z-index: 2; }
-.mp-body { height: 280px; width: 140px; overflow: visible; animation: mp-fade 200ms ease-out; }
+.mp-body { height: 302px; width: 146px; overflow: visible; animation: mp-fade 200ms ease-out; }
 @keyframes mp-fade { from { opacity: 0; transform: perspective(600px) rotateY(-60deg); } to { opacity: 1; transform: none; } }
 .mp-hit { fill: transparent; stroke: transparent; stroke-width: 9; stroke-linejoin: round; pointer-events: all; cursor: pointer; }
 .mp-inert { fill: var(--mp-inert); stroke: rgba(255, 255, 255, .10); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -85,3 +85,6 @@
 }
 
 .mp-sep { flex: 0 0 1px; align-self: center; height: 16px; background: rgba(255, 255, 255, .16); margin: 0 4px; }
+
+/* neck/hands/feet: dark, non-clickable, same edge treatment as inert parts */
+.mp-outline polygon { fill: var(--mp-inert); stroke: rgba(255, 255, 255, .22); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }

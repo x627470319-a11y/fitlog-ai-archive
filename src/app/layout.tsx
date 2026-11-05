@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/AppShell";
 import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
 import { OfflineRuntime } from "@/components/OfflineRuntime";
+import { HScrollFade } from "@/components/HScrollFade";
 import "@/components/offline.css";
 import "./theme.css";
 import "./globals.css";
@@ -11,6 +12,7 @@ import "./qa2.css";
 import "./mobile.css";
 import "./mobile-fit.css";
 import "./design-system.css";
+import "./align.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/shared/theme";
 
 export const metadata: Metadata = {
@@ -51,6 +53,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
+        <HScrollFade />
         <ChunkLoadRecovery />
         <OfflineRuntime />
         <AppShell>{children}</AppShell>

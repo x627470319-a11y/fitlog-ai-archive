@@ -12,7 +12,7 @@ import {
   resolveSubMuscle,
 } from "./catalog";
 import type { GymAction, GymEquipment, GymMachine, GymMuscleFilterId } from "./demo";
-import { BODY_BACK, BODY_FRONT, type BodyPart } from "./bodyMapData";
+import { BODY_BACK, BODY_BACK_EXTRA, BODY_FRONT, BODY_FRONT_EXTRA, type BodyPart } from "./bodyMapData";
 import "./muscle-picker.css";
 
 type Major = Exclude<GymMuscleFilterId, "all">;
@@ -409,8 +409,11 @@ export function MuscleNavigator({
               <button type="button" role="tab" aria-selected={bodySide === "back"} data-testid="muscle-map-side-back"
                 className={`mp-side-btn${bodySide === "back" ? " is-on" : ""}`} onClick={() => setBodySide("back")}>背</button>
             </div>
-            <svg key={bodySide} viewBox="0 0 100 200" className="mp-body" data-testid="muscle-map-svg" role="img"
+            <svg key={bodySide} viewBox="-4 0 108 224" className="mp-body" data-testid="muscle-map-svg" role="img"
               aria-label={bodySide === "front" ? "人体正面肌肉图" : "人体背面肌肉图"}>
+              <g className="mp-outline" aria-hidden="true" data-testid="muscle-map-outline">
+                {(bodySide === "front" ? BODY_FRONT_EXTRA : BODY_BACK_EXTRA).map((pts, i) => <polygon key={`o-${i}`} points={pts} />)}
+              </g>
               <g className="mp-hits" aria-hidden="true">
                 {bodyParts.map((part) => {
                   const reg = REGION[part.m];
