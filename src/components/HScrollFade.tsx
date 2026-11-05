@@ -12,7 +12,7 @@ export function HScrollFade() {
         if (el.scrollWidth <= el.clientWidth + 2) { if (el.dataset.hfade !== undefined) delete el.dataset.hfade; continue; }
         const ox = getComputedStyle(el).overflowX;
         if (ox !== "auto" && ox !== "scroll") continue;
-        if (el.closest("table,pre,canvas,[data-hfade-skip]")) continue;
+        if (el.closest("pre,canvas,[data-hfade-skip]")) continue;
         const f = [el.scrollLeft > 2 ? "l" : "", el.scrollLeft + el.clientWidth < el.scrollWidth - 2 ? "r" : ""].filter(Boolean).join(" ");
         if (f) el.dataset.hfade = f; else delete el.dataset.hfade;
       }
@@ -20,10 +20,14 @@ export function HScrollFade() {
     const q = () => { if (!raf) raf = requestAnimationFrame(mark); };
     q();
     const mo = new MutationObserver(q);
-    mo.observe(document.body, { childList: true, subtree: true });
+    // documentElement (not body): font-scale <style> lands in <head>; class/style flips resize strips too.
+    mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "open", "aria-expanded", "data-text-scale"] });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(q) : null;
+    ro?.observe(document.body);
+    document.fonts?.ready.then(q).catch(() => {});
     addEventListener("scroll", q, true);
     addEventListener("resize", q);
-    return () => { mo.disconnect(); removeEventListener("scroll", q, true); removeEventListener("resize", q); if (raf) cancelAnimationFrame(raf); };
+    return () => { mo.disconnect(); ro?.disconnect(); removeEventListener("scroll", q, true); removeEventListener("resize", q); if (raf) cancelAnimationFrame(raf); };
   }, []);
   return null;
 }

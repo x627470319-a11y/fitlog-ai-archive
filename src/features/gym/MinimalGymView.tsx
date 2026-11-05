@@ -201,7 +201,7 @@ export function MinimalGymView({
             }}
           >
             {!workoutRunning && workoutElapsedSec === 0
-              ? <span>▶ 开始训练</span>
+              ? <><Icon as={LuPlay} /><span>开始训练</span></>
               : <><Timer size={14} /><span>{mm}:{ss}</span></>}
           </button>
         </div>
