@@ -23,7 +23,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function CoachAvatar({ coach, size = 46 }: { coach: Pick<CoachPublic, "display_name" | "avatar_url" | "slug"> | null; size?: number }) {
   const editorial = !coach || coach.slug === "ranji-editorial";
-  const label = editorial ? "燃记" : coach.display_name.replace(/^名师\s*/, "").slice(0, 1) || coach.display_name.slice(0, 1);
+  const label = editorial ? "燃记" : coach.display_name.replace(/^燃记教练\s*/, "").slice(0, 1) || coach.display_name.slice(0, 1);
   return <span className={editorial ? "pg-avatar editorial" : "pg-avatar"} style={{ width: size, height: size }} aria-hidden="true">
     {coach?.avatar_url ? <img src={assetPath(coach.avatar_url)} alt="" /> : label}
   </span>;

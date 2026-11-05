@@ -14,6 +14,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const id = adminSaveCoach(await request.json(), Number((await context.params).id));
     return NextResponse.json({ id });
   } catch (error) {
-    return jsonFromError(error, "保存名师失败");
+    return jsonFromError(error, "保存燃记教练失败");
   }
 }

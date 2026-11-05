@@ -108,7 +108,7 @@ html .gym-page .gym-grid-map.is-compact .gym-grid-coach { width: 32px; height: 3
   html .gym-page .gym-scene .gym-scene-label.is-selected { font-size: var(--fs-cap) !important; }
 }
 
-/* ---- 2026-10-24: 名师计划场馆跟练条 + 一键清空 + 计划跟练卡片 ---- */
+/* ---- 2026-10-24: 燃记教练计划场馆跟练条 + 一键清空 + 计划跟练卡片 ---- */
 .gym-program-bar {
   display: flex;
   flex-direction: column;

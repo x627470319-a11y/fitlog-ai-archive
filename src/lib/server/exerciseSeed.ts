@@ -1352,7 +1352,7 @@ export const exerciseSeed: SeedExercise[] = [
     suitable_for: "后链力量、臀腿后侧和核心稳定训练",
     precautions: "腰痛时停止，改罗马椅背伸或臀桥。"
   },
-  // 名师计划用到、动作库原来没有的 6 个动作（2026-10-21）
+  // 燃记教练计划用到、动作库原来没有的 6 个动作（2026-10-21）
   {
     name: "仰卧臂屈伸",
     muscle_group: "三头",

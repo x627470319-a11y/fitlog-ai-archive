@@ -13,7 +13,7 @@ import {
 import type { Exercise, PublicUser } from "@/lib/shared/types";
 
 // ---------------------------------------------------------------------------
-// Feature flag: 名师计划 is internal-test only. Admins + an admin-managed allowlist.
+// Feature flag: 燃记教练计划 is internal-test only. Admins + an admin-managed allowlist.
 // FITLOG_PROGRAMS=off disables it for everyone (including admins).
 // ---------------------------------------------------------------------------
 export function programsFeatureDisabled() {
@@ -221,7 +221,7 @@ function toUserProgram(r: UserProgramRow): UserProgram {
   const raw = parse<UserProgramData>(r.data_json, { schedule: [], days: [] });
   const library = exerciseLibrary();
   const byId = new Map(library.rows.map((e) => [e.id, e]));
-  const isCoachA = r.program_slug.startsWith("coach-a-") || (r.coach_display_name.includes("名师 A") || r.coach_display_name.includes("燃记教练"));
+  const isCoachA = r.program_slug.startsWith("coach-a-") || (r.coach_display_name.includes("燃记教练") || r.coach_display_name.includes("燃记教练"));
   const allowCoachRealVideo = canUserIdViewCoachRealVideo(r.user_id);
   const data: UserProgramData = {
     schedule: Array.isArray(raw.schedule) ? raw.schedule : [],

@@ -11,7 +11,7 @@ export function GET(request: NextRequest) {
     requireAdminUser(request);
     return NextResponse.json({ programs: adminListPrograms(), coaches: adminListCoaches(), access: listFeatureAccess(), feature_disabled: programsFeatureDisabled() });
   } catch (error) {
-    return jsonFromError(error, "名师计划后台加载失败");
+    return jsonFromError(error, "燃记教练计划后台加载失败");
   }
 }
 

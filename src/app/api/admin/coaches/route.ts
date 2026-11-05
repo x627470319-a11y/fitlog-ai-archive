@@ -11,7 +11,7 @@ export function GET(request: NextRequest) {
     requireAdminUser(request);
     return NextResponse.json({ coaches: adminListCoaches() });
   } catch (error) {
-    return jsonFromError(error, "名师列表加载失败");
+    return jsonFromError(error, "燃记教练列表加载失败");
   }
 }
 
@@ -21,6 +21,6 @@ export async function POST(request: NextRequest) {
     const id = adminSaveCoach(await request.json());
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
-    return jsonFromError(error, "创建名师失败");
+    return jsonFromError(error, "创建燃记教练失败");
   }
 }

@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { AlarmClock, BookOpen, MoreHorizontal } from "lucide-react";
+import { AlarmClock, MoreHorizontal } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
 import { CircleHelp as LuCircleHelp } from "lucide-react";
 import { WorkoutReminderTrigger, readReminderConfig } from "@/components/WorkoutReminder";
 
-/** Density: tuck 打卡提醒 / 动作库 / 玩法引导 behind one 「…」 control so TrainingViews stay the only top tabs. */
+/** Density: tuck 打卡提醒 / 玩法引导 (动作库 is its own entry in GymHeaderNav) behind one 「…」 control so TrainingViews stay the only top tabs. */
 export function TrainingMoreMenu({
   guideActive,
   onToggleGuide,
@@ -61,9 +60,6 @@ export function TrainingMoreMenu({
             <Icon as={AlarmClock} /> {reminderLabel}
             {reminderDue ? <span className="ds-more-dot" aria-label="今天有提醒" /> : null}
           </button>
-          <Link className="ds-more-item" role="menuitem" href="/exercises" onClick={() => setOpen(false)}>
-            <Icon as={BookOpen} /> 动作库
-          </Link>
           {onToggleGuide ? (
             <button
               type="button"

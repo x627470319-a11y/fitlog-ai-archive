@@ -1,4 +1,4 @@
-// 名师计划（program library）shared types + pure helpers. No server / DOM imports.
+// 燃记教练计划（program library）shared types + pure helpers. No server / DOM imports.
 
 export type ProgramLicenseStatus = "original" | "authorized" | "pending" | "revoked";
 export type ProgramVisibility = "hidden" | "internal" | "public";
@@ -208,8 +208,8 @@ export function parseProgramInput(raw: unknown): ProgramInput {
 export function publishProblem(program: Pick<ProgramInput, "license_status" | "status">, coach: { license_status: ProgramLicenseStatus; is_editorial: boolean } | null) {
   if (program.status !== "published") return null;
   if (program.license_status === "pending" || program.license_status === "revoked") return "内容授权状态为「待授权/已撤销」，不能发布。";
-  if (coach && !coach.is_editorial && coach.license_status !== "authorized") return "名师本人尚未完成授权，不能发布署名计划。";
-  if (program.license_status === "original" && coach && !coach.is_editorial) return "署名名师的计划请把授权状态设为「已授权」。";
+  if (coach && !coach.is_editorial && coach.license_status !== "authorized") return "燃记教练本人尚未完成授权，不能发布署名计划。";
+  if (program.license_status === "original" && coach && !coach.is_editorial) return "署名燃记教练的计划请把授权状态设为「已授权」。";
   return null;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
-import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Maximize2 as LuMaximize2, PersonStanding as LuPersonStanding, Play as LuPlay, Target as LuTarget } from "lucide-react";
+import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, PersonStanding as LuPersonStanding, Play as LuPlay, Target as LuTarget } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,6 +22,7 @@ import { resolveCoachVideo } from "@/lib/shared/coachVideo";
 import { NoDemoCard } from "./NoDemoCard";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { FocusTrainingMode } from "./FocusTrainingMode";
+import { GymHeaderNav } from "@/components/GymHeaderNav";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { setsForExercise } from "./completedSets";
@@ -57,6 +58,8 @@ export type MinimalGymViewProps = {
   workoutRunning: boolean;
   workoutPaused: boolean;
   onToggleWorkoutTimer: () => void;
+  /** Manual start (no auto timing): starts/resumes the session clock without toggling. */
+  onStartWorkoutTimer: () => void;
   onSwitchToFullVenue: (targetView?: "3d" | "2d" | "list") => void;
   steps: MinimalStepItem[];
   activeStepIndex: number;
@@ -94,6 +97,7 @@ export function MinimalGymView({
   workoutRunning,
   workoutPaused,
   onToggleWorkoutTimer,
+  onStartWorkoutTimer,
   onSwitchToFullVenue,
   steps,
   activeStepIndex,
@@ -177,6 +181,7 @@ export function MinimalGymView({
   return (
     <div className="mgym-shell" data-testid="minimal-gym-view">
       {/* Top 1-line ultra-clean status bar */}
+      <GymHeaderNav minimal onSetMinimal={(v) => { if (!v) onSwitchToFullVenue(); }} todaySets={completedSetsLog.length} />
       <header className="mgym-topbar" data-testid="mgym-topbar">
         <div className="mgym-topbar-left">
           <span className="mgym-day-badge"><Icon as={LuFlame} /> 今日 · {dayTitle}</span>
@@ -185,37 +190,19 @@ export function MinimalGymView({
         <div className="mgym-topbar-right">
           <button
             type="button"
-            className={`mgym-timer-pill${workoutRunning && !workoutPaused ? " is-running" : ""}`}
+            className={`mgym-timer-pill${workoutRunning && !workoutPaused ? " is-running" : ""}${!workoutRunning && workoutElapsedSec === 0 ? " is-idle" : ""}`}
             data-testid="mgym-timer-pill"
+            title={!workoutRunning && workoutElapsedSec === 0 ? "点一下开始计时（记第一组也会自动开始）" : "进入专注训练页"}
             onClick={() => {
-              const starting = !(workoutRunning && !workoutPaused);
-              onToggleWorkoutTimer();
-              if (starting) setFocusOpen(true);
-            }}
-          >
-            <Timer size={14} />
-            <span>{workoutRunning || workoutElapsedSec > 0 ? `${mm}:${ss}` : "开始计时"}</span>
-          </button>
-          <button
-            type="button"
-            className="mgym-venue-btn mgym-focus-btn"
-            data-testid="mgym-open-focus"
-            onClick={() => {
-              if (!workoutRunning || workoutPaused) onToggleWorkoutTimer();
+              // 未开始：只开始计时；已开始：进入专注页（暂停中则先继续）。
+              if (!workoutRunning && workoutElapsedSec === 0) { onStartWorkoutTimer(); return; }
+              if (!workoutRunning || workoutPaused) onStartWorkoutTimer();
               setFocusOpen(true);
             }}
-            title="全屏专注训练：计时 + 动作循环演示"
           >
-            <Icon as={LuMaximize2} /> 专注
-          </button>
-          <button
-            type="button"
-            className="mgym-venue-btn"
-            data-testid="mgym-switch-full-venue"
-            onClick={() => onSwitchToFullVenue("3d")}
-            title="切换到完整 3D/2D 场馆模式"
-          >
-            <Icon as={LuBuilding2} /> 3D场馆
+            {!workoutRunning && workoutElapsedSec === 0
+              ? <span>▶ 开始训练</span>
+              : <><Timer size={14} /><span>{mm}:{ss}</span></>}
           </button>
         </div>
       </header>

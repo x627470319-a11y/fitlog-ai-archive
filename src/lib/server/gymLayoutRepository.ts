@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/server/db";
 import { GYM_LAYOUT_MAX_ITEMS, GYM_LAYOUT_MAX_JSON_BYTES } from "@/lib/shared/gymLayoutLimits";
 
-// QA #10/#13: saved gym layout per account + 3 named preset slots (常去健身房 / 家用·工作室 / 名师专属房).
+// QA #10/#13: saved gym layout per account + 3 named preset slots (常去健身房 / 家用·工作室 / 燃记教练专属房).
 // The server only checks shape and size; placement rules stay in the client (src/features/gym/layout.ts),
 // which re-validates every item against the catalog when it loads a layout.
 
@@ -13,7 +13,7 @@ export type GymSlotIndex = 1 | 2 | 3;
 export const DEFAULT_SLOT_NAMES: Record<GymSlotIndex, string> = {
   1: "常去健身房",
   2: "家用/工作室",
-  3: "教练专属房",
+  3: "燃记教练专属房",
 };
 
 type Row = { layout_json: string; updated_at: string };

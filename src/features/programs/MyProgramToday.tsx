@@ -1,5 +1,5 @@
 "use client";
-// 名师计划 → 计划 / 训练 pages: today's session from the user's own copy of a program, plus progress.
+// 燃记教练计划 → 计划 / 训练 pages: today's session from the user's own copy of a program, plus progress.
 // Renders nothing for accounts outside the internal test (access check) or without a copied program.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";

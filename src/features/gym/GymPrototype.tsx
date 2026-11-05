@@ -11,7 +11,7 @@ import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, Fas
 
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
-import { TrainingViews } from "@/components/TrainingViews";
+import { GymHeaderNav } from "@/components/GymHeaderNav";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
@@ -199,7 +199,7 @@ export function GymPrototype() {
   const [records, setRecords] = useState<DemoSet[]>([]);
   const viewportRef = useRef<HTMLDivElement>(null);
 
-  // 名师计划跟练 state
+  // 燃记教练计划跟练 state
   const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
@@ -740,7 +740,7 @@ export function GymPrototype() {
     setEditMessage(ok ? (mode === "replace" ? `场馆已切换为「${activeProgram.title}」专属器材（共 ${next.items.length} 件）。` : `已补齐 ${toPlace.length} 件计划器材并自动保存。`) : "已更新场馆器材，请点击保存场馆。");
   }
 
-  // Clicking a step pill in 名师计划跟练条
+  // Clicking a step pill in 燃记教练计划跟练条
   const handleSelectProgramStep = useCallback(async (ex: UserProgramExercise) => {
     let targetMachine = findPlacedMachineForExercise(ex, machines, library.catalog);
     if (!targetMachine) {
@@ -1210,8 +1210,10 @@ export function GymPrototype() {
           workoutRunning={Boolean(workoutTimer.startedAt && !workoutTimer.paused)}
           workoutPaused={workoutTimer.paused}
           onToggleWorkoutTimer={toggleWorkoutSessionPause}
+          onStartWorkoutTimer={ensureWorkoutSessionStarted}
           onSwitchToFullVenue={(targetView) => {
             setLayoutModePersisted(false);
+            setMuscleNavCollapsed(false);
             if (targetView) switchView(targetView);
           }}
           steps={minimalSteps}
@@ -1322,7 +1324,7 @@ export function GymPrototype() {
   return <div className="page-stack gym-page" data-motion={animate}>
     <header className="gym-compact-header" data-testid="gym-compact-header">
       <div className="gym-compact-nav-wrap">
-        <TrainingViews active="gym" />
+        <GymHeaderNav minimal={minimalMode} onSetMinimal={(v) => { setLayoutModePersisted(v); if (!v) setMuscleNavCollapsed(false); }} todaySets={todayCompletedSetsLog.length} />
       </div>
       <div className="gym-compact-actions">
         <button
@@ -1344,55 +1346,8 @@ export function GymPrototype() {
           <Timer size={14} />
           {workoutTimer.startedAt || workoutElapsedSec > 0
             ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0")}:${String(workoutElapsedSec % 60).padStart(2, "0")}`
-            : "开始计时"}
+            : "▶ 开始训练"}
         </button>
-        <div className="gym-view-mode-switch" role="group" aria-label="场馆展示模式" data-testid="gym-view-mode-switch">
-          <button
-            type="button"
-            data-testid="gym-toggle-minimal-layout"
-            aria-pressed={minimalMode}
-            onClick={() => setLayoutModePersisted(!minimalMode)}
-            title="切换「极简记组模式」与「完整场馆模式」"
-          >
-            <Icon as={LuSparkles} /> 极简
-          </button>
-          <button
-            type="button"
-            data-testid="gym-view-muscle"
-            aria-pressed={!muscleNavCollapsed}
-            onClick={() => setMuscleNavCollapsed(v => !v)}
-            title="展开或收起 2D 肌肉部位选择器"
-          >
-            <Icon as={LuTarget} /> 部位
-          </button>
-          <button
-            type="button"
-            data-testid="gym-view-3d"
-            aria-pressed={view === "3d"}
-            onClick={() => switchView("3d")}
-            title="展开 3D 场馆视图"
-          >
-            3D
-          </button>
-          <button
-            type="button"
-            data-testid="gym-view-2d"
-            aria-pressed={view === "2d"}
-            onClick={() => switchView("2d")}
-            title="展开 2D 平面地图"
-          >
-            2D
-          </button>
-          <button
-            type="button"
-            data-testid="gym-view-list"
-            aria-pressed={view === "list"}
-            onClick={() => switchView("list")}
-            title="收起地图，仅显示已选器材图标与名称列表（老手省空间模式）"
-          >
-            列表
-          </button>
-        </div>
         <button
           type="button"
           className={`gym-compact-pill${showManageDrawer || editing || showLibrary ? " is-active" : ""}`}
@@ -1611,7 +1566,7 @@ export function GymPrototype() {
           })}
         </div>
 
-        {routePath && view !== "list" ? (
+        {routePath && view === "3d" ? (
           <div className="gym-route-strip" data-testid="gym-route-strip">
             <Navigation size={14} />
             <span>
@@ -1793,9 +1748,9 @@ export function GymPrototype() {
       <div className="gym-toolbar">
         <strong className="gym-room-title"><Box size={20} />我的场馆 <small>{library.loading ? "读取中…" : `${machines.length} 件器材 · ${room.width} × ${room.depth} 米`}</small></strong>
         <div className="gym-view-switch" role="group" aria-label="地图视图">
-          <button type="button" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={16} />3D 场馆</button>
-          <button type="button" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={16} />2D 地图</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => switchView("list")}><LayoutGrid size={16} />精简列表</button>
+          <button type="button" data-testid="gym-view-3d" aria-pressed={view === "3d"} onClick={() => switchView("3d")}><Box size={16} />3D 场馆</button>
+          <button type="button" data-testid="gym-view-2d" aria-pressed={view === "2d"} onClick={() => switchView("2d")}><Map size={16} />2D 地图</button>
+          <button type="button" data-testid="gym-view-list" aria-pressed={view === "list"} onClick={() => switchView("list")}><LayoutGrid size={16} />精简列表</button>
         </div>
         <button type="button" className="gym-overview" onClick={backToOverview}><Home size={16} />回到全馆</button>
         <label className="gym-toggle"><input type="checkbox" checked={motion && !reducedMotion} disabled={reducedMotion} onChange={event => setMotion(event.target.checked)} />动效</label>

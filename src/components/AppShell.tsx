@@ -17,8 +17,8 @@ const navItems: Array<{ href: string; label: string; icon: typeof Activity; also
   { href: "/", label: "首页", icon: Activity },
   // QA2 #18: library pages belong to their section so the nav always shows where you are.
   { href: "/food", label: "饮食", icon: Utensils, also: ["/foods"] },
-  { href: "/training", label: "训练", icon: Dumbbell, also: ["/exercises"] },
-  { href: "/plan", label: "计划", icon: CalendarDays },
+  { href: "/training/gym", label: "训练", icon: Dumbbell, also: ["/exercises"] },
+  { href: "/plan", label: "计划", icon: CalendarDays, also: ["/programs", "/training$"] },
   { href: "/settings", label: "我的", icon: Settings }
 ];
 
@@ -162,8 +162,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ) : null}
             {user.role === "admin" ? (
-              <Link href="/admin" aria-label="管理员后台" title="管理员后台">
-                <Shield size={16} />
+              <Link href="/admin" className="topbar-admin" aria-label="管理员后台" title="管理员后台" data-testid="topbar-admin">
+                <Shield size={14} aria-hidden /> 后台
               </Link>
             ) : null}
             <button type="button" onClick={requestLogout} aria-label="退出登录">
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav ref={navRef} className="bottom-nav" aria-label="主导航">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = item.href === "/" ? pathname === "/" : [item.href, ...(item.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
+            const active = item.href === "/" ? pathname === "/" : [item.href, ...(item.also ?? [])].some((href) => href.endsWith("$") ? pathname === href.slice(0, -1) : pathname === href || pathname.startsWith(`${href}/`));
             return (
               <Link key={item.href} className={active ? "nav-item active" : "nav-item"} href={item.href} aria-current={active ? "page" : undefined}>
                 <Icon aria-hidden="true" size={20} strokeWidth={2.2} />

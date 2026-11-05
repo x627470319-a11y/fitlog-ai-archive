@@ -17,7 +17,7 @@ for(const sc of SC)for(const w of (process.env.WIDTHS||'390,454,717').split(',')
  for(const [name,url] of [['home','/'],['training','/training'],['gym','/training/gym?mode=program&layout=minimal'],['focus','FOCUS'],['food','/food'],['programs','/programs'],['diet','/programs/diet'],['login','/login']]){
   const p=await (name==='login'?co:c).newPage();
   await p.goto(BASE+(url==='FOCUS'?'/training/gym?mode=program&layout=minimal':url),{waitUntil:'load'});await p.waitForTimeout(2000);
-  if(url==='FOCUS'){try{await p.locator('[data-testid=mgym-open-focus]').click({timeout:8000});await p.waitForTimeout(1500);}catch{}}
+  if(url==='FOCUS'){try{const tp=p.locator('[data-testid=mgym-timer-pill]');await tp.click({timeout:8000});await p.waitForTimeout(400);await tp.click({timeout:8000});await p.waitForTimeout(1500);}catch{}}
   if(sc!=='100')await p.evaluate(x=>document.documentElement.style.fontSize=x+'%',sc);await p.waitForTimeout(300);
   await p.screenshot({path:`${OUT}/${TAG}-${name}-${w}${sc==='100'?'':'-fs'+sc}.png`,fullPage:name!=='focus'});await p.close();}
  await c.close();await co.close();}

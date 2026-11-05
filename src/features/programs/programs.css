@@ -1,4 +1,4 @@
-/* 名师计划 (programs) — all colours/shapes from theme tokens (palette × skin). Prefix: pg- */
+/* 燃记教练计划 (programs) — all colours/shapes from theme tokens (palette × skin). Prefix: pg- */
 .pg-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: calc(var(--nav-h, 64px) + var(--safe-bottom, 0px) + 48px); min-width: 0; max-width: 100%; }
 .pg-eyebrow { font-size: var(--fs-cap); font-weight: 700; color: var(--muted); letter-spacing: .04em; }
 .pg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; min-width: 0; }

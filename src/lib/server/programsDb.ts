@@ -1,4 +1,4 @@
-// 名师计划 tables: coaches → programs → program_days → program_exercises, user copies, and the
+// 燃记教练计划 tables: coaches → programs → program_days → program_exercises, user copies, and the
 // feature allowlist. Called from initializeDb(); idempotent (CREATE IF NOT EXISTS + slug upserts).
 import { createHash } from "node:crypto";
 import type Database from "better-sqlite3";
@@ -134,8 +134,8 @@ export function initializeProgramTables(db: Database.Database) {
 
 const SEED_COACHES = [
   { slug: "ranji-editorial", display_name: "燃记编辑部", title: "燃记原创计划", bio: "燃记编辑部按通用训练结构编写的计划，适合作为入门和参考。", is_editorial: 1, license_status: "original", license_note: "燃记原创", visibility: "internal", sort_order: 90 },
-  { slug: "coach-a", display_name: "燃记教练", title: "健身教练 · 首位入驻", bio: "首位授权入驻的教练（内测期间用占位名展示）。计划内容整理自教练本人授权的视频素材，每个动作都标注了来源。", is_editorial: 0, license_status: "authorized", license_note: "用户告知：已获名师本人授权（2026-10-19）。授权书待归档。", visibility: "internal", sort_order: 10 },
-  { slug: "coach-b", display_name: "名师 B", title: "待入驻", bio: "预留的名师入驻位。授权完成前不展示，也不能发布署名计划。", is_editorial: 0, license_status: "pending", license_note: "尚未签约。", visibility: "hidden", sort_order: 20 }
+  { slug: "coach-a", display_name: "燃记教练", title: "健身教练 · 首位入驻", bio: "首位授权入驻的教练（内测期间用占位名展示）。计划内容整理自教练本人授权的视频素材，每个动作都标注了来源。", is_editorial: 0, license_status: "authorized", license_note: "用户告知：已获燃记教练本人授权（2026-10-19）。授权书待归档。", visibility: "internal", sort_order: 10 },
+  { slug: "coach-b", display_name: "燃记教练 B", title: "待入驻", bio: "预留的燃记教练入驻位。授权完成前不展示，也不能发布署名计划。", is_editorial: 0, license_status: "pending", license_note: "尚未签约。", visibility: "hidden", sort_order: 20 }
 ];
 
 function seedCoaches(db: Database.Database) {
@@ -157,6 +157,27 @@ export function applyCoachRenames(db: Database.Database) {
   try { db.prepare(`UPDATE user_programs SET coach_display_name = '燃记教练' WHERE coach_display_name = '名师 A'`).run(); } catch { /* table missing */ }
   // 2026-11-04: seeded coach-a bio still said 「名师」.
   try { db.prepare(`UPDATE coaches SET bio = REPLACE(bio, '名师', '教练'), updated_at = ? WHERE slug = 'coach-a' AND bio LIKE '%名师%'`).run(now); } catch { /* table missing */ }
+  // 2026-11-04: 「名师」 → 「燃记教练」 across the program/coach/venue text this app wrote (not users' own notes).
+  // Idempotent: only rows that still contain 名师 are touched. Runs at every startup (db.ts).
+  const fix = (col: string) => `${col} = REPLACE(REPLACE(REPLACE(${col}, '名师 A', '燃记教练'), '名师A', '燃记教练'), '名师', '燃记教练')`;
+  const targets: Array<[string, string[]]> = [
+    ["coaches", ["display_name", "title", "bio", "license_note"]],
+    ["programs", ["title", "subtitle", "summary", "phases_json", "rules_json", "schedule_note", "license_note", "attribution"]],
+    ["program_days", ["title", "focus", "note", "notes"]],
+    ["program_exercises", ["note", "notes", "cue", "key_points_json"]],
+    ["user_programs", ["title", "source_title", "coach_display_name", "data_json"]],
+  ];
+  for (const [table, cols] of targets) {
+    let have: Set<string>;
+    try { have = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map((c) => c.name)); } catch { continue; }
+    for (const col of cols) {
+      if (!have.has(col)) continue;
+      try { db.prepare(`UPDATE ${table} SET ${fix(col)} WHERE ${col} LIKE '%名师%'`).run(); } catch { /* ignore */ }
+    }
+  }
+  // Venue preset 3 default name: 名师专属房 / 教练专属房 → 燃记教练专属房 (user-renamed slots untouched).
+  try { db.prepare(`UPDATE user_gym_presets SET name = '燃记教练专属房' WHERE slot = 3 AND name IN ('名师专属房', '教练专属房')`).run(); } catch { /* table missing */ }
+  try { db.prepare(`UPDATE user_gym_presets SET ${fix("name")} WHERE name LIKE '%名师%'`).run(); } catch { /* table missing */ }
 }
 
 function hashProgram(program: ProgramInput) {

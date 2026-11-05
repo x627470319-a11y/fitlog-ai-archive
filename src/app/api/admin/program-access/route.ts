@@ -6,7 +6,7 @@ import { grantFeatureAccess, listFeatureAccess, revokeFeatureAccess } from "@/li
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Allowlist of non-admin test users who may see 名师计划. */
+/** Allowlist of non-admin test users who may see 燃记教练计划. */
 export async function POST(request: NextRequest) {
   try {
     const admin = requireAdminUser(request);

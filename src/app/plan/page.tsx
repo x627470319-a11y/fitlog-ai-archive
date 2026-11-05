@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarDays, Dumbbell, RefreshCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { TrainingViews } from "@/components/TrainingViews";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
@@ -124,6 +125,7 @@ export default function PlanPage() {
   return (
     <div className="page-stack">
       <PageHeader title="智能训练计划" />
+      <TrainingViews active="plan" />
 
       {/* 燃记教练计划（内测）：只对内测名单显示，加入过计划才出现 */}
       <MyProgramToday variant="plan" />
