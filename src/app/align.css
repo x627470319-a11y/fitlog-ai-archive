@@ -80,10 +80,11 @@ html body .gym-page .gym-stage > .gym-float-view {
    根因：column + flex-wrap:wrap 时 stretch 取 flex line 宽 = 最宽子项的内容宽（长计时 622:47 + 场馆名），整卡内容被撑出视口。 */
 html body .gym-page .gym-compact-header { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
 html body .gym-page .gym-compact-header > * { min-width: 0; max-width: 100%; }
-html body .gym-page .gym-compact-header .gym-compact-actions { flex-wrap: nowrap; }
-html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-quick-slot-trigger"] { flex: 1 1 0; min-width: 4.5em; overflow: hidden; justify-content: flex-start; }
-html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-workout-session-timer"] { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
-.gym-slot-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .gym-page .gym-compact-header .gym-compact-actions { flex-wrap: wrap; }
+.gym-compact-actions-end { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
+html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-quick-slot-trigger"] { flex: 1 1 auto; max-width: 100%; justify-content: flex-start; }
+html body .gym-page .gym-compact-header .gym-compact-actions [data-testid="gym-workout-session-timer"] { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.gym-slot-label { min-width: 0; white-space: normal; text-align: left; }
 .gym-head-nav { max-width: 100%; }
 .gym-head-mode { flex: 0 0 auto; max-width: 100%; }
 .gym-head-title { white-space: nowrap; }

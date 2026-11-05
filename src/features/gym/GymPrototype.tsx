@@ -1357,6 +1357,7 @@ export function GymPrototype() {
         >
           <Icon as={LuMapPin} /><span className="gym-slot-label">场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"}</span> ▾
         </button>
+        <div className="gym-compact-actions-end">
         <button
           type="button"
           className={`gym-workout-timer-pill${workoutTimer.startedAt && !workoutTimer.paused ? " is-running" : workoutTimer.paused ? " is-paused" : ""}`}
@@ -1376,6 +1377,7 @@ export function GymPrototype() {
           reminderProps={{ programTitle: activeProgram?.title }}
           extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束训练（计时清零）</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
         />
+        </div>
       </div>
     </header>
 
