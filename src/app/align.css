@@ -47,13 +47,13 @@ html .gym-page .mgym-dial-step { font-size: var(--fs-body); font-weight: 700; li
 .topbar-user > a.topbar-admin { display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 0 10px; font-size: var(--fs-cap); font-weight: 700; position: relative; z-index: 2; touch-action: manipulation; }
 
 /* IA 2026-11-04: 3D/2D/列表 live inside the 肌群 page on every width (header switch removed). */
-.gym-float-view {
+html body .gym-page .gym-float-view {
   position: absolute; top: 10px; right: 10px; z-index: 6;
   display: flex; gap: 0; padding: 3px; border-radius: 12px;
   background: #ffffffe6; box-shadow: 0 4px 14px #0000002e;
 }
-.gym-float-view button {
+html body .gym-page .gym-float-view button {
   display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px;
   border: 0; border-radius: 9px; background: transparent; color: var(--text); font-weight: 700; font-size: var(--fs-sub);
 }
-.gym-float-view button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+html body .gym-page .gym-float-view button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
