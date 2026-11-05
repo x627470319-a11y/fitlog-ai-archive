@@ -1,7 +1,7 @@
 "use client";
 import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
-import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Settings as LuSettings, Sparkles as LuSparkles, Target as LuTarget } from "lucide-react";
+import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Settings as LuSettings, Sparkles as LuSparkles, Square as LuSquare, Target as LuTarget } from "lucide-react";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
@@ -12,6 +12,7 @@ import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, Fas
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { GymHeaderNav } from "@/components/GymHeaderNav";
+import { WORKOUT_MAX_SEC, formatWorkoutClock } from "./workoutClock";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
@@ -291,7 +292,12 @@ export function GymPrototype() {
       const savedWorkoutRaw = window.localStorage.getItem("fitlog_active_workout_start_v1");
       if (savedWorkoutRaw) {
         const parsed = JSON.parse(savedWorkoutRaw);
-        if (parsed && parsed.date === todayLocalDate()) {
+        const staleSec = parsed && typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec + (!parsed.paused && typeof parsed.startedAt === "number" ? Math.floor((Date.now() - parsed.startedAt) / 1000) : 0) : 0;
+        if (parsed && parsed.date === todayLocalDate() && staleSec > WORKOUT_MAX_SEC) {
+          // 旧会话忘了结束（如 600+ 分钟）：自动结束，不再显示超长「训练中」。
+          window.localStorage.removeItem("fitlog_active_workout_start_v1");
+          setUpgradeNotice("上次训练超过 4 小时未结束，已自动结束计时。");
+        } else if (parsed && parsed.date === todayLocalDate()) {
           setWorkoutTimer({
             date: parsed.date,
             startedAt: typeof parsed.startedAt === "number" ? parsed.startedAt : null,
@@ -497,13 +503,28 @@ export function GymPrototype() {
     });
   }, []);
 
+  const endWorkoutSession = useCallback(() => {
+    try { window.localStorage.removeItem("fitlog_active_workout_start_v1"); } catch { /* ignore */ }
+    setWorkoutTimer({ date: todayLocalDate(), startedAt: null, accumulatedSec: 0, paused: false });
+    setWorkoutElapsedSec(0);
+  }, []);
+
   useEffect(() => {
     const computeElapsed = () => {
       const extra =
         !workoutTimer.paused && workoutTimer.startedAt
           ? Math.max(0, Math.floor((Date.now() - workoutTimer.startedAt) / 1000))
           : 0;
-      setWorkoutElapsedSec(workoutTimer.accumulatedSec + extra);
+      const total = workoutTimer.accumulatedSec + extra;
+      if (total > WORKOUT_MAX_SEC) {
+        // 超过上限自动暂停在上限，避免挂机一夜显示 600+ 分钟。
+        const capped = { date: workoutTimer.date, startedAt: null, accumulatedSec: WORKOUT_MAX_SEC, paused: true };
+        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(capped)); } catch { /* ignore */ }
+        setWorkoutTimer(capped);
+        setUpgradeNotice("训练计时已超过 4 小时，已自动暂停；可在「…」里结束训练。");
+        return;
+      }
+      setWorkoutElapsedSec(total);
     };
     computeElapsed();
     if (workoutTimer.paused || !workoutTimer.startedAt) return;
@@ -1334,7 +1355,7 @@ export function GymPrototype() {
           onClick={() => setShowManageDrawer(v => !v)}
           title="切换或重命名常去场馆存档"
         >
-          <Icon as={LuMapPin} /> 场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"} ▾
+          <Icon as={LuMapPin} /><span className="gym-slot-label">场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"}</span> ▾
         </button>
         <button
           type="button"
@@ -1345,7 +1366,7 @@ export function GymPrototype() {
         >
           {workoutTimer.startedAt || workoutElapsedSec > 0 ? <Timer size={14} /> : <span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span>}
           {workoutTimer.startedAt || workoutElapsedSec > 0
-            ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0")}:${String(workoutElapsedSec % 60).padStart(2, "0")}`
+            ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${formatWorkoutClock(workoutElapsedSec)}`
             : "开始训练"}
         </button>
         <TrainingMoreMenu
@@ -1353,7 +1374,7 @@ export function GymPrototype() {
           onToggleGuide={toggleBeginnerGuide}
           guideTestId="gym-guide-reopen"
           reminderProps={{ programTitle: activeProgram?.title }}
-          extras={<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button>}
+          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束训练（计时清零）</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
         />
       </div>
     </header>
@@ -1773,7 +1794,8 @@ export function GymPrototype() {
       {upgradeNotice ? <div className="gym-notice gym-upgrade-notice" role="status" data-testid="progression-upgrade">{upgradeNotice}<button type="button" onClick={() => setUpgradeNotice(null)}>知道了</button></div> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
-          <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
+          <div className="gym-float-view" role="group" aria-label="地图视图">
+            <span className="gym-float-title"><Box size={16} aria-hidden />场馆地图</span>
             <button type="button" data-testid="gym-view-3d" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
             <button type="button" data-testid="gym-view-2d" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
             <button type="button" data-testid="gym-view-list" aria-pressed={false} onClick={() => switchView("list")} title="切换为紧凑器材列表模式">列表</button>

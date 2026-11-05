@@ -23,6 +23,7 @@ import { NoDemoCard } from "./NoDemoCard";
 import { MuscleNavigator } from "./MuscleNavigator";
 import { FocusTrainingMode } from "./FocusTrainingMode";
 import { GymHeaderNav } from "@/components/GymHeaderNav";
+import { formatWorkoutClock } from "./workoutClock";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { setsForExercise } from "./completedSets";
@@ -162,8 +163,6 @@ export function MinimalGymView({
   const videoBadge = currentCoachVideo ? demoBadgeLabel(currentCoachVideo, canViewCoachRealVideo, true) : "暂无演示";
   const stepSetsLog = setsForExercise(completedSetsLog, currentStep.name, currentStep.exerciseName);
   const isResting = Boolean(restTimer && restRemaining > 0);
-  const mm = String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0");
-  const ss = String(workoutElapsedSec % 60).padStart(2, "0");
   const restMm = String(Math.floor(restRemaining / 60)).padStart(2, "0");
   const restSs = String(restRemaining % 60).padStart(2, "0");
 
@@ -202,7 +201,7 @@ export function MinimalGymView({
           >
             {!workoutRunning && workoutElapsedSec === 0
               ? <><span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span><span>开始训练</span></>
-              : <><Timer size={14} /><span>{mm}:{ss}</span></>}
+              : <><Timer size={14} /><span>{formatWorkoutClock(workoutElapsedSec)}</span></>}
           </button>
         </div>
       </header>

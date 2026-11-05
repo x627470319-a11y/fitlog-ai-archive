@@ -75,3 +75,22 @@ html body .gym-page .gym-stage > .gym-float-view {
   position: static; margin: 8px 8px 8px auto; width: max-content; box-shadow: none;
   border: 1px solid var(--line, #e5e5e5);
 }
+
+/* Layout fix 2026-11-05: 训练馆页头不再溢出（「肌群」被截断 / 「…」出屏）。
+   根因：column + flex-wrap:wrap 时 stretch 取 flex line 宽 = 最宽子项的内容宽（长计时 622:47 + 场馆名），整卡内容被撑出视口。 */
+html body .gym-page .gym-compact-header { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+html body .gym-page .gym-compact-header > * { min-width: 0; max-width: 100%; }
+html body .gym-page .gym-compact-header .gym-compact-actions { flex-wrap: wrap; }
+html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-quick-slot-trigger"] { flex: 1 1 8em; overflow: hidden; justify-content: flex-start; }
+html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-workout-session-timer"] { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.gym-slot-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gym-head-nav { max-width: 100%; }
+.gym-head-mode { flex: 0 0 auto; max-width: 100%; }
+.gym-head-title { white-space: nowrap; }
+.gym-head-links { flex-wrap: wrap; }
+/* 地图视图切换并进地图卡标题行：左「场馆地图」，右 3D/2D/列表/⌂（替代右对齐的孤立浮条）。 */
+html body .gym-page .gym-stage > .gym-float-view {
+  width: auto; margin: 0; padding: 4px 4px 4px 12px; align-items: center; flex-wrap: wrap; gap: 2px;
+  border: 0; border-bottom: 1px solid var(--line, #e5e5e5); border-radius: 12px 12px 0 0; background: var(--card, #fff);
+}
+.gym-float-title { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-weight: 700; font-size: var(--fs-sub); color: var(--text); white-space: nowrap; }
