@@ -7,7 +7,7 @@ import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo, resolveCoachVideosForActions, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, Play, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
+import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
 
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
@@ -1343,25 +1343,17 @@ export function GymPrototype() {
           onClick={toggleWorkoutSessionPause}
           title={workoutTimer.startedAt || workoutElapsedSec > 0 ? "点击暂停/继续今日训练总计时" : "点击开始记录今日训练总时长（打卡第1组也会自动开表）"}
         >
-          {workoutTimer.startedAt || workoutElapsedSec > 0 ? <Timer size={14} /> : <Play size={14} />}
+          {workoutTimer.startedAt || workoutElapsedSec > 0 ? <Timer size={14} /> : <span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span>}
           {workoutTimer.startedAt || workoutElapsedSec > 0
             ? `${workoutTimer.paused ? "已暂停" : "训练中"} ${String(Math.floor(workoutElapsedSec / 60)).padStart(2, "0")}:${String(workoutElapsedSec % 60).padStart(2, "0")}`
             : "开始训练"}
-        </button>
-        <button
-          type="button"
-          className={`gym-compact-pill${showManageDrawer || editing || showLibrary ? " is-active" : ""}`}
-          data-testid="gym-manage-toggle"
-          aria-expanded={showManageDrawer || editing || showLibrary}
-          onClick={() => setShowManageDrawer(v => !v)}
-        >
-          <Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}
         </button>
         <TrainingMoreMenu
           guideActive={showBeginnerGuide}
           onToggleGuide={toggleBeginnerGuide}
           guideTestId="gym-guide-reopen"
           reminderProps={{ programTitle: activeProgram?.title }}
+          extras={<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button>}
         />
       </div>
     </header>
@@ -1781,16 +1773,16 @@ export function GymPrototype() {
       {upgradeNotice ? <div className="gym-notice gym-upgrade-notice" role="status" data-testid="progression-upgrade">{upgradeNotice}<button type="button" onClick={() => setUpgradeNotice(null)}>知道了</button></div> : null}
       {!library.loading && !library.error ? <div className="gym-columns">
         <section className="gym-stage" aria-label="场馆地图">
+          <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
+            <button type="button" data-testid="gym-view-3d" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
+            <button type="button" data-testid="gym-view-2d" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
+            <button type="button" data-testid="gym-view-list" aria-pressed={false} onClick={() => switchView("list")} title="切换为紧凑器材列表模式">列表</button>
+            <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={16} /></button>
+          </div>
           {view !== "list" ? <div ref={viewportRef} className={`gym-viewport${view === "2d" && machines.length ? " is-map" : ""}`}>
             {(["3d", "2d"] as const).map(layer => view === layer || (animate && exitingView === layer) ? <div key={layer} className={`gym-view-layer ${view === layer ? "is-active" : "is-exiting"}`} aria-hidden={view !== layer} inert={view !== layer}>
               {layer === "3d" ? (viewHydrated ? <GymScene machines={machines} room={room} state={sceneState} onSelect={selectMachine} onUnavailable={fallBack} resetKey={resetKey} /> : null) : <GymMap machines={machines} room={room} selectedId={activeId} onSelect={selectMachine} showCoach={showCoach && !editing} motion={animate} walk={walk} editing={editing} checkMove={checkMove} onMove={moveTo} highlightIds={highlightIds} routePath={routePath} />}
             </div> : null)}
-            <div className="gym-float-view" role="group" aria-label="地图视图（悬浮）">
-              <button type="button" data-testid="gym-view-3d" aria-pressed={view === "3d"} onClick={() => switchView("3d")}>3D</button>
-              <button type="button" data-testid="gym-view-2d" aria-pressed={view === "2d"} onClick={() => switchView("2d")}>2D</button>
-              <button type="button" data-testid="gym-view-list" aria-pressed={false} onClick={() => switchView("list")} title="切换为紧凑器材列表模式">列表</button>
-              <button type="button" aria-label="回到全馆" onClick={backToOverview}><Home size={16} /></button>
-            </div>
             {editing && selected ? <div className="gym-float-edit" role="toolbar" aria-label="摆放微调">
               <button type="button" aria-label="向左移动 0.5 米" onClick={() => nudge(-1, 0)}><ArrowLeft size={20}/></button>
               <button type="button" aria-label="向上移动 0.5 米" onClick={() => nudge(0, -1)}><ArrowUp size={20}/></button>

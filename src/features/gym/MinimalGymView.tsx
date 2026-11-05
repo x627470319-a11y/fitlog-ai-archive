@@ -1,7 +1,7 @@
 "use client";
 import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
-import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, PersonStanding as LuPersonStanding, Play as LuPlay, Target as LuTarget } from "lucide-react";
+import { Building2 as LuBuilding2, Clapperboard as LuClapperboard, Flame as LuFlame, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, PersonStanding as LuPersonStanding, Target as LuTarget } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -201,7 +201,7 @@ export function MinimalGymView({
             }}
           >
             {!workoutRunning && workoutElapsedSec === 0
-              ? <><Icon as={LuPlay} /><span>开始训练</span></>
+              ? <><span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span><span>开始训练</span></>
               : <><Timer size={14} /><span>{mm}:{ss}</span></>}
           </button>
         </div>

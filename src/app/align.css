@@ -57,3 +57,21 @@ html body .gym-page .gym-float-view button {
   border: 0; border-radius: 9px; background: transparent; color: var(--text); font-weight: 700; font-size: var(--fs-sub);
 }
 html body .gym-page .gym-float-view button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* R2 design review 2026-11-04 */
+/* 1) done-chip count badge: #8A3A10 on rgba(255,84,20,.18) */
+html body .gym-page .mgym-step-chip.is-done .mgym-step-count {
+  color: #8A3A10; background: rgba(255, 84, 20, .18); opacity: 1;
+  padding: 0 6px; border-radius: 999px; font-variant-numeric: tabular-nums;
+}
+/* 2) 肌群 header: row 1 nav (今日记录/动作库), row 2 venue + 开始训练 + … */
+html body .gym-page .gym-compact-header { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+html body .gym-page .gym-compact-header .gym-compact-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+html body .gym-page .gym-compact-header .gym-compact-actions > [data-testid="gym-quick-slot-trigger"] { flex: 1 1 auto; min-width: 0; }
+/* 3) single ▶ glyph */
+.play-glyph { font-family: system-ui, sans-serif; font-variant-emoji: text; line-height: 1; }
+/* 4) 3D/2D/列表/⌂ sits in its own row above the map, not over labels */
+html body .gym-page .gym-stage > .gym-float-view {
+  position: static; margin: 8px 8px 8px auto; width: max-content; box-shadow: none;
+  border: 1px solid var(--line, #e5e5e5);
+}

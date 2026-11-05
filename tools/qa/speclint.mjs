@@ -54,7 +54,7 @@ const LINT=(scale)=>{
   if(!rects.some(onScreen)||seenEl.has(el))continue;seenEl.add(el);const cs=getComputedStyle(el);
   const fs=parseFloat(cs.fontSize);if(!near(fs,FS)&&!el.closest(EXEMPT_FS))out.push({kind:'font-size',el:desc(el),text:t.slice(0,20),val:fs/k,rect:R(el)});
   if(+cs.fontWeight>700)out.push({kind:'font-weight',el:desc(el),text:t.slice(0,20),val:cs.fontWeight,rect:R(el)});
-  if(/\p{Extended_Pictographic}/u.test(t))out.push({kind:'emoji',el:desc(el),text:t.slice(0,20),rect:R(el)});
+  if(/\p{Extended_Pictographic}/u.test(t)&&!(el.classList.contains('play-glyph')&&/^\u25B6\uFE0E?$/.test(t)))out.push({kind:'emoji',el:desc(el),text:t.slice(0,20),rect:R(el)});
   if(/^[\d][\d.,:/]*$/.test(t)&&fs>=17*k&&!el.closest('input,button,[role=button],.stepper,[class*=stepper],[class*=timer-],[data-testid*=stepper],[class*=dial],.fm-pill')){
    if(!/tabular-nums/.test(cs.fontVariantNumeric))out.push({kind:'num-tabular',el:desc(el),text:t,rect:R(el)});
    let a=el,ta=cs.textAlign;while(a&&getComputedStyle(a).display==='inline'){a=a.parentElement;ta=getComputedStyle(a).textAlign;}
