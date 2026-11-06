@@ -75,7 +75,7 @@
 .gym-library-actions small { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: var(--fs-cap); color: var(--muted); }
 .gym-library-actions button { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; min-height: var(--btn-sm); padding: 0 12px; border: 1px solid #cfc7bf; border-radius: 8px; background: #fff; color: #723f1f; font-size: var(--fs-cap); font-weight: 700; cursor: pointer; }
 .gym-library-actions button.is-add { background: #85390a; border-color: #85390a; color: #fff; }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   .gym-viewport { height: 380px; }
   .gym-viewport.is-map { height: 300px; }
   .gym-grid-map { padding: 32px 12px 20px 26px; }

@@ -29,7 +29,7 @@ html .gym-page .gym-grid-map.is-compact .gym-grid-name { font-size: var(--fs-cap
 html .gym-page .gym-grid-map.is-compact .gym-grid-number { font-size: var(--fs-cap); }
 html .gym-page .gym-grid-map.is-compact .gym-grid-coach { width: 32px; height: 32px; }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   /* #11 reorder: toolbar (title + toggles) → map → manage buttons → picker → panel */
   html .gym-page .gym-workspace { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
   html .gym-page .gym-workspace > * { min-width: 0; max-width: 100%; }
@@ -942,7 +942,7 @@ html .gym-page .gym-grid-machine.is-next-target:not(.is-selected) {
   display: flex;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   .gym-beginner-guide-steps {
     grid-template-columns: 1fr;
     gap: 6px;
@@ -1403,7 +1403,7 @@ html .gym-page .gym-feedback.is-compact {
 }
 
 /* Hide redundant 3D coach text box when video is already present on mobile */
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   html .gym-page .gym-coach[data-hidden="true"] {
     display: none !important;
   }
@@ -1455,7 +1455,7 @@ html .gym-page .gym-feedback.is-compact {
 }
 
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   .gym-route-strip {
     display: flex !important;
     flex-direction: row !important;
@@ -1498,7 +1498,7 @@ html .gym-page .gym-feedback.is-compact {
 }
 
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   html body .gym-route-strip {
     display: flex !important;
     flex-direction: row !important;
@@ -2353,7 +2353,7 @@ html .gym-page .cvp-stage-floating-bar .cvp-float-pill.is-active {
 }
 
 /* ============================================================================
- * Minimal Workout Mode (✨ 极简跟练模式: 390px 直板竖屏 & 717px+ 折叠屏左右分栏)
+ * Minimal Workout Mode (✨ 极简跟练模式: 390px 直板竖屏 & 900px+ 折叠屏左右分栏)
  * ============================================================================ */
 html .gym-page .mgym-shell {
   display: flex;
@@ -2509,7 +2509,7 @@ html .gym-page .mgym-fold-right-pane {
   display: none;
 }
 
-@media (min-width: 660px) {
+@media (min-width: 900px) {
   html .gym-page .mgym-main-grid {
     grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
     gap: 12px;

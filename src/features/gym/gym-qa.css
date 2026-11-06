@@ -94,7 +94,7 @@ html .gym-page .gym-picker button { grid-template-columns: 56px minmax(0, 1fr) 1
 html .gym-page .gym-picker-number { position: absolute; left: 4px; top: 4px; z-index: 1; min-width: 22px; min-height: 18px; padding: 0 5px; border-radius: 999px; background: #ffffffd9; font-size: var(--fs-cap); line-height: 18px; }
 html .gym-page .gym-picker .gym-equipment-art { width: 56px; height: 54px; }
 html .gym-page .gym-picker button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sub); }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   html .gym-page .gym-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   html .gym-page .gym-picker button { grid-template-columns: 46px minmax(0, 1fr); gap: 6px; min-height: var(--btn-lg); padding: 6px; }
   html .gym-page .gym-picker .gym-equipment-art { width: 46px; height: 46px; }
@@ -128,7 +128,7 @@ html .gym-page .gym-toggle { min-height: var(--btn-md); padding: 0 12px; border:
 html .gym-page .gym-toggle:has(input:checked) { border-color: var(--gym-accent-line); background: var(--gym-accent-soft); }
 html .gym-page .gym-toggle input { width: 20px; height: 20px; }
 html .gym-page .gym-overview { min-height: 40px; }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   html .gym-page .gym-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   html .gym-page .gym-room-title { grid-column: 1 / -1; }
   html .gym-page .gym-view-switch { grid-column: 1 / -1; }

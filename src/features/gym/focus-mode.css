@@ -35,7 +35,7 @@
 .fm-ghost{flex:1;border:0;background:#1e1e22;color:#fff;border-radius:18px;font-size:var(--fs-h2);padding:16px}
 .fm-hint{flex:none;text-align:center;color:#666;font-size:var(--fs-cap);padding:8px}
 .fm-hint:before{content:"";display:block;width:40px;height:4px;background:#444;border-radius:2px;margin:0 auto 6px}
-@media (min-width:680px){
+@media (min-width:900px){
   .fm-set{flex-direction:row;padding:0 18px 0;gap:18px}
   .fm-demo{flex:0 0 52%;border-radius:20px;height:100%}
   .fm-panel{padding:4px 0}

@@ -21,7 +21,7 @@
   --c-brand: #F07427; --c-brand-strong: #FF5414; --c-brand-soft: #FFE8D6; --c-line: #EDE3D5;
 }
 @media (min-width: 440px) { :root { --fs-h1: 1.5rem; --fs-display: 2.25rem; --page-pad: 20px; --card-pad: 20px; } }
-@media (min-width: 640px) { :root { --fs-h1: 1.625rem; --fs-h2: 1.25rem; --fs-display: 2.5rem; --page-pad: 24px; --card-pad: 24px; --card-gap: 16px; } }
+@media (min-width: 900px) { :root { --fs-h1: 1.625rem; --fs-h2: 1.25rem; --fs-display: 2.5rem; --page-pad: 24px; --card-pad: 24px; --card-gap: 16px; } }
 
 /* numbers: tabular everywhere */
 body { font-variant-numeric: tabular-nums; }
@@ -43,8 +43,8 @@ svg.lucide { stroke-width: var(--icon-stroke); flex-shrink: 0; }
   }
 }
 
-/* 640–1023: centred single column, 680 max */
-@media (min-width: 640px) and (max-width: 1023px) {
+/* 900–1023: centred single column, 680 max */
+@media (min-width: 900px) and (max-width: 1023px) {
   .app-main { max-width: 680px; margin-inline: auto; width: 100%; }
 }
 
@@ -72,8 +72,8 @@ svg.lucide { stroke-width: var(--icon-stroke); flex-shrink: 0; }
 /* badge that sits on a stretched card link must paint above it */
 .pg-weeks { z-index: 2; }
 
-/* ---- spec: 640+ two-column card grid ---- */
-@media (min-width: 640px) {
+/* ---- spec: 900+ two-column card grid ---- */
+@media (min-width: 900px) {
   .app-main { max-width: 680px; margin-inline: auto; width: 100%; }
   .pg-grid, .program-grid, [data-testid="program-grid"] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--card-gap, 16px); }
 }
@@ -103,9 +103,9 @@ html .gym-page [data-testid^="gym-muscle-tab"] { min-height: var(--btn-md); heig
 .pg-avatar { line-height: 1; }
 html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; overflow: visible; /* no ellipsis */ }
 
-/* ≥640px: home + food use a two-column grid inside the 680 column; header + hero span both.
+/* ≥900px: home + food use a two-column grid inside the 680 column; header + hero span both.
    Bottom nav becomes fixed ~96px tabs, centered. */
-@media (min-width: 640px) {
+@media (min-width: 900px) {
   .page-stack.home-grid, .page-stack.food-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3, 12px); align-items: start;
   }
@@ -117,7 +117,7 @@ html body .gym-page .mgym-day-badge { max-width: none; white-space: nowrap; over
   .food-grid .history-card > div:not(.history-actions) { flex: 1 1 60%; }
   .food-grid .history-actions { flex-wrap: wrap; margin-left: auto; }
 }
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (min-width: 900px) and (max-width: 1023px) {
   .bottom-nav {
     grid-template-columns: repeat(5, 96px); justify-content: center; column-gap: 0;
     padding-left: max(12px, var(--sa-left)); padding-right: max(12px, var(--sa-right));

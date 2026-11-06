@@ -240,7 +240,7 @@ export function MinimalGymView({
 
       {/* Main Responsive Split Grid:
           - On Straight Mobile (390px): 1 clean vertical column
-          - On Foldable Expanded (717px+): 52% Left Logging Column + 48% Right Permanent Coach Video & Muscle Map Column */}
+          - On Foldable Expanded (900px+): 52% Left Logging Column + 48% Right Permanent Coach Video & Muscle Map Column */}
       <div className="mgym-main-grid">
         {/* Left Column: Core 1-Screen Set Logger */}
         <section className="mgym-logger-card" data-testid="mgym-logger-card">
@@ -433,7 +433,7 @@ export function MinimalGymView({
           </div>
         </section>
 
-        {/* Right Column (Visible side-by-side on Foldable 717px+ inner screen!):
+        {/* Right Column (Visible side-by-side on Foldable 900px+ inner screen!):
             Permanent Coach Demo Video + Quick Muscle Map & 3D Venue Switch */}
         <aside className="mgym-fold-right-pane" data-testid="mgym-fold-right-pane">
           <div className="mgym-fold-tabs" role="tablist">

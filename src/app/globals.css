@@ -3595,8 +3595,8 @@ html:has(.welcome-page) body {
   text-align: center;
 }
 
-/* 折叠屏 / 平板：文字左下，环在右上 */
-@media (min-width: 680px) {
+/* 真平板 / 折叠横屏（≥900）：文字左下，环在右上 */
+@media (min-width: 900px) {
   .welcome-page {
     padding: calc(env(safe-area-inset-top, 0px) + 56px) 56px calc(env(safe-area-inset-bottom, 0px) + 40px);
   }
@@ -4145,7 +4145,7 @@ html:has(.welcome-page) body {
   margin-top: 12px;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .app-main {
     padding: 24px 20px 106px;
   }

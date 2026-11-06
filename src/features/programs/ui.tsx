@@ -150,7 +150,7 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
   const lengthChanged = plan && plan.after.length !== plan.before.length;
   const swipe = useSwipeDown(onClose, busy);
   // The diff map is folded on phones (confirm stays in reach); open by default on wider screens.
-  const [wideMap] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 760px)").matches);
+  const [wideMap] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches);
   return <Portal onEscape={busy ? undefined : onClose} onBack={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
     <section className="pg-sheet" ref={swipe.sheet} role="dialog" aria-modal="true" aria-labelledby="pg-gym-title" data-testid="gym-import-sheet">
       <div className="pg-sheet-top" {...swipe.handle}><span className="pg-sheet-grab" aria-hidden="true" />
@@ -354,7 +354,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
             </div>
           ) : primaryUrl ? (
             <div className={isCoachDemoUrl(primaryUrl) ? "pg-demo-stage is-coach" : "pg-demo-stage"} data-testid="exercise-demo-stage">
-              <ExerciseMedia url={primaryUrl} alt={`${target.display_name}动作演示`} eager sizesAttr="(min-width: 760px) 520px, 92vw" />
+              <ExerciseMedia url={primaryUrl} alt={`${target.display_name}动作演示`} eager sizesAttr="(min-width: 900px) 520px, 92vw" />
             </div>
           ) : null}
 

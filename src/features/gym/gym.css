@@ -102,7 +102,7 @@
   .gym-picker .gym-machine-symbol { width: 31px; height: 31px; }
   .gym-map-machine { width: 63px; height: 68px; }
 }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   .gym-intro { display: block; }
   .gym-intro p { padding: 5px 16px 12px; font-size: var(--fs-cap); }
   .gym-toolbar { gap: 12px 10px; }
@@ -169,7 +169,7 @@
 .gym-empty-room h2 { color: #553a29; font-size: var(--fs-h1); margin-bottom: 0; }
 .gym-columns:has(.gym-empty-room) { grid-template-columns: 1fr; }
 .gym-notice button { margin-left: 12px; background: white; border: 1px solid #ceb77d; border-radius: 5px; padding: 7px 12px; }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   .gym-library { padding: 15px; }
   .gym-library-grid { grid-template-columns: 1fr; max-height: 280px; }
   .gym-picker button { flex-direction: column; gap: 3px; }
@@ -234,7 +234,7 @@
   .gym-map-machine .gym-equipment-art { width: 78px; height: 68px; }
   .gym-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   .gym-map { padding: 43px 12px 23px; }
   .gym-map-floor { min-width: 660px !important; }
   .gym-map-machine { width: 118px; height: 112px; font-size: var(--fs-cap) !important; }
@@ -385,7 +385,7 @@
 }
 .gym-map-plant { filter: drop-shadow(0 6px 4px #0d241850); opacity: .92; }
 
-@media (max-width: 740px) {
+@media (max-width: 899px) {
   .gym-map-legend { left: 8px; top: 8px; padding: 6px 8px; gap: 7px; }
   .gym-map-legend span { font-size: var(--fs-cap); }
   .gym-map-zone.is-cardio { right: 10px; bottom: 10px; }

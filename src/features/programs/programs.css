@@ -93,7 +93,7 @@
 /* sheet */
 .pg-sheet-back { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.42); display: grid; align-items: end; justify-items: center; }
 .pg-sheet { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; display: grid; gap: 12px; padding: 18px 16px calc(18px + var(--safe-bottom, 0px)); border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); color: var(--text); box-shadow: 0 -12px 40px rgba(0,0,0,.2); }
-@media (min-width: 760px) { .pg-sheet-back { align-items: center; } .pg-sheet { border-radius: var(--r-xl); } }
+@media (min-width: 900px) { .pg-sheet-back { align-items: center; } .pg-sheet { border-radius: var(--r-xl); } }
 .pg-sheet h2 { margin: 0; font-size: var(--fs-h2); }
 .pg-sheet-grab { justify-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
 .pg-diff-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -140,10 +140,10 @@
 .pg-form label { display: grid; gap: 4px; font-size: var(--fs-cap); font-weight: 700; color: var(--muted); }
 .pg-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-@media (min-width: 680px) {
+@media (min-width: 900px) {
   .pg-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; min-width: 0; }
 }
-@media (max-width: 679px) {
+@media (max-width: 899px) {
   .pg-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 }
 @media (min-width: 900px) {
