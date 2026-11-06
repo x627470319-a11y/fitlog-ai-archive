@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Palette, Plus, Save, Trash2, LogOut } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { NfcKitPanel } from "@/features/nfc/NfcKitPanel";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
@@ -170,7 +171,9 @@ export default function SettingsPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title="设置" description="个人基础数据和每日目标" />
+      <PageHeader title="个人中心与设置" description="智能 NFC 贴纸套装、个人身体数据与每日目标" />
+
+      <NfcKitPanel />
 
       <Link className="panel theme-entry" href="/settings/theme">
         <span className="theme-entry-icon">

@@ -36,6 +36,8 @@ import "./gym.css";
 import "./gym-redo.css";
 import "./gym-qa.css";
 import "./gym-mobile.css";
+import "@/features/nfc/nfc.css";
+import { findNfcStickerByKey } from "@/features/nfc/nfcKitData";
 
 const STEP_CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
 
@@ -204,6 +206,14 @@ export function GymPrototype() {
   const [renamingSlot, setRenamingSlot] = useState<GymSlotIndex | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>("");
   const initialProgramModeRef = useRef(false);
+  const [nfcWakeup, setNfcWakeup] = useState<{
+    key: string;
+    code: string;
+    title: string;
+    exParam: string | null;
+    loggedOnce?: boolean;
+  } | null>(null);
+  const nfcAppliedRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -251,6 +261,16 @@ export function GymPrototype() {
             paused: Boolean(parsed.paused),
           });
         }
+      }
+      const nfcKey = sp.get("nfc");
+      if (nfcKey) {
+        const sticker = findNfcStickerByKey(nfcKey);
+        setNfcWakeup({
+          key: nfcKey,
+          code: sticker?.code ?? "#NFC",
+          title: sticker?.title ?? nfcKey,
+          exParam: sp.get("ex")
+        });
       }
     } catch { /* ignore */ }
   }, []);
@@ -496,6 +516,60 @@ export function GymPrototype() {
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
   const [demoSheetTarget, setDemoSheetTarget] = useState<ExerciseDemoTarget | null>(null);
 
+  // Auto-select machine & exercise when entering with ?nfc=...
+  useEffect(() => {
+    if (!nfcWakeup || nfcAppliedRef.current || library.loading || !machines.length) return;
+    nfcAppliedRef.current = true;
+    const stationMap: Record<string, string[]> = {
+      bench_press: ["bench", "smith"],
+      lat_pulldown: ["lat", "row"],
+      squat_rack: ["squat", "smith"],
+      dumbbell_rack: ["dumbbells", "bench"],
+      leg_press: ["equipment:腿举机", "equipment:蝴蝶机", "squat"],
+      cable_crossover: ["cable", "equipment:蝴蝶机"]
+    };
+    if (nfcWakeup.key === "today_plan") {
+      setView("list");
+      if (activeDay && activeDay.exercises.length) {
+        const firstUnfinished = activeDay.exercises.find(ex => getTodaySetsForExercise(ex) < ex.sets) ?? activeDay.exercises[0];
+        const m = firstUnfinished ? findPlacedMachineForExercise(firstUnfinished, machines, library.catalog) : undefined;
+        if (m) {
+          setSelectedId(m.id);
+          setFocusId(m.id);
+        }
+      }
+      return;
+    }
+    const candidates = stationMap[nfcWakeup.key] ?? [];
+    const targetMachine = candidates.map(cid => machines.find(m => baseId(m.id) === cid || m.id === cid)).find(Boolean) ?? machines[0];
+    if (targetMachine) {
+      setSelectedId(targetMachine.id);
+      setFocusId(targetMachine.id);
+      const exHint = nfcWakeup.exParam ?? "";
+      const kwMap: Record<string, string[]> = {
+        "barbell-bench-press": ["杠铃卧推", "平板卧推", "卧推"],
+        "incline-bench-press": ["上斜", "卧推"],
+        "dumbbell-bench-press": ["哑铃卧推", "卧推"],
+        "lat-pulldown": ["高位下拉", "下拉"],
+        "seated-cable-row": ["坐姿划船", "划船"],
+        "barbell-squat": ["杠铃深蹲", "深蹲"],
+        "smith-squat": ["史密斯深蹲", "深蹲"],
+        "romanian-deadlift": ["罗马尼亚硬拉", "硬拉"],
+        "dumbbell-shoulder-press": ["哑铃推举", "推举"],
+        "dumbbell-lateral-raise": ["侧平举"],
+        "dumbbell-curl": ["弯举"],
+        "leg-press": ["腿举", "倒蹬"],
+        "cable-crossover": ["夹胸", "飞鸟"],
+        "tricep-pushdown": ["下压", "三头"],
+        "cable-face-pull": ["面拉"]
+      };
+      const kws = kwMap[exHint] ?? [];
+      const matchedAction = targetMachine.actions.find(a => kws.some(kw => a.name.includes(kw))) ?? targetMachine.actions[0];
+      if (matchedAction) {
+        pickAction(targetMachine.id, matchedAction.id);
+      }
+    }
+  }, [nfcWakeup, library.loading, machines, activeDay, library.catalog, getTodaySetsForExercise, pickAction]);
 
   // Auto-select machine & action when entering from /exercises with ?machine=...&action=...
   useEffect(() => {
@@ -1250,6 +1324,51 @@ export function GymPrototype() {
       </div>
     </header>
 
+    {nfcWakeup && selected ? (
+      <section className="nfc-wakeup-banner" data-testid="nfc-wakeup-banner" role="status">
+        <div className="nfc-wakeup-top">
+          <div className="nfc-wakeup-title">
+            <span>📳 NFC 感应已触发：已自动定位【{nfcWakeup.code} {nfcWakeup.title}】</span>
+          </div>
+          <button type="button" className="nfc-wakeup-close" onClick={() => setNfcWakeup(null)}>
+            ✕ 收起
+          </button>
+        </div>
+        <p className="nfc-wakeup-desc">
+          已为你自动切换至场馆器械 <b>「{selected.name} · {selectedActionName ?? selected.actions[0]?.name}」</b> 并填入上次训练重量/次数（<b>{getLastWeightForAction(selectedActionName ?? "", activeStepContext?.ex?.weight_kg)} kg × {activeStepContext?.ex?.reps ?? 10} 次</b>），可直接一键打卡本组！
+        </p>
+        <div className="nfc-wakeup-actions">
+          <button
+            type="button"
+            className="nfc-wakeup-cta"
+            data-testid="nfc-wakeup-quick-log"
+            onClick={async () => {
+              const act = selected.actions.find(a => a.id === effectiveActionId) ?? selected.actions[0];
+              if (!act) return;
+              const w = getLastWeightForAction(act.name, activeStepContext?.ex?.weight_kg);
+              const r = activeStepContext?.ex?.reps ?? 10;
+              await logRealTrainingSet({
+                machine: selected,
+                actionId: act.id,
+                actionName: act.name,
+                mode: act.mode ?? (act.timed ? "timed" : "load"),
+                weight: w,
+                reps: r,
+                minutes: 5,
+                seconds: 30,
+                progEx: activeStepContext?.ex ?? null
+              });
+              setNfcWakeup(prev => prev ? { ...prev, loggedOnce: true } : null);
+            }}
+          >
+            {nfcWakeup.loggedOnce ? "✅ 已打卡 +1 组（点击再记一组）" : `⚡ 一键完成本组打卡 (${getLastWeightForAction(selectedActionName ?? "", activeStepContext?.ex?.weight_kg)}kg × ${activeStepContext?.ex?.reps ?? 10}次)`}
+          </button>
+          <a href="/fitlog/profile#nfc-kit" className="nfc-tool-btn" style={{ textDecoration: "none" }}>
+            🏷️ 管理 10 张 NFC 贴纸套装
+          </a>
+        </div>
+      </section>
+    ) : null}
 
     {showBeginnerGuide ? (
       <section className="gym-beginner-guide" data-testid="gym-beginner-guide" aria-label="3D 训练馆新手快速上手引导">

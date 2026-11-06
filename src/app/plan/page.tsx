@@ -6,6 +6,7 @@ import { AlertTriangle, CalendarDays, Dumbbell, RefreshCcw, ShieldCheck, Sparkle
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
+import { NfcKitPanel } from "@/features/nfc/NfcKitPanel";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import { hasSwrCacheInitial, readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
@@ -124,6 +125,8 @@ export default function PlanPage() {
   return (
     <div className="page-stack">
       <PageHeader title="智能训练计划" />
+
+      <NfcKitPanel defaultCollapsed={true} />
 
       {/* 名师计划（内测）：只对内测名单显示，加入过计划才出现 */}
       <MyProgramToday variant="plan" />

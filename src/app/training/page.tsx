@@ -9,6 +9,8 @@ import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode
 import { PageHeader } from "@/components/PageHeader";
 import { TrainingViews } from "@/components/TrainingViews";
 import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
+import { findNfcStickerByKey } from "@/features/nfc/nfcKitData";
+import "@/features/nfc/nfc.css";
 import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
@@ -67,6 +69,7 @@ export default function TrainingPage() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerCompleted, setTimerCompleted] = useState(false);
   const [showTrainingGuide, setShowTrainingGuide] = useState(false);
+  const [nfcBanner, setNfcBanner] = useState<{ code: string; title: string; exName: string } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -138,6 +141,32 @@ export default function TrainingPage() {
     writeSwrCache("exercises:all", nextEx);
     writeSwrCache("training:logs", nextLogs);
     writeSwrCache("training:templates", nextTemplates);
+
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const nfcKey = sp.get("nfc");
+      if (nfcKey) {
+        const sticker = findNfcStickerByKey(nfcKey);
+        const exParam = sp.get("ex") || "坡度快走";
+        const isCardio = sp.get("type") === "有氧" || nfcKey === "cardio_treadmill";
+        setForm((current) => ({
+          ...current,
+          date: todayLocalDate(),
+          training_type: isCardio ? "有氧运动" : "力量训练",
+          muscle_group: isCardio ? "全身" : current.muscle_group,
+          exercise_name: exParam,
+          duration_minutes: isCardio ? 30 : 0,
+          note: `来自 ${sticker?.code ?? "#07"} NFC 贴纸碰一碰直达打卡`
+        }));
+        setNfcBanner({
+          code: sticker?.code ?? "#07",
+          title: sticker?.title ?? "有氧燃脂 · 跑步机/爬坡机",
+          exName: exParam
+        });
+        setMessage(`📳 NFC 感应已触发：已自动预填「${exParam} · 30 分钟」，点击下方保存即可打卡。`);
+        scrollToForm();
+      }
+    } catch { /* ignore */ }
 
     const planDraft = readTrainingPlanDraft();
     if (planDraft) {
@@ -429,6 +458,20 @@ export default function TrainingPage() {
           </button>
         </div>
       </header>
+
+      {nfcBanner ? (
+        <section className="nfc-wakeup-banner" data-testid="nfc-wakeup-banner" role="status">
+          <div className="nfc-wakeup-top">
+            <div className="nfc-wakeup-title">
+              <span>📳 NFC 感应已触发：已自动定位【{nfcBanner.code} {nfcBanner.title}】</span>
+            </div>
+            <button type="button" className="nfc-wakeup-close" onClick={() => setNfcBanner(null)}>✕ 收起</button>
+          </div>
+          <p className="nfc-wakeup-desc">
+            已自动切换为 <b>「有氧运动 · {nfcBanner.exName}（30 分钟）」</b> 并滚动至录入面板，确认时长后点击「保存训练记录」即可完成今日有氧打卡！
+          </p>
+        </section>
+      ) : null}
 
       {showTrainingGuide ? (
         <section data-testid="training-beginner-guide" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "11px 13px", borderRadius: "14px", background: "linear-gradient(145deg, #fffaf5 0%, #fff3e6 100%)", border: "1px solid rgba(255, 106, 26, 0.35)" }}>

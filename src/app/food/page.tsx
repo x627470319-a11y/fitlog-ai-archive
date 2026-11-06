@@ -8,6 +8,8 @@ import { useBackToClose } from "@/lib/client/sheetHistory";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
+import { findNfcStickerByKey } from "@/features/nfc/nfcKitData";
+import "@/features/nfc/nfc.css";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
@@ -132,6 +134,7 @@ export default function FoodPage() {
   const [lastAiRun, setLastAiRun] = useState<AiRunInfo | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [nfcFoodBanner, setNfcFoodBanner] = useState<{ key: string; code: string; title: string; summary: string } | null>(null);
   const [savingFavoriteIndex, setSavingFavoriteIndex] = useState<number | null>(null);
   const [deletingFavoriteId, setDeletingFavoriteId] = useState<number | null>(null);
   const [deletingLogId, setDeletingLogId] = useState<number | null>(null);
@@ -191,6 +194,45 @@ export default function FoodPage() {
         setEditorOpen(true);
       }
     }
+
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const nfcKey = sp.get("nfc");
+      if (nfcKey === "shaker_protein") {
+        const sticker = findNfcStickerByKey(nfcKey);
+        const quickMode = sp.get("quick") || "whey_protein";
+        const isDouble = quickMode === "double_whey";
+        const proteinItem = {
+          name: isDouble ? "乳清蛋白粉（2勺冲泡）" : quickMode === "creatine_bcaa" ? "乳清蛋白粉+一水肌酸5g" : "乳清蛋白粉（1勺冲泡）",
+          estimated_weight_g: isDouble ? 60 : 30,
+          calories: isDouble ? 240 : 120,
+          protein: isDouble ? 48 : 24,
+          carbs: isDouble ? 6 : 3,
+          fat: isDouble ? 3 : 1.5
+        };
+        setMealType("加餐");
+        setItems([proteinItem]);
+        setNote("来自 #09 随身水杯 NFC 贴纸碰一碰补剂秒记");
+        setNfcFoodBanner({
+          key: nfcKey,
+          code: sticker?.code ?? "#09",
+          title: sticker?.title ?? "随身水杯 · 蛋白粉/补剂秒记",
+          summary: `${proteinItem.name}（${proteinItem.estimated_weight_g}g · ${proteinItem.calories} kcal · 蛋白质 ${proteinItem.protein}g）`
+        });
+        setMessage(`📳 NFC 感应已触发：已自动加入「${proteinItem.name}」，点击下方按钮即可一键保存！`);
+      } else if (nfcKey === "kitchen_meal") {
+        const sticker = findNfcStickerByKey(nfcKey);
+        const mode = sp.get("mode");
+        if (mode === "text") setTextOpen(true);
+        setNfcFoodBanner({
+          key: nfcKey,
+          code: sticker?.code ?? "#10",
+          title: sticker?.title ?? "厨房/餐桌 · 三餐拍照识别直达",
+          summary: mode === "text" ? "一句话 AI 文字记餐模式已展开" : "三餐拍照 AI 识别入口已就绪，点击下方「拍照/选图」即可自动算热量"
+        });
+        setMessage("📳 NFC 感应已触发：已为你直达三餐 AI 识别入口！");
+      }
+    } catch { /* ignore */ }
 
     draftHydratedRef.current = true;
   }, []);
@@ -776,6 +818,36 @@ export default function FoodPage() {
   return (
     <div className="page-stack">
       <PageHeader title="饮食记录" description="搜索或拍照记一餐，保存前按实际重量修正" />
+
+      {nfcFoodBanner ? (
+        <section className="nfc-wakeup-banner" data-testid="nfc-wakeup-banner" role="status">
+          <div className="nfc-wakeup-top">
+            <div className="nfc-wakeup-title">
+              <span>📳 NFC 感应已触发：已自动唤醒【{nfcFoodBanner.code} {nfcFoodBanner.title}】</span>
+            </div>
+            <button type="button" className="nfc-wakeup-close" onClick={() => setNfcFoodBanner(null)}>✕ 收起</button>
+          </div>
+          <p className="nfc-wakeup-desc">
+            已为你自动准备：<b>{nfcFoodBanner.summary}</b>
+          </p>
+          {nfcFoodBanner.key === "shaker_protein" && items.length > 0 ? (
+            <div className="nfc-wakeup-actions">
+              <button
+                type="button"
+                className="nfc-wakeup-cta"
+                data-testid="nfc-food-quick-save"
+                disabled={busy}
+                onClick={() => saveCurrentLog()}
+              >
+                {busy ? "保存中..." : `⚡ 一键保存补剂打卡 (${totals.calories} kcal / 蛋白 ${totals.protein}g)`}
+              </button>
+              <button type="button" className="nfc-tool-btn" onClick={() => setEditorOpen(true)}>
+                ✏️ 调整克重/明细
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="panel meal-entry-panel">
         {/* Mobile #3: date + meal on one row, search first (sticky), photo/text as two compact buttons. */}
