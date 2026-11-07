@@ -183,24 +183,15 @@ async function media(event, req) {
     return range ? sliceRange(hit, range) : hit;
   }
   if (range) {
-    // A 206 can't be stored in Cache Storage. Serve this range from the network and fill the cache
-    // with one full (200) download in the background, so later plays and offline use hit the cache.
-    event.waitUntil(fillMedia(cache, key).catch(() => null));
+    // Metadata probes and off-screen players also issue Range requests. Never turn
+    // those tiny reads into a second full-video download: it competes with the
+    // visible player/page, especially after a media-version cache miss. Existing
+    // complete cached videos remain Range-capable; uncached ranges stream online.
     return fetch(req);
   }
   const res = await fetch(req);
   if (res.status === 200) event.waitUntil(storeMedia(cache, key, res.clone()).catch(() => null));
   return res;
-}
-
-const filling = new Set();
-async function fillMedia(cache, key) {
-  if (filling.has(key)) return;
-  filling.add(key);
-  try {
-    const res = await fetch(key, { credentials: "same-origin" });
-    if (res.status === 200) await storeMedia(cache, key, res);
-  } finally { filling.delete(key); }
 }
 
 async function storeMedia(cache, key, res) {
