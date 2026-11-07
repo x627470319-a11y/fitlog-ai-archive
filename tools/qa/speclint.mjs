@@ -190,8 +190,11 @@ for(const scale of SCALES)for(const w of WIDTHS){
  for(const route of ROUTES){
   const isEmpty=route.startsWith('EMPTY:'),isStr=route.startsWith('STR:');const r0=isEmpty?route.slice(6):isStr?route.slice(4):route;const act=ACT[r0];
   const p=isStr?ps:isEmpty?pe:/^\/(login|register|welcome|forgot-password|reset-password)/.test(r0)?po:pm;const url=act?act[0]:r0;
+  // A busy browser may time out while scrolling/clicking; retry the entire
+  // scenario once from a fresh navigation, never suppress lint findings.
+  for(let attempt=0;attempt<2;attempt++){
   try{await p.goto(BASE+url,{waitUntil:'load',timeout:60000});await p.waitForLoadState('networkidle',{timeout:8000}).catch(()=>{});await p.evaluate(()=>document.fonts&&document.fonts.ready);await p.waitForTimeout(1500);
-   if(act&&act[1])for(let sel of act[1].split('|')){const opt=sel.endsWith('?');if(opt)sel=sel.slice(0,-1);const L=p.locator(sel).first();if(opt&&!(await L.isVisible().catch(()=>false)))continue;await L.evaluate(e=>e.scrollIntoView({block:'center'})).catch(()=>{});await L.click({timeout:10000});await p.waitForTimeout(1500);}
+   if(act&&act[1])for(let sel of act[1].split('|')){const opt=sel.endsWith('?');if(opt)sel=sel.slice(0,-1);const L=p.locator(sel).first();if(opt&&!(await L.isVisible().catch(()=>false)))continue;await L.evaluate(e=>e.scrollIntoView({block:'center'})).catch(()=>{});await L.click({timeout:30000});await p.waitForTimeout(1500);}
    // settle: finish running CSS animations/transitions so we never measure a mid-animation frame (nov3: 33px/17px phantom widths)
    await p.evaluate(()=>{for(const a of document.getAnimations())try{if(a.effect&&a.effect.getTiming().iterations!==Infinity)a.finish()}catch{}});
    if(scale!==100)await p.evaluate(sc=>{try{const host=document.head||document.documentElement;if(host&&!document.getElementById('__qa_fs')){const st=document.createElement('style');st.id='__qa_fs';st.textContent='html{font-size:'+sc+'% !important}'+' *{transition-property:none !important}';host.appendChild(st);}}catch(e){}/* stylesheet, not inline: hydration rewrites <html style> (nov3 gym 8-10px phantoms) */document.documentElement.setAttribute('data-text-scale',String(sc));},scale);
@@ -204,8 +207,9 @@ for(const scale of SCALES)for(const w of WIDTHS){
      await p.evaluate(list=>{for(const g of list)if(g.rect&&/overlap|covered|nav-cover|clipped/.test(g.kind)){const d=document.createElement('div');d.className='__aud';Object.assign(d.style,{position:'fixed',left:g.rect[0]+'px',top:g.rect[1]+'px',width:g.rect[2]+'px',height:g.rect[3]+'px',outline:'2px solid #f0f',zIndex:2147483647,pointerEvents:'none'});document.body.appendChild(d);}},got);
      await p.screenshot({path:f});await p.evaluate(()=>document.querySelectorAll('.__aud').forEach(e=>e.remove()));}}
    for(const i of iss){all.push({scale,w,route,...i});const key=`${scale}|${w}`;summary[key]??={};summary[key][i.kind]=(summary[key][i.kind]||0)+1;}
-   console.log(scale,w,route,iss.length);
-  }catch(e){if(process.env.DBG)try{const rs=[];for(let i=0;i<8;i++){rs.push(await p.evaluate(()=>[...document.querySelectorAll('.gym-float-view button')].map(b=>{const r=b.getBoundingClientRect();return (r.x|0)+','+(r.y|0)}).join(' ')+' sy='+scrollY+' h='+document.documentElement.scrollHeight));await p.waitForTimeout(150);}console.log('DBG',rs.join(' | '));}catch{}console.log('ERR',scale,w,route,e.message.replace(/\s+/g,' ').slice(0,1500));}
+   console.log(scale,w,route,iss.length);break;
+  }catch(e){if(attempt===0&&e.name==='TimeoutError'){console.log('RETRY',scale,w,route,e.message.replace(/\s+/g,' ').slice(0,200));continue;}if(process.env.DBG)try{const rs=[];for(let i=0;i<8;i++){rs.push(await p.evaluate(()=>[...document.querySelectorAll('.gym-float-view button')].map(b=>{const r=b.getBoundingClientRect();return (r.x|0)+','+(r.y|0)}).join(' ')+' sy='+scrollY+' h='+document.documentElement.scrollHeight));await p.waitForTimeout(150);}console.log('DBG',rs.join(' | '));}catch{}console.log('ERR',scale,w,route,e.message.replace(/\s+/g,' ').slice(0,1500));break;}
+  }
  }
  await ctx.close();await out.close();await emp.close();await str.close();
 }

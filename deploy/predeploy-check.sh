@@ -22,12 +22,15 @@ for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$PORT$BP/api/heal
 curl -sf -o /dev/null "http://127.0.0.1:$PORT$BP/api/health" || { echo "server did not start"; tail -30 "$OUT/server.log"; exit 1; }
 fail=0
 IFS=, read -ra WS <<< "$WIDTHS"; IFS=, read -ra SS <<< "$SCALES"
+# Each lint process shares this disposable DB. Do not pass FITLOG_DATA_DIR/QA_DB
+# to workers: cleanup.after() uses a max-id range and would delete another
+# worker's active guests. The EXIT trap removes the entire isolated DB instead.
 JOBS="${QA_JOBS:-2}"; pids=()
 for s in "${SS[@]}"; do for w in "${WS[@]}"; do
-  ( BASE="http://127.0.0.1:$PORT$BP" FITLOG_DATA_DIR="$DATA" OUT="$OUT/lint-$s-$w" TAG="pre-$s" WIDTHS="$w" SCALES="$s" \
+  ( env -u FITLOG_DATA_DIR -u QA_DB BASE="http://127.0.0.1:$PORT$BP" OUT="$OUT/lint-$s-$w" TAG="pre-$s" WIDTHS="$w" SCALES="$s" \
       timeout 2400 node tools/qa/speclint.mjs > "$OUT/lint-$s-$w.log" 2>&1; echo "rc=$?" >> "$OUT/lint-$s-$w.log" ) &
   pids+=($!)
-  while [ "$(jobs -rp | wc -l)" -gt "$JOBS" ]; do sleep 2; done
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 2; done
 done; done
 wait "${pids[@]}" || true
 for s in "${SS[@]}"; do for w in "${WS[@]}"; do
