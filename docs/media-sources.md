@@ -89,7 +89,7 @@
 | triceps-pushdown | triceps-pushdown.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | wall-ball | wall-ball.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | wide-elbow-seated-row | wide-elbow-seated-row.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
-| wrist-circles | wrist-circles.mp4/.webp/.gif | harshvishu/free-exercise-db-with-videos（视频原始授权方不明） | 2026-11 热身拉伸扩充 | 待替换 |
+| wrist-circles | wrist-circles.mp4/.webp/.gif | AI 生成（自有，B 风格，无参考图）：wrist-circles-b-v2，2026-11-07 替换原 harshvishu 文件 | 2026-11-07 | 可商用 |
 | y-lateral-raise | y-lateral-raise.mp4/.webp/.gif | 未记录（疑似同一来源） | 784c353 / 408def8 | 待替换 |
 | yoga-bridge-pose | yoga-bridge-pose.mp4/.webp/.gif | harshvishu/free-exercise-db-with-videos（视频原始授权方不明） | 2026-11 热身拉伸扩充 | 待替换 |
 | mountain-climber | mountain-climber.mp4/.webp/.gif | AI 生成（自有）：mountain-climber-v3 | 2026-11-03 | 可商用 |
@@ -366,3 +366,9 @@
 | 正/背人体肌群多边形（viewBox 0 0 100 200，按 1.4× 渲染为 140×280） | `src/features/gym/bodyMapData.ts` | [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter) v2.0.5（npm），Copyright (c) 2020 GV79 | MIT（版权与许可声明保留在文件头） |
 
 仅使用坐标数据，未引入运行时依赖；颜色、分区映射、热区为本项目实现。
+
+### 2026-11-07：wrist-circles 重做 + 媒体瘦身
+
+- wrist-circles 换成 B 风格自有 AI 生成示范（纯文字提示词，无参考图；屈肘贴身、前臂不动、双拳绕腕画圈，0.7s 交叉淡化循环），badge「AI 生成示范 · 自有」。第一次生成（双臂开合，动作不对）已丢弃。
+- 所有 mp4 新增静态海报 `<slug>.poster.webp`（≤32KB），`<video poster>` 不再加载 0.5–1.3MB 的动图 webp。
+- GIF 只作兜底（`<picture>` 优先 webp）：>250KB 的 GIF 降噪 + 64 色重编码，体积小于原 85% 才替换（jumping-jack 908→452KB，landmine 472→371KB）。

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library, AlarmClock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { DeleteAccountSection } from "@/components/DeleteAccountSection";
 import { OfflineSyncPanel } from "@/components/OfflineSyncPanel";
 import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -371,6 +372,13 @@ export default function SettingsPage() {
         <LogOut size={16} />
         退出登录
       </button>
+
+      <DeleteAccountSection />
+      <nav className="legal-links settings-legal" aria-label="说明">
+        <Link href="/privacy">隐私政策</Link>
+        <Link href="/credits">素材署名</Link>
+        <Link href="/account-deletion">注销说明</Link>
+      </nav>
     </div>
   );
 }

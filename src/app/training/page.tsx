@@ -430,7 +430,7 @@ export default function TrainingPage() {
         <section data-testid="training-beginner-guide" className="ds-guide">
           <strong><Icon as={LuHand} /> 训练记录快速上手：点今日计划动作或下方表单直接记组数，保存后自动开启组间休息倒计时</strong>
           <div className="ds-guide-foot">
-            <span><Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 <Icon as={LuCircleHelp} /> 重看）</span>
+            <span style={{ textWrap: "balance" }}><Icon as={LuLightbulb} /> 熟悉后可关闭此引导，下次打开首屏直达今日训练录入（随时点 <Icon as={LuCircleHelp} /> 重看）</span>
             <button type="button" data-testid="training-guide-dismiss" onClick={dismissTrainingGuide} className="ds-pill is-dark">
               ✕ 我熟悉了，收起引导
             </button>

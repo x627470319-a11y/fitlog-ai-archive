@@ -5,8 +5,10 @@
 //
 //   node scripts/cleanup-guests.mjs [--days=30] [--apply] [--backup-dir=/opt/fitlog-backups]
 //
-// A guest is stale when it is still role='guest' and its newest activity (session seen, any food /
-// training / weight log, account update) is older than --days. Child rows go via ON DELETE CASCADE.
+// A guest is stale when it is still role='guest', has NO training records at all, and its newest
+// activity (session seen, any food / weight log, account update) is older than --days.
+// Child rows go via ON DELETE CASCADE. Safe to schedule (cron/systemd timer) with --apply once approved;
+// --json prints the candidate list machine-readably. Without --apply the DB is opened read-only.
 import path from "node:path";
 import fs from "node:fs";
 import process from "node:process";
@@ -27,12 +29,12 @@ if (!Number.isFinite(days) || days < 7) {
 }
 const dataDir = process.env.FITLOG_DATA_DIR || path.join(process.cwd(), "data");
 const dbPath = path.join(dataDir, "fitlog.sqlite");
-const db = new Database(dbPath);
-db.pragma("foreign_keys = ON");
+const db = new Database(dbPath, args.apply ? {} : { readonly: true, fileMustExist: true });
+if (args.apply) db.pragma("foreign_keys = ON");
 
 const cutoff = new Date(Date.now() - days * 86400000).toISOString();
 const stale = db.prepare(`
-  SELECT u.id, u.name, u.created_at,
+  SELECT u.id, u.name, u.email, u.created_at,
     MAX(
       u.updated_at,
       COALESCE((SELECT MAX(last_seen_at) FROM user_sessions WHERE user_id = u.id), ''),
@@ -45,11 +47,14 @@ const stale = db.prepare(`
   FROM users u
   WHERE u.role = 'guest'
   GROUP BY u.id
-  HAVING last_active < ?
+  HAVING last_active < ? AND training_logs = 0
   ORDER BY last_active
 `).all(cutoff);
 
 const guests = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'guest'").get().n;
+const qa = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role != 'guest' AND (email LIKE 'qa%' OR email LIKE '%+qa%' OR email LIKE '%test%' OR name LIKE 'QA%')").get().n;
+if (args.json) { console.log(JSON.stringify({ dbPath, days, cutoff, guests, qa, stale }, null, 1)); if (!args.apply) process.exit(0); }
+console.log(`疑似 QA/测试正式账号：${qa} 个（脚本从不删除正式账号）`);
 console.log(`数据库：${dbPath}`);
 console.log(`游客共 ${guests} 个；超过 ${days} 天未活动：${stale.length} 个（截止 ${cutoff}）`);
 for (const g of stale) console.log(`  #${g.id}  最近活动 ${g.last_active}  饮食 ${g.food_logs} 条  训练 ${g.training_logs} 条`);

@@ -83,7 +83,7 @@ export function DietPlanner() {
       <p className="pg-muted" style={{ fontSize: "var(--fs-cap)", margin: 0 }}>体质只影响碳水；蛋白质和脂肪按训练次数取区间。体重和训练次数默认读取你的设置，这里改动不会保存到设置。</p>
     </section>
     {kg ? <ApplyTargets target={target} kg={kg} settings={settings} label={`${b.label}、${BODY_TYPE_LABELS[body]}的起始量`} /> : null}
-    <section className="pg-section"><h2>起始表 <small>每公斤体重的克数</small></h2>
+    <section className="pg-section"><h2>起始表 <small className="pg-unit">每公斤体重的克数</small></h2>
       <div className="pg-card pg-nu-table-wrap"><table className="pg-nu-table" data-testid="diet-table">
         <thead><tr><th>每周训练</th><th>碳水<br /><small>易胖 / 易瘦</small></th><th>蛋白质</th><th>脂肪</th></tr></thead>
         <tbody>{MACRO_TABLE.map((x) => <tr key={x.key} aria-current={x.key === band ? "true" : undefined}>

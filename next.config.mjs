@@ -31,8 +31,10 @@ const nextConfig = {
       { source: "/offline.html", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0" }] },
       { source: "/gym-assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/food-media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
-      { source: "/exercise-media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
-      { source: "/brand/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] }
+      // QA 1107 #1: every in-app reference carries ?v=EXERCISE_MEDIA_VERSION, so a month is safe; SWR keeps repeat visits instant.
+      { source: "/exercise-media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
+      { source: "/exercise-demos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
+      { source: "/brand/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] }
     ];
   }
 };

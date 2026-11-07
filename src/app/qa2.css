@@ -35,7 +35,6 @@
 
 /* QA2 #23: touch targets ≥ 40px (were 16–30px) */
 .mini-action { min-height: var(--btn-md); padding-inline: 12px; }
-.auth-inline-link a,
 .checkbox-row input[type="checkbox"] { width: 22px; min-width: 22px; height: 22px; }
 /* 3D labels keep their size on purpose (overflow:hidden + 10 labels); the machine picker below (68px rows) is the touch-friendly path. */
 
@@ -47,3 +46,29 @@
 
 /* QA2 #13: plan → 记录 scrolls to the form; keep its heading clear of the sticky top bar. */
 #training-form { scroll-margin-top: calc(84px + var(--sa-top, 0px)); }
+
+/* QA 1107 #3: 「忘记密码？」 was a 65×16 hit area — give it a full 44px touch target without moving the text. */
+.auth-inline-link a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: -10px -4px -10px 0; }
+
+/* QA 1107 #7: store-listing pages (privacy / credits / account deletion) + delete account. */
+.legal-panel { display: grid; gap: 10px; max-width: 760px; margin-inline: auto; width: 100%; }
+.legal-panel h1 { margin: 4px 0 0; font-size: var(--fs-h1); }
+.legal-panel h2 { margin: 12px 0 0; font-size: var(--fs-h2); }
+.legal-panel p, .legal-panel li { margin: 0; color: var(--text); font-size: var(--fs-body); font-weight: 400; line-height: 1.7; }
+.legal-panel ul, .legal-panel ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.legal-panel a:not(.button) { color: var(--c-accent-ink, var(--green-2)); }
+.legal-updated { color: var(--muted) !important; font-size: var(--fs-sub) !important; }
+.legal-list { color: var(--muted) !important; font-size: var(--fs-sub) !important; overflow-wrap: anywhere; }
+.legal-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; width: fit-content; color: var(--muted) !important; font-size: var(--fs-sub); }
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted) !important; font-size: var(--fs-sub); }
+.settings-legal { justify-content: center; }
+.settings-delete { display: grid; gap: 8px; }
+.settings-delete h2 { margin: 0; font-size: var(--fs-h2); }
+.settings-delete > p { margin: 0; color: var(--muted); font-size: var(--fs-sub); line-height: 1.6; }
+.settings-delete > p a { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-accent-ink, var(--green-2)); }
+.settings-delete-btn { color: #C2410C; min-height: var(--btn-md); }
+.settings-delete-field { display: grid; gap: 4px; }
+.settings-delete-field input { min-height: 44px; }
+.guest-logout-actions .button.danger { width: 100%; min-height: var(--btn-md); justify-content: center; border: 0; background: #DC2626; color: #fff; }
+.guest-logout-actions .button.danger:disabled { opacity: .45; }

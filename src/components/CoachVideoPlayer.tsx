@@ -18,7 +18,7 @@ import {
 import { ExerciseMedia, EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { assetPath } from "@/lib/shared/basePath";
-import { getCoachAVideoBySlug, toStandardDemoVideo, type CoachVideoMeta } from "@/lib/shared/coachVideo";
+import { getCoachAVideoBySlug, toStandardDemoVideo, posterUrlFor, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 
 export function CoachVideoPlayer({
   video,
@@ -213,7 +213,7 @@ export function CoachVideoPlayer({
                   key={`theater-${mp4Src}`}
                   ref={theaterVideoRef}
                   src={mp4Src}
-                  poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
+                  poster={`${assetPath(posterUrlFor(activeVideo))}?v=${EXERCISE_MEDIA_VERSION}`}
                   className={`cvp-theater-video${isLandscape ? " is-landscape" : ""}`}
                   data-testid="coach-video-theater-element"
                   controls
@@ -376,7 +376,7 @@ export function CoachVideoPlayer({
                 key={mp4Src}
                 ref={videoRef}
                 src={mp4Src}
-                poster={`${assetPath(activeVideo.webpUrl)}?v=${EXERCISE_MEDIA_VERSION}`}
+                poster={`${assetPath(posterUrlFor(activeVideo))}?v=${EXERCISE_MEDIA_VERSION}`}
                 className="cvp-video"
                 data-testid="coach-video-element"
                 controls

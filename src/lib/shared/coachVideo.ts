@@ -606,9 +606,10 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
   {
     slug: "wrist-circles",
     title: "手腕绕环",
-    durationSec: 13,
+    durationSec: 5,
     aliases: ["手腕绕环", "腕关节绕环", "手腕热身"],
-    summary: "手臂前伸或屈肘、双手腕缓慢顺/逆时针绕环，活动腕关节，适合推类训练与平板支撑前热身，3D 解剖肌群高亮标准示范"
+    summary: "「手腕绕环」自有 AI 生成示范：屈肘贴身、前臂不动，双拳绕腕关节画圈，深色底腕关节与前臂橙色发光",
+    badgeLabel: AI_STANDARD_BADGE
   },
   {
     slug: "forearm-stretch",
@@ -885,4 +886,10 @@ export function resolveCoachVideosForActions(
     }
   }
   return out;
+}
+
+/** Static first-second still for a clip (≤32KB webp), used as <video poster> and small previews
+ *  instead of the 0.1–1.3MB animated webp. Generated next to every mp4 (docs/media-sources.md). */
+export function posterUrlFor(video: Pick<CoachVideoMeta, "mp4Url">): string {
+  return video.mp4Url.replace(/\.mp4$/, ".poster.webp");
 }

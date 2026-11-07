@@ -12,7 +12,7 @@ import { DEFAULT_EQUIPMENT } from "@/features/gym/demo";
 import { readStoredLayout, placementProblem, catalogMap } from "@/features/gym/layout";
 import { layoutLimitProblem, planGymImport } from "@/features/programs/gymImport";
 import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
-import { COACH_VIDEOS, resolveCoachVideo } from "@/lib/shared/coachVideo";
+import { COACH_VIDEOS, posterUrlFor, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
 import { HOME_PROGRAM_SLUGS, ONBOARDING_PROGRAMS, buildOnboardingAiContext, normalizeOnboardingAnswers, onboardingConstraints, onboardingDays, onboardingGoals, onboardingLocations, onboardingMinutes, recommendPrograms, programDaysPerWeek } from "@/lib/shared/onboarding";
@@ -152,11 +152,17 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
   assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
   assert.equal(COACH_VIDEOS.length, 132); // 87 + 45 home B-style
   for (const cv of COACH_VIDEOS) {
-    assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= (cv.badgeLabel ? 4 : 10), `${cv.slug} duration`);
+    assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= (cv.badgeLabel ? 2 : 10), `${cv.slug} duration`);
+    // Self-generated B demos are seamless loops of ONE real rep (wall-ball ≈2.3 s); the declared
+    // duration is the real rep length, not a padded 4 s minimum.
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
       assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
-      assert.ok(fs.statSync(`public${u}`).size > 30_000, `too small public${u}`);
+      assert.ok(fs.statSync(`public${u}`).size > 20_000, `too small public${u}`);
     }
+    // QA 1107: every clip has a static poster ≤200KB (posters used to be the animated webp).
+    const poster = `public${posterUrlFor(cv)}`;
+    assert.ok(fs.existsSync(poster), `missing poster ${poster}`);
+    assert.ok(fs.statSync(poster).size <= 200_000, `poster too big ${poster}`);
   }
   for (const p of coachProgramSeed) {
     for (const d of p.days) {

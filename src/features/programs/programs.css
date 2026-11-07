@@ -604,3 +604,6 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: var(--btn-md); }
 }
 .pg-filters-compact .pg-filter-quick::-webkit-scrollbar { display: none; }
 .pg-filters-compact .pg-chip { flex: none; }
+
+/* QA 1107 #4: unit captions in a section title are explanatory text, not a second heading. */
+.pg-section > h2 small.pg-unit { font-weight: 400; }

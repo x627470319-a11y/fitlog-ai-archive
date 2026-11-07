@@ -9,7 +9,7 @@ const OUT=process.env.OUT||'tmp/qa/lint', TAG=process.env.TAG||'run';
 fs.mkdirSync(OUT+'/shots',{recursive:true});
 const WIDTHS=(process.env.WIDTHS||'360,375,390,454,717,800').split(',').map(Number);
 const SCALES=(process.env.SCALES||'100,150').split(',').map(Number);
-const ROUTES=(process.env.ROUTES||'/,HOMEFOLD,/training,REMIND,GUIDE,GYM3D,GYM2D,GYMLIST,GYMMUSCLE,/training/gym?mode=program&layout=minimal,STR:/training/gym?mode=program&layout=minimal,STR:FOCUS,MDRAWER,FOCUS,/food,/foods,/exercises,/plan,/programs,PDETAIL,PMINE,/programs/diet,/settings,/settings/theme,/onboarding,/upgrade,EMPTY:/,EMPTY:/training,EMPTY:/food,/login,/register,/forgot-password,/reset-password,/welcome').split(',');
+const ROUTES=(process.env.ROUTES||'/,HOMEFOLD,/training,REMIND,GUIDE,GYM3D,GYM2D,GYMLIST,GYMMUSCLE,/training/gym?mode=program&layout=minimal,STR:/training/gym?mode=program&layout=minimal,STR:FOCUS,MDRAWER,FOCUS,/food,/foods,/exercises,/plan,/programs,PDETAIL,PMINE,/programs/diet,/settings,/settings/theme,/onboarding,/upgrade,EMPTY:/,EMPTY:/training,EMPTY:/food,/login,/register,/forgot-password,/reset-password,/welcome,/privacy,/credits,/account-deletion').split(',');
 const SHOTS_ALL=process.env.SHOTS_ALL?process.env.SHOTS_ALL.split(',').map(Number):[];
 const UA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const b=await launch();

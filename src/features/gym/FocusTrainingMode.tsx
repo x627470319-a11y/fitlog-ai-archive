@@ -4,7 +4,7 @@ import { Timer as LuTimer } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { resolveStandardDemoVideo, resolveCoachVideo } from "@/lib/shared/coachVideo";
+import { resolveStandardDemoVideo, resolveCoachVideo, posterUrlFor } from "@/lib/shared/coachVideo";
 import { assetPath } from "@/lib/shared/basePath";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
@@ -166,13 +166,13 @@ export function FocusTrainingMode(props: Props) {
           <div className="fm-next-list">
             {sameExerciseNext ? (
               <div className="fm-next" data-testid="focus-next-set">
-                {demo ? <img src={`${assetPath(demo.webpUrl)}${mediaV}`} alt="" /> : <span className="fm-next-ph" />}
+                {demo ? <img src={`${assetPath(posterUrlFor(demo))}${mediaV}`} alt="" loading="lazy" decoding="async" /> : <span className="fm-next-ph" />}
                 <div><small>下一组</small><strong>{step.name} · 第 {setNum}/{step.targetSets} 组</strong><em>{dose}</em></div>
               </div>
             ) : null}
             {nextStep ? (
               <div className="fm-next" data-testid="focus-next-exercise">
-                {demoFor(nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(demoFor(nextStep.name, nextStep.exerciseName)!.webpUrl)}${mediaV}`} alt="" /> : <span className="fm-next-ph" />}
+                {demoFor(nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(posterUrlFor(demoFor(nextStep.name, nextStep.exerciseName)!))}${mediaV}`} alt="" loading="lazy" decoding="async" /> : <span className="fm-next-ph" />}
                 <div><small>下一动作</small><strong>{nextStep.name}</strong>
                   <em>{formatSetLoad((nextStep.mode ?? "load") === "load" ? nextStep.defaultWeight : 0, nextStep.defaultReps, nextStep.mode ?? "load")}</em></div>
               </div>
@@ -191,7 +191,7 @@ export function FocusTrainingMode(props: Props) {
                 <img src={`${assetPath(demo.webpUrl)}${mediaV}`} alt={`${step.name} 动作演示`}
                   onLoad={() => setDemoLoaded(true)} onError={() => setDemoLoaded(true)} />
               ) : (
-                <video key={demo.mp4Url} src={`${assetPath(demo.mp4Url)}${mediaV}`} poster={`${assetPath(demo.webpUrl)}${mediaV}`}
+                <video key={demo.mp4Url} src={`${assetPath(demo.mp4Url)}${mediaV}`} poster={`${assetPath(posterUrlFor(demo))}${mediaV}`}
                   autoPlay muted loop playsInline preload="auto" aria-label={`${step.name} 动作演示`}
                   onLoadedData={() => setDemoLoaded(true)} onError={() => setVideoFailed(true)} />
               )
