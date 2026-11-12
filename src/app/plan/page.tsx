@@ -202,7 +202,7 @@ export default function PlanPage() {
 
                   {day.tips.length ? (
                     <div className="plan-tip-list is-compact">
-                      {day.tips.slice(0, 2).map((tip) => (
+                      {Array.from(new Set([day.cardio, ...day.tips].filter(Boolean))).map((tip) => (
                         <p key={tip}>
                           <ShieldCheck size={14} />
                           {tip}

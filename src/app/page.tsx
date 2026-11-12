@@ -78,7 +78,7 @@ export default function DashboardPage() {
       setData(cached);
     }
 
-    fetch(apiPath("/dashboard"))
+    fetch(apiPath("/dashboard?timeZone=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)))
       .then((response) => {
         if (response.status === 401) {
           window.location.assign(appPath("/login?next=/"));

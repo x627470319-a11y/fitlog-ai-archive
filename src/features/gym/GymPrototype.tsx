@@ -998,6 +998,7 @@ export function GymPrototype() {
     return set;
   }, [activeProgram, activeDay, selected]);
 
+  const setSaveInFlight = useRef(false);
   const logRealTrainingSet = useCallback(async (payload: {
     machine: GymEquipment;
     actionId: string;
@@ -1011,6 +1012,9 @@ export function GymPrototype() {
     /** Muscle group from the exercise data (e.g. 胸 for 俯卧撑); falls back to the action on the machine, then the zone. */
     muscleGroup?: string | null;
   }) => {
+    if (setSaveInFlight.current) return false;
+    setSaveInFlight.current = true;
+    try {
     const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
     const machineAction = machine.actions.find(a => a.id === actionId && a.name === actionName)
       ?? machine.actions.find(a => a.name === actionName || (progEx && a.name === progEx.exercise_name));
@@ -1076,6 +1080,7 @@ export function GymPrototype() {
       return true;
     }
     return false;
+    } finally { setSaveInFlight.current = false; }
   }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise, ensureWorkoutSessionStarted, trainingLogs]);
 
   const sceneState = useMemo(
@@ -2133,7 +2138,7 @@ function MachinePanel({
     if (loggingSet) return;
     const w = mode === "load" ? Math.max(0, Number(weight) || 0) : 0;
     const r = Math.max(1, Math.round(Number(reps) || (progEx?.reps ?? 10)));
-    const m = Math.max(1, Math.round(Number(minutes) || 5));
+    const m = Math.max(0.5, Number(minutes) || 5);
     const sec = Math.max(1, Math.round(Number(seconds) || 30));
     setLoggingSet(true);
     try {

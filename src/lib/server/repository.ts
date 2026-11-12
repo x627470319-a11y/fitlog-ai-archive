@@ -4,7 +4,7 @@ import { ensureTrainingLogClientId } from "@/lib/server/offlineSync";
 import { getDb } from "@/lib/server/db";
 import { normalizeEmail, publicUserFromRow } from "@/lib/server/auth";
 import { buildInstantCoachAdvice } from "@/lib/shared/coachAdvice";
-import { lastNDays, todayLocalDate } from "@/lib/shared/date";
+import { formatLocalDate, lastNDays, todayLocalDate } from "@/lib/shared/date";
 import {
   calculateBmr,
   calculateDailyActivityCalories,
@@ -1427,10 +1427,10 @@ export function recordAiUsage(input: {
   );
 }
 
-export function getDashboardData(userId: number): DashboardData {
+export function getDashboardData(userId: number, timeZone?: string): DashboardData {
   const db = getDb();
-  const today = todayLocalDate();
-  const days = lastNDays(7);
+  const today = timeZone ? formatLocalDate(new Date(), timeZone) : todayLocalDate();
+  const days = lastNDays(7, timeZone);
   const settings = getSettings(userId);
 
   const todayFood = db.prepare(`
@@ -1513,7 +1513,7 @@ export function getDashboardData(userId: number): DashboardData {
   );
   const totalBurn = dailyActivityCalories + exerciseCalories;
   const burnRange = estimateBurnRange(totalBurn);
-  const dayProgress = getLocalDayProgress();
+  const dayProgress = getLocalDayProgress(new Date(), timeZone);
   const burnSoFar = dailyActivityCalories * dayProgress + exerciseCalories;
   const calorieBalance = todayFood.calories - totalBurn;
   const calorieDeficit = totalBurn - todayFood.calories;

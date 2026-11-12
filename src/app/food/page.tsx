@@ -104,6 +104,7 @@ const QUICK_FOOD_PAGE = 8;
 
 export default function FoodPage() {
   const draftHydratedRef = useRef(false);
+  const itemWeightBases = useRef(new WeakMap<MealAnalysisItem, MealAnalysisItem>());
   const [date, setDate] = useState(todayLocalDate());
   const [mealType, setMealType] = useState<MealType>("午餐");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -315,7 +316,7 @@ export default function FoodPage() {
 
   async function loadSaveFeedback(): Promise<SaveFeedback | null> {
     try {
-      const response = await fetch(apiPath("/dashboard"));
+      const response = await fetch(apiPath("/dashboard?timeZone=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)));
       if (!response.ok) return null;
 
       const data = (await response.json()) as DashboardData;
@@ -511,16 +512,19 @@ export default function FoodPage() {
   }
 
   function updateItem(index: number, key: keyof MealAnalysisItem, value: string) {
-    setItems((current) =>
-      current.map((item, itemIndex) =>
-        itemIndex === index
-          ? {
-              ...item,
-              [key]: key === "name" ? value : cleanNumber(value)
-            }
-          : item
-      )
-    );
+    setItems(current => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      const basis = itemWeightBases.current.get(item) ?? item;
+      const next = { ...item, [key]: key === "name" ? value : cleanNumber(value) };
+      if (key === "estimated_weight_g" && basis.estimated_weight_g > 0) {
+        const ratio = cleanNumber(value) / basis.estimated_weight_g;
+        for (const nutrient of ["calories", "protein", "carbs", "fat"] as const) {
+          next[nutrient] = basis[nutrient] * ratio;
+        }
+      }
+      itemWeightBases.current.set(next, key === "estimated_weight_g" ? basis : next);
+      return next;
+    }));
   }
 
   function addItem() {

@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       sets: Math.max(0, Math.round(toNumber(body.sets, 0))),
       reps: Math.max(0, Math.round(toNumber(body.reps, 0))),
       weight_kg: Math.max(0, toNumber(body.weight_kg, 0)),
-      duration_minutes: Math.max(0, Math.round(toNumber(body.duration_minutes, 0))),
+      duration_minutes: Math.max(0, toNumber(body.duration_minutes, 0)),
       note: typeof body.note === "string" ? body.note.trim() : "",
       save_template: Boolean(body.save_template),
       template_name: typeof body.template_name === "string" ? body.template_name.trim() : "",
