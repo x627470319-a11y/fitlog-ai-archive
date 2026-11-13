@@ -46,9 +46,9 @@ export function estimateTrainingCalories(input: {
   return (Math.max(1, met - 1) * 3.5 * input.weight_kg * input.duration_minutes) / 200;
 }
 
-export function getLocalDayProgress(now = new Date()) {
+export function getLocalDayProgress(now = new Date(), timeZone = "Asia/Shanghai") {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Shanghai",
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23"

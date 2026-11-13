@@ -15,6 +15,8 @@ import type { QuotaSummary, TrainingPlan, TrainingPlanDay, TrainingPlanDraft, Tr
 
 export default function PlanPage() {
   const router = useRouter();
+  const [hasCurrentPlan, setHasCurrentPlan] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [plan, setPlan] = useState<TrainingPlan | null>(() => readSwrCacheInitial<TrainingPlan | null>("training:plan", null));
   const [quota, setQuota] = useState<QuotaSummary | null>(() => readSwrCacheInitial<QuotaSummary | null>("food:quota", null));
   const [loading, setLoading] = useState(() => !hasSwrCacheInitial("training:plan"));
@@ -128,7 +130,8 @@ export default function PlanPage() {
       <TrainingViews active="plan" />
 
       {/* 燃记教练计划（内测）：只对内测名单显示，加入过计划才出现 */}
-      <MyProgramToday variant="plan" />
+      <MyProgramToday variant="plan" onPlanAvailable={setHasCurrentPlan} />
+      {hasCurrentPlan ? <section className="panel"><p>上方是当前执行的计划。下方规则建议仅作备选，不会自动替换当前计划。</p><button className="mini-action" type="button" aria-expanded={showSuggestions} onClick={() => setShowSuggestions(v => !v)}>{showSuggestions ? "收起备选建议" : "查看备选训练建议"}</button></section> : null}
 
       {loading ? (
         <section className="panel">
@@ -139,7 +142,7 @@ export default function PlanPage() {
       {error ? <ErrorBlock message={error} /> : null}
       {message ? <div className="inline-message">{message}</div> : null}
 
-      {plan ? (
+      {plan && (!hasCurrentPlan || showSuggestions) ? (
         <>
           <section className="plan-hero is-compact" data-testid="plan-hero-card">
             <div className="plan-hero-top">
@@ -202,7 +205,7 @@ export default function PlanPage() {
 
                   {day.tips.length ? (
                     <div className="plan-tip-list is-compact">
-                      {day.tips.slice(0, 2).map((tip) => (
+                      {Array.from(new Set([day.cardio, ...day.tips].filter(Boolean))).map((tip) => (
                         <p key={tip}>
                           <ShieldCheck size={14} />
                           {tip}

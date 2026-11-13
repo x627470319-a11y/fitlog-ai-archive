@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library, AlarmClock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -22,7 +22,9 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<UserSettings | null>(() => readSwrCacheInitial<UserSettings | null>("user:settings", null));
   const [weightLogs, setWeightLogs] = useState<WeightLog[]>(() => readSwrCacheInitial<WeightLog[]>("weight:logs", []));
   const [weightDate, setWeightDate] = useState(todayLocalDate());
-  const [weightValue, setWeightValue] = useState(() => Number(readSwrCacheInitial<UserSettings | null>("user:settings", null)?.weight_kg ?? 0));
+  const [weightValue, setWeightValue] = useState(() => String(readSwrCacheInitial<UserSettings | null>("user:settings", null)?.weight_kg ?? ""));
+  const [weightError, setWeightError] = useState("");
+  const weightInput = useRef<HTMLInputElement>(null);
   const [deletingWeightDate, setDeletingWeightDate] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -38,14 +40,14 @@ export default function SettingsPage() {
     const cached = readSwrCache<UserSettings>("user:settings");
     if (cached) {
       setSettings(cached);
-      setWeightValue(Number(cached.weight_kg ?? 0));
+      setWeightValue(String(cached.weight_kg ?? ""));
     }
     try {
       const response = await fetch(apiPath("/settings"));
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "设置加载失败");
       setSettings(data.settings);
-      setWeightValue(Number(data.settings?.weight_kg ?? 0));
+      setWeightValue(String(data.settings?.weight_kg ?? ""));
       writeSwrCache("user:settings", data.settings);
     } catch (loadError) {
       if (!cached) {
@@ -89,7 +91,7 @@ export default function SettingsPage() {
       const response = await fetch(apiPath("/settings"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings)
+        body: JSON.stringify({ ...settings, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败");
@@ -122,15 +124,19 @@ export default function SettingsPage() {
 
   async function saveWeightLog(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setWeightError("");
+    const value = weightValue.trim() === "" ? NaN : Number(weightValue);
+    if (!Number.isFinite(value) || value < 30 || value > 250) {
+      setWeightError("请填写30–250 kg之间的体重。"); weightInput.current?.focus(); return;
+    }
     setWeightBusy(true);
-    setError("");
     setMessage("");
 
     try {
       const response = await fetch(apiPath("/weight/logs"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: weightDate, weight_kg: weightValue })
+        body: JSON.stringify({ date: weightDate, weight_kg: value, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "体重记录保存失败");
@@ -141,7 +147,7 @@ export default function SettingsPage() {
       }
       setMessage("体重记录已保存，首页体重趋势会同步更新。");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "体重记录保存失败");
+      setWeightError(saveError instanceof Error ? saveError.message : "体重记录保存失败");
     } finally {
       setWeightBusy(false);
     }
@@ -329,18 +335,19 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <form className="inline-weight-form" onSubmit={saveWeightLog}>
+          <form className="inline-weight-form" onSubmit={saveWeightLog} noValidate>
             <label>
               <span>日期</span>
               <input type="date" value={weightDate} onChange={(event) => setWeightDate(event.target.value)} />
             </label>
-            <NumberField label="体重 kg" value={weightValue || settings.weight_kg} onChange={setWeightValue} />
+            <label><span>体重 kg</span><input ref={weightInput} type="number" inputMode="decimal" min="30" max="250" step="0.1" value={weightValue} onChange={event => { setWeightValue(event.target.value); setWeightError(""); }} aria-invalid={!!weightError} aria-describedby={weightError ? "weight-record-error" : undefined} /></label>
             <button className="button secondary" type="submit" disabled={weightBusy}>
               <Plus size={16} />
               {weightBusy ? "保存中..." : "保存体重"}
             </button>
           </form>
 
+          {weightError ? <p id="weight-record-error" role="alert" className="field-invalid">{weightError}</p> : null}
           <div className="weight-log-list">
             {weightLogs.length ? (
               weightLogs.map((log) => (

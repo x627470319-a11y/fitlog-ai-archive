@@ -8,6 +8,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "check:flows": "node scripts/check-daily-flows.cjs && node scripts/check-service-worker-cache.cjs",
     "check:foods": "node scripts/check-food-library.mjs",
     "check:live": "node scripts/check-live.mjs",
     "reset-password": "node scripts/reset-password.mjs",
@@ -18,12 +19,13 @@
     "test:gym-sets": "npx --yes esbuild@0.25.10 scripts/gym/test-completed-sets.ts --bundle --platform=node --format=cjs --log-level=error --outfile=tmp/test-completed-sets.cjs && node tmp/test-completed-sets.cjs",
     "qa:mobile": "node tools/qa/speclint.mjs",
     "test": "npm run -s test:programs && npm run -s test:gym-sets",
-    "predeploy:check": "bash deploy/predeploy-check.sh"
+    "predeploy:check": "bash deploy/predeploy-check.sh",
+    "check:risks": "node scripts/check-remaining-risks.cjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",
     "lucide-react": "^0.468.0",
-    "next": "^16.3.8",
+    "next": "16.4.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "three": "0.186.0"
@@ -34,6 +36,7 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "@types/three": "0.186.0",
+    "fake-indexeddb": "6.2.8",
     "typescript": "^5.7.2"
   },
   "overrides": {

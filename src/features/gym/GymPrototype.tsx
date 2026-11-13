@@ -7,11 +7,13 @@ import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo, resolveCoachVideosForActions, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
+import { Bell, BellOff, Bookmark, Box, Check, ChevronDown, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
 
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { GymHeaderNav } from "@/components/GymHeaderNav";
+import { accountOwner } from "@/lib/client/accountOwner";
+import { newClientId } from "@/lib/client/offlineQueue";
 import { WORKOUT_MAX_SEC, formatWorkoutClock } from "./workoutClock";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
@@ -27,6 +29,7 @@ import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, ty
 import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
+import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
 import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
 import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
 import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
@@ -202,12 +205,15 @@ export function GymPrototype() {
 
   // 燃记教练计划跟练 state
   const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
+  const [programOwnerId, setProgramOwnerId] = useState<number | null>(null);
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
   const [selectedMuscle, setSelectedMuscle] = useState<GymMuscleFilterId>("all");
   const [selectedSubMuscle, setSelectedSubMuscle] = useState<string>("all");
-  const [muscleNavCollapsed, setMuscleNavCollapsed] = useState<boolean>(false);
+  const [muscleNavCollapsed, setMuscleNavCollapsed] = useState<boolean>(true);
+  const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);
+  const equipmentToggleRef = useRef<HTMLButtonElement>(null);
   const [minimalMode, setMinimalMode] = useState<boolean>(true);
   const setLayoutModePersisted = useCallback((nextMinimal: boolean) => {
     setMinimalMode(nextMinimal);
@@ -232,6 +238,10 @@ export function GymPrototype() {
     accumulatedSec: 0,
     paused: false,
   }));
+  const timerOwner = useRef<number | null>(null);
+  const timerClientId = useRef(newClientId());
+  const endingWorkout = useRef(false);
+  const timerKey = () => `fitlog_active_workout_v2:${timerOwner.current}`;
   const [workoutElapsedSec, setWorkoutElapsedSec] = useState<number>(0);
   const deepLinkTargetRef = useRef<{ machine?: string | null; action?: string | null; muscle?: string | null } | null>(null);
   const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
@@ -253,10 +263,13 @@ export function GymPrototype() {
   const [renamingSlot, setRenamingSlot] = useState<GymSlotIndex | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>("");
   const initialProgramModeRef = useRef(false);
+  const requestedProgramIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
+      const requested = Number(sp.get("programId"));
+      if (Number.isSafeInteger(requested) && requested > 0) requestedProgramIdRef.current = requested;
       if (sp.get("mode") === "program") {
         setFilterMode("steps");
         initialProgramModeRef.current = true;
@@ -289,23 +302,6 @@ export function GymPrototype() {
         setSelectedMuscle(muscleParam as GymMuscleFilterId);
         setMuscleNavCollapsed(false);
       }
-      const savedWorkoutRaw = window.localStorage.getItem("fitlog_active_workout_start_v1");
-      if (savedWorkoutRaw) {
-        const parsed = JSON.parse(savedWorkoutRaw);
-        const staleSec = parsed && typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec + (!parsed.paused && typeof parsed.startedAt === "number" ? Math.floor((Date.now() - parsed.startedAt) / 1000) : 0) : 0;
-        if (parsed && parsed.date === todayLocalDate() && staleSec > WORKOUT_MAX_SEC) {
-          // 旧会话忘了结束（如 600+ 分钟）：自动结束，不再显示超长「训练中」。
-          window.localStorage.removeItem("fitlog_active_workout_start_v1");
-          setUpgradeNotice("上次训练超过 4 小时未结束，已自动结束计时。");
-        } else if (parsed && parsed.date === todayLocalDate()) {
-          setWorkoutTimer({
-            date: parsed.date,
-            startedAt: typeof parsed.startedAt === "number" ? parsed.startedAt : null,
-            accumulatedSec: typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec : 0,
-            paused: Boolean(parsed.paused),
-          });
-        }
-      }
     } catch { /* ignore */ }
   }, []);
 
@@ -316,39 +312,35 @@ export function GymPrototype() {
     if (cachedLogs) setTrainingLogs(cachedLogs);
     if (cachedProgs) {
       setUserPrograms(cachedProgs);
-      if (cachedProgs.length) {
-        const firstProg = cachedProgs[0];
-        setActiveProgramId(firstProg.id);
-        const wd = weekdayIndex(new Date());
-        const schedDay = firstProg.data.schedule[wd];
-        const fallbackDay = firstProg.data.days[0]?.day_index ?? 1;
-        setActiveDayIndex(schedDay ?? fallbackDay);
-      }
     }
 
     checkProgramsAccess().then(async (ok) => {
       if (!ok) {
         // 无计划权限也要拉今日训练记录：「今日已完成组数」以数据库为准，刷新不清零。
-        const lRes = await fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : null).catch(() => null);
+        const lRes = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : null).catch(() => null);
         if (!alive || !lRes) return;
-        const nextLogs = (lRes.logs ?? []) as TrainingLog[];
+        const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
         setTrainingLogs(nextLogs);
         writeSwrCache("training:logs", nextLogs);
         return;
       }
       const [mRes, lRes] = await Promise.all([
         fetch(apiPath("/programs/mine")).then(r => r.ok ? r.json() : { programs: [] }).catch(() => ({ programs: [] })),
-        fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
+        fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
       ]);
       if (!alive) return;
       const progs = (mRes.programs ?? []) as UserProgram[];
-      const nextLogs = (lRes.logs ?? []) as TrainingLog[];
+      const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
       setUserPrograms(progs);
       setTrainingLogs(nextLogs);
       writeSwrCache("programs:mine", progs);
       writeSwrCache("training:logs", nextLogs);
       if (progs.length) {
-        const firstProg = progs[0];
+        const owner = Number(mRes.user_id);
+        if (Number.isSafeInteger(owner)) setProgramOwnerId(owner);
+        const preferred = requestedProgramIdRef.current ?? readActiveProgram(owner);
+        const firstProg = progs.find(p => p.id === preferred) ?? progs[0];
+        if (Number.isSafeInteger(owner)) writeActiveProgram(owner, firstProg.id);
         setActiveProgramId(firstProg.id);
         const wd = weekdayIndex(new Date());
         const schedDay = firstProg.data.schedule[wd];
@@ -402,7 +394,7 @@ export function GymPrototype() {
   }, []);
 
   const activeProgram = useMemo(
-    () => userPrograms.find(p => p.id === activeProgramId) ?? userPrograms[0] ?? null,
+    () => userPrograms.find(p => p.id === activeProgramId) ?? null,
     [userPrograms, activeProgramId]
   );
   const todayScheduledDayIndex = useMemo(() => {
@@ -459,55 +451,95 @@ export function GymPrototype() {
       .reduce((sum, l) => sum + Math.max(1, l.sets || 1), 0);
   }, [trainingLogs, todayStr]);
 
+  useEffect(() => {
+    let alive = true;
+    const restore = (id: number | null) => {
+      if (!alive || !id) return;
+      timerOwner.current = id;
+      try {
+        const raw = localStorage.getItem(`fitlog_active_workout_v2:${id}`);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.date) || !Number.isFinite(parsed.accumulatedSec) || parsed.accumulatedSec < 0) return;
+        timerClientId.current = typeof parsed.client_id === "string" ? parsed.client_id : newClientId();
+        const extra = !parsed.paused && typeof parsed.startedAt === "number" ? Math.max(0, Math.floor((Date.now()-parsed.startedAt)/1000)) : 0;
+        // Retain an unfinished prior-day workout instead of silently throwing its duration away.
+        const capped = parsed.accumulatedSec + extra > WORKOUT_MAX_SEC;
+        setWorkoutTimer({ date: parsed.date, startedAt: capped ? null : parsed.startedAt, accumulatedSec: capped ? WORKOUT_MAX_SEC : parsed.accumulatedSec, paused: capped || Boolean(parsed.paused) });
+        if (capped) setUpgradeNotice("上次计时已暂停在 4 小时，请结束保存后开始新训练。");
+      } catch { /* retain malformed legacy storage for manual recovery */ }
+    };
+    fetch(apiPath("/auth/me")).then(r => r.json()).then(data => restore(Number(data.user?.id) || null)).catch(() => restore(accountOwner()));
+    return () => { alive = false; };
+  }, []);
+
   const ensureWorkoutSessionStarted = useCallback(() => {
+    if (endingWorkout.current || !timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("请联网确认当前账号后开始训练。"); return; }
     setWorkoutTimer(prev => {
       const today = todayLocalDate();
-      if (prev.date === today && prev.startedAt !== null && !prev.paused) {
+      if (prev.startedAt !== null && !prev.paused) {
         return prev;
       }
       const next = {
-        date: today,
+        date: prev.accumulatedSec > 0 ? prev.date : today,
         startedAt: Date.now(),
-        accumulatedSec: prev.date === today ? prev.accumulatedSec : 0,
+        accumulatedSec: prev.accumulatedSec,
         paused: false,
       };
       try {
-        window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(next));
+        window.localStorage.setItem(timerKey(), JSON.stringify({ ...next, client_id: timerClientId.current }));
       } catch { /* ignore */ }
       return next;
     });
   }, []);
 
   const toggleWorkoutSessionPause = useCallback(() => {
+    if (endingWorkout.current || !timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("请联网确认当前账号后开始训练。"); return; }
     setWorkoutTimer(prev => {
       const today = todayLocalDate();
       if (prev.startedAt === null && prev.accumulatedSec === 0) {
         const started = { date: today, startedAt: Date.now(), accumulatedSec: 0, paused: false };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(started)); } catch { /* ignore */ }
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...started, client_id: timerClientId.current })); } catch { /* ignore */ }
         return started;
       }
       if (prev.paused) {
-        const resumed = { ...prev, date: today, startedAt: Date.now(), paused: false };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(resumed)); } catch { /* ignore */ }
+        const resumed = { ...prev, startedAt: Date.now(), paused: false };
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...resumed, client_id: timerClientId.current })); } catch { /* ignore */ }
         return resumed;
       }
       const extra = prev.startedAt ? Math.max(0, Math.floor((Date.now() - prev.startedAt) / 1000)) : 0;
       const pausedState = {
-        date: today,
+        date: prev.date,
         startedAt: null,
         accumulatedSec: prev.accumulatedSec + extra,
         paused: true,
       };
-      try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(pausedState)); } catch { /* ignore */ }
+      try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...pausedState, client_id: timerClientId.current })); } catch { /* ignore */ }
       return pausedState;
     });
   }, []);
 
-  const endWorkoutSession = useCallback(() => {
-    try { window.localStorage.removeItem("fitlog_active_workout_start_v1"); } catch { /* ignore */ }
-    setWorkoutTimer({ date: todayLocalDate(), startedAt: null, accumulatedSec: 0, paused: false });
-    setWorkoutElapsedSec(0);
-  }, []);
+  const endWorkoutSession = useCallback(async () => {
+    if (endingWorkout.current) return;
+    if (!timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("账号已切换，请切回原账号保存训练。"); return; }
+    const seconds = Math.min(WORKOUT_MAX_SEC, workoutTimer.accumulatedSec + (!workoutTimer.paused && workoutTimer.startedAt ? Math.max(0,Math.floor((Date.now()-workoutTimer.startedAt)/1000)) : 0));
+    if (seconds < 1) { setUpgradeNotice("计时不足 1 秒，请稍后结束。"); return; }
+    endingWorkout.current = true;
+    const paused = { ...workoutTimer, startedAt: null, accumulatedSec: seconds, paused: true };
+    setWorkoutTimer(paused);
+    try {
+      localStorage.setItem(timerKey(),JSON.stringify({ ...paused, client_id: timerClientId.current }));
+      const response = await fetch(apiPath("/training/sessions"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: paused.date, duration_seconds: seconds, client_id: timerClientId.current }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "训练计时保存失败");
+      localStorage.removeItem(timerKey());
+      timerClientId.current = newClientId();
+      setWorkoutTimer({ date: todayLocalDate(), startedAt: null, accumulatedSec: 0, paused: false });
+      setWorkoutElapsedSec(0);
+      setUpgradeNotice(data.queued ? "整场计时已保存在本机，联网后自动同步。" : "整场训练计时已保存，可在训练页查看。");
+    } catch (error) { setUpgradeNotice(error instanceof Error ? error.message : "保存失败，计时已暂停，请重试结束训练。"); }
+    finally { endingWorkout.current = false; }
+  }, [workoutTimer]);
 
   useEffect(() => {
     const computeElapsed = () => {
@@ -519,7 +551,7 @@ export function GymPrototype() {
       if (total > WORKOUT_MAX_SEC) {
         // 超过上限自动暂停在上限，避免挂机一夜显示 600+ 分钟。
         const capped = { date: workoutTimer.date, startedAt: null, accumulatedSec: WORKOUT_MAX_SEC, paused: true };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(capped)); } catch { /* ignore */ }
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...capped, client_id: timerClientId.current })); } catch { /* ignore */ }
         setWorkoutTimer(capped);
         setUpgradeNotice("训练计时已超过 4 小时，已自动暂停；可在「…」里结束训练。");
         return;
@@ -552,7 +584,6 @@ export function GymPrototype() {
       window.localStorage.setItem("fitlog_gym_view_mode_v1", next);
     } catch { /* ignore */ }
   }
-  const selectMachine = useCallback((id: string) => { setSelectedId(id); setFocusId(id); }, []);
   const fallBack = useCallback(() => { setUnavailable(true); setExitingView(null); setView("2d"); }, []);
   const addRecord = useCallback((record: Omit<DemoSet, "id">) => {
     setRecords(current => [...current, { ...record, id: (current.at(-1)?.id ?? 0) + 1 }]);
@@ -571,6 +602,17 @@ export function GymPrototype() {
   const selectedActionName = selected ? (selected.actions.find(a => a.id === effectiveActionId) ?? defaultSelectedAction ?? selected.actions[0])?.name : undefined;
   const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
+  const selectMachine = useCallback((id: string) => {
+    setSelectedId(id);
+    setFocusId(id);
+    if (selectedMuscle === "all") return;
+    const matching = machines.find((machine) => machine.id === id)?.actions
+      .filter((action) => actionMatchesMuscleFilter(action, selectedMuscle, selectedSubMuscle)) ?? [];
+    if (matching.length) {
+      setActionByMachine((current) => matching.some((action) => action.id === current[id])
+        ? current : { ...current, [id]: matching[0].id });
+    }
+  }, [machines, selectedMuscle, selectedSubMuscle]);
   const [demoSheetTarget, setDemoSheetTarget] = useState<ExerciseDemoTarget | null>(null);
 
 
@@ -998,6 +1040,7 @@ export function GymPrototype() {
     return set;
   }, [activeProgram, activeDay, selected]);
 
+  const setSaveInFlight = useRef(false);
   const logRealTrainingSet = useCallback(async (payload: {
     machine: GymEquipment;
     actionId: string;
@@ -1011,6 +1054,9 @@ export function GymPrototype() {
     /** Muscle group from the exercise data (e.g. 胸 for 俯卧撑); falls back to the action on the machine, then the zone. */
     muscleGroup?: string | null;
   }) => {
+    if (setSaveInFlight.current) return false;
+    setSaveInFlight.current = true;
+    try {
     const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
     const machineAction = machine.actions.find(a => a.id === actionId && a.name === actionName)
       ?? machine.actions.find(a => a.name === actionName || (progEx && a.name === progEx.exercise_name));
@@ -1028,7 +1074,7 @@ export function GymPrototype() {
       minutes: mode === "timed" ? minutes : 0,
       seconds: mode === "hold" ? seconds : 0
     });
-    const res = await fetch(apiPath("/training/logs"), {
+    const res = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1076,6 +1122,7 @@ export function GymPrototype() {
       return true;
     }
     return false;
+    } finally { setSaveInFlight.current = false; }
   }, [addRecord, activeProgram, activeDay, getTodaySetsForExercise, ensureWorkoutSessionStarted, trainingLogs]);
 
   const sceneState = useMemo(
@@ -1227,14 +1274,17 @@ export function GymPrototype() {
         <MinimalGymView
           dayTitle={activeDay ? activeDay.title.replace(/^Day\s*\d+\s*[·•]?\s*/i, "") : "自由训练"}
           programTitle={activeProgram?.title ?? "未加入训练计划"}
+          notice={upgradeNotice}
+          onDismissNotice={() => setUpgradeNotice(null)}
           workoutElapsedSec={workoutElapsedSec}
           workoutRunning={Boolean(workoutTimer.startedAt && !workoutTimer.paused)}
           workoutPaused={workoutTimer.paused}
           onToggleWorkoutTimer={toggleWorkoutSessionPause}
           onStartWorkoutTimer={ensureWorkoutSessionStarted}
+          onEndWorkout={endWorkoutSession}
           onSwitchToFullVenue={(targetView) => {
             setLayoutModePersisted(false);
-            setMuscleNavCollapsed(false);
+            setMuscleNavCollapsed(true);
             if (targetView) switchView(targetView);
           }}
           steps={minimalSteps}
@@ -1288,9 +1338,9 @@ export function GymPrototype() {
           selectedSubMuscle={selectedSubMuscle}
           activeMachineId={activeId}
           activeActionId={effectiveActionId}
-          onSelectMuscle={(m) => {
+          onSelectMuscle={(m, sub = "all") => {
             setSelectedMuscle(m);
-            setSelectedSubMuscle("all");
+            setSelectedSubMuscle(sub);
           }}
           onSelectSubMuscle={setSelectedSubMuscle}
           onPickMachineAction={(machineId, actionId, actionName) => {
@@ -1345,7 +1395,7 @@ export function GymPrototype() {
   return <div className="page-stack gym-page" data-motion={animate}>
     <header className="gym-compact-header" data-testid="gym-compact-header">
       <div className="gym-compact-nav-wrap">
-        <GymHeaderNav minimal={minimalMode} onSetMinimal={(v) => { setLayoutModePersisted(v); if (!v) setMuscleNavCollapsed(false); }} todaySets={todayCompletedSetsLog.length} />
+        <GymHeaderNav minimal={minimalMode} onSetMinimal={setLayoutModePersisted} todaySets={todayCompletedSetsLog.length} />
       </div>
       <div className="gym-compact-actions">
         <button
@@ -1375,7 +1425,7 @@ export function GymPrototype() {
           onToggleGuide={toggleBeginnerGuide}
           guideTestId="gym-guide-reopen"
           reminderProps={{ programTitle: activeProgram?.title }}
-          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束训练（计时清零）</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
+          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束并保存训练</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
         />
         </div>
       </div>
@@ -1433,6 +1483,7 @@ export function GymPrototype() {
                   const nextProg = userPrograms.find(p => p.id === Number(e.target.value));
                   if (nextProg) {
                     setActiveProgramId(nextProg.id);
+                    if (programOwnerId) writeActiveProgram(programOwnerId, nextProg.id);
                     const wd = weekdayIndex(new Date());
                     setActiveDayIndex(nextProg.data.schedule[wd] ?? nextProg.data.days[0]?.day_index ?? 1);
                   }
@@ -1633,17 +1684,17 @@ export function GymPrototype() {
         programActionIdsByMachine={programActionIdsByMachine}
         hasVideoForAction={(name) => resolveCoachVideo(name) !== null}
         fallbackMachines={machines.length > 0 ? library.catalog : undefined}
-        onSelectMuscle={(m) => {
+        onSelectMuscle={(m, sub = "all") => {
           setSelectedMuscle(m);
-          setSelectedSubMuscle("all");
+          setSelectedSubMuscle(sub);
           if (m !== "all") {
             const firstMatch = machines.find(mac =>
-              mac.actions.some(a => actionMatchesMuscleFilter(a, m, "all"))
+              mac.actions.some(a => actionMatchesMuscleFilter(a, m, sub))
             );
             if (firstMatch) {
               setSelectedId(firstMatch.id);
               setFocusId(firstMatch.id);
-              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, m, "all"));
+              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, m, sub));
               if (act) pickAction(firstMatch.id, act.id);
             }
           }
@@ -1833,6 +1884,14 @@ export function GymPrototype() {
           </div> : null}
           <div className={`gym-picker-wrap${view === "list" ? " is-list-mode" : ""}`} data-testid={view === "list" ? "gym-compact-list-view" : "gym-picker-wrap"}>
             <div className="gym-picker-head">
+              <button ref={equipmentToggleRef} type="button" className="gym-equipment-toggle" aria-expanded={equipmentPickerOpen}
+                aria-controls="gym-equipment-choices" onClick={() => setEquipmentPickerOpen((open) => !open)}>
+                <Dumbbell size={16} /><span>{selected?.name ?? "选择器械"}</span>
+                <span>{equipmentPickerOpen ? "收起" : "换器械"}</span><ChevronDown size={16} />
+              </button>
+            </div>
+            {equipmentPickerOpen ? <>
+            <div className="gym-picker-head">
               <div>
                 <strong>
                   <Dumbbell size={16}/>
@@ -1875,7 +1934,7 @@ export function GymPrototype() {
                 )}
               </div>
             </div>
-            <div className={`gym-picker${view === "list" ? " is-icon-grid" : ""}`} role="group" aria-label="选择器械">
+            <div className={`gym-picker${view === "list" ? " is-icon-grid" : ""}`} id="gym-equipment-choices" role="group" aria-label="选择器械">
               {displayedMachines.map((machine) => {
                 const fullIndex = machines.findIndex(m => m.id === machine.id);
                 const isProg = programEquipmentInfo.placedIds.has(machine.id);
@@ -1887,7 +1946,7 @@ export function GymPrototype() {
                   data-testid={`gym-machine-chip-${machine.id}`}
                   aria-pressed={activeId === machine.id}
                   aria-label={`选择${machine.name}`}
-                  onClick={() => selectMachine(machine.id)}
+                  onClick={() => { selectMachine(machine.id); setEquipmentPickerOpen(false); equipmentToggleRef.current?.focus(); }}
                 >
                   <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
                   <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
@@ -1916,6 +1975,7 @@ export function GymPrototype() {
                 </button>
               ) : null}
             </div>
+            </> : null}
           </div>
           {view !== "list" ? <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p> : null}
         </section>
@@ -2133,7 +2193,7 @@ function MachinePanel({
     if (loggingSet) return;
     const w = mode === "load" ? Math.max(0, Number(weight) || 0) : 0;
     const r = Math.max(1, Math.round(Number(reps) || (progEx?.reps ?? 10)));
-    const m = Math.max(1, Math.round(Number(minutes) || 5));
+    const m = Math.max(0.5, Number(minutes) || 5);
     const sec = Math.max(1, Math.round(Number(seconds) || 30));
     setLoggingSet(true);
     try {

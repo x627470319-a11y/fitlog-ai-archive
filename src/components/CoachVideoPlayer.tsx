@@ -37,6 +37,7 @@ export function CoachVideoPlayer({
   compact?: boolean;
   onExpandModal?: () => void;
 }) {
+  const [mediaDurations, setMediaDurations] = useState<Record<string, number>>({});
   const [mode, setMode] = useState<"mp4" | "loop" | "card" | "regression">("mp4");
   const [fitMode, setFitMode] = useState<"card" | "original">("card");
   const [theaterOpen, setTheaterOpen] = useState(false);
@@ -73,6 +74,8 @@ export function CoachVideoPlayer({
   const hasSpokenAudio = activeVideo.hasAudio !== false && !isStandardDemo;
   const isLandscape = activeVideo.aspect === "16:9";
   const mp4Src = `${assetPath(activeVideo.mp4Url)}?v=${EXERCISE_MEDIA_VERSION}`;
+
+  const durationLabel = mediaDurations[mp4Src] ? ` · ${Math.round(mediaDurations[mp4Src] * 10) / 10}s` : "";
 
   const allStandardInGroup =
     tierAvailableVideos && tierAvailableVideos.length > 0 && tierAvailableVideos.every((v) => v.sourceType === "standard-demo");
@@ -163,8 +166,8 @@ export function CoachVideoPlayer({
                   <span className={`cvp-badge${isStandardDemo ? " is-standard" : ""}`}>
                     <Play size={14} fill="currentColor" />{" "}
                     {isStandardDemo
-                      ? `${activeVideo.badgeLabel} · ${activeVideo.aspect} 原尺寸 · ${activeVideo.durationSec}秒完整示范`
-                      : `${activeVideo.badgeLabel} · 9:16 不裁切原尺寸 (${activeVideo.durationSec}s)`}
+                      ? `${activeVideo.badgeLabel} · ${activeVideo.aspect} 原尺寸${durationLabel}`
+                      : `${activeVideo.badgeLabel} · 9:16 不裁切原尺寸${durationLabel}`}
                   </span>
                   <strong className="cvp-theater-title">{activeVideo.title}</strong>
                 </div>
@@ -202,7 +205,7 @@ export function CoachVideoPlayer({
                         onSelectVideo(v);
                       }}
                     >
-                      {v.title} ({v.durationSec}s)
+                      {v.title}
                     </button>
                   ))}
                 </div>
@@ -222,6 +225,10 @@ export function CoachVideoPlayer({
                   loop
                   muted={hasSpokenAudio ? muted : true}
                   preload="metadata"
+                  onLoadedMetadata={event => {
+                    const duration = event.currentTarget.duration;
+                    if (Number.isFinite(duration) && duration > 0) setMediaDurations(previous => ({ ...previous, [mp4Src]: duration }));
+                  }}
                 />
               </div>
 
@@ -268,8 +275,8 @@ export function CoachVideoPlayer({
           >
             <Play size={14} fill="currentColor" />{" "}
             {isStandardDemo
-              ? `${activeVideo.badgeLabel} · ${activeVideo.durationSec}s`
-              : `教练实拍 · ${activeVideo.durationSec}s`}
+              ? `${activeVideo.badgeLabel}${durationLabel}`
+              : `教练实拍${durationLabel}`}
           </span>
           <strong className="cvp-title">{activeVideo.title}</strong>
           <div className="cvp-head-actions">
@@ -362,7 +369,7 @@ export function CoachVideoPlayer({
                 onSelectVideo(v);
               }}
             >
-              {v.title} ({v.durationSec}s)
+              {v.title}
             </button>
           ))}
         </div>
@@ -385,6 +392,10 @@ export function CoachVideoPlayer({
                 loop
                 muted={hasSpokenAudio ? muted : true}
                 preload="metadata"
+                  onLoadedMetadata={event => {
+                    const duration = event.currentTarget.duration;
+                    if (Number.isFinite(duration) && duration > 0) setMediaDurations(previous => ({ ...previous, [mp4Src]: duration }));
+                  }}
                 onClick={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   const clickY = e.clientY - rect.top;

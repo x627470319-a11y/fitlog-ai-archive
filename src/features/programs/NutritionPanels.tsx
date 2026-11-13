@@ -38,7 +38,7 @@ function ApplyTargets({ target, kg, settings, label }: { target: MacroTarget; kg
     setState("busy"); setError("");
     try {
       const current = (await api<{ settings: UserSettings }>("/settings")).settings;
-      await api("/settings", { method: "PUT", body: JSON.stringify({ ...current, ...next }) });
+      await api("/settings", { method: "PUT", body: JSON.stringify({ ...current, ...next, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       setState("done");
     } catch (e) { setError(e instanceof Error ? e.message : "保存失败"); setState("error"); }
   }

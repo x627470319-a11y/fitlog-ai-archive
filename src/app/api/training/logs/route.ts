@@ -3,7 +3,9 @@ import type { NextRequest } from "next/server";
 import { jsonFromError } from "@/lib/server/api";
 import { requireCurrentUser } from "@/lib/server/auth";
 import { createTrainingLog, getTrainingLogs } from "@/lib/server/repository";
-import { todayLocalDate } from "@/lib/shared/date";
+import { todayLocalDate, lastNDays, validatedTimeZone } from "@/lib/shared/date";
+import { getDb } from "@/lib/server/db";
+import { getWorkoutSessions } from "@/lib/server/workoutSessions";
 import { toNumber } from "@/lib/shared/number";
 import { validateTrainingInput } from "@/lib/shared/limits";
 import type { TrainingType } from "@/lib/shared/types";
@@ -15,7 +17,9 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
-    return NextResponse.json({ logs: getTrainingLogs(user.id, 60) });
+    const days = lastNDays(7, validatedTimeZone(request.nextUrl.searchParams.get("timeZone")));
+    const weekLogs = getDb().prepare("SELECT * FROM training_logs WHERE user_id=? AND date BETWEEN ? AND ? ORDER BY date DESC,id DESC").all(user.id,days[0],days[6]);
+    return NextResponse.json({ user_id: user.id, logs: getTrainingLogs(user.id, 60), week_logs: weekLogs, week_start: days[0], week_end: days[6], sessions: getWorkoutSessions(user.id), week_sessions: getWorkoutSessions(user.id,days[0],days[6]) });
   } catch (error) {
     return jsonFromError(error, "训练记录加载失败");
   }
@@ -24,6 +28,8 @@ export function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
+    const owner = request.headers.get("X-Fitlog-Owner");
+    if (owner && owner !== String(user.id)) return NextResponse.json({ error: "账号已切换，请切回原账号后同步。" }, { status: 409 });
     const body = await request.json();
     const exerciseName = typeof body.exercise_name === "string" ? body.exercise_name.trim() : "";
 
@@ -46,7 +52,7 @@ export async function POST(request: NextRequest) {
       sets: Math.max(0, Math.round(toNumber(body.sets, 0))),
       reps: Math.max(0, Math.round(toNumber(body.reps, 0))),
       weight_kg: Math.max(0, toNumber(body.weight_kg, 0)),
-      duration_minutes: Math.max(0, Math.round(toNumber(body.duration_minutes, 0))),
+      duration_minutes: Math.max(0, toNumber(body.duration_minutes, 0)),
       note: typeof body.note === "string" ? body.note.trim() : "",
       save_template: Boolean(body.save_template),
       template_name: typeof body.template_name === "string" ? body.template_name.trim() : "",

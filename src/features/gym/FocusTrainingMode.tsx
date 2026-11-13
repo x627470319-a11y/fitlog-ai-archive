@@ -26,6 +26,7 @@ type Props = {
   onSkipRest: () => void;
   workoutElapsedSec: number;
   onClose: () => void;
+  onEndWorkout: () => void;
 };
 
 function fmt(sec: number) {
@@ -82,7 +83,7 @@ function useWakeLock() {
 }
 
 export function FocusTrainingMode(props: Props) {
-  const { step, nextStep, weight, reps, onChangeWeight, onChangeReps, onCompleteSet, ready, restTimer, restRemaining, onAdjustRest, onSkipRest, workoutElapsedSec, onClose } = props;
+  const { step, nextStep, weight, reps, onChangeWeight, onChangeReps, onCompleteSet, ready, restTimer, restRemaining, onAdjustRest, onSkipRest, workoutElapsedSec, onClose, onEndWorkout } = props;
   const reduced = usePrefersReducedMotion();
   const wakeOk = useWakeLock();
   const isResting = Boolean(restTimer && restRemaining > 0);
@@ -141,6 +142,7 @@ export function FocusTrainingMode(props: Props) {
     >
       <div className="fm-top">
         <button type="button" className="fm-close" data-testid="focus-close" aria-label="退出专注模式" onClick={onClose}><X size={20} /></button>
+        <button type="button" className="mini-action" onClick={onEndWorkout}>结束训练</button>
         <span className="fm-total" data-testid="focus-total"><Icon as={LuTimer} /> 总时长 {fmt(workoutElapsedSec)}</span>
       </div>
 

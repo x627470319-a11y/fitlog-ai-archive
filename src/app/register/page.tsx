@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
 import Link from "next/link";
+import { SupportContact } from "@/components/SupportContact";
 import { UserPlus } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
@@ -57,6 +58,8 @@ export default function RegisterPage() {
           <p>邀请码只可使用一次。注册后用 1 分钟问卷帮你挑计划、算每日目标。</p>
         </div>
 
+        <p>内测邀请码可联系管理员申请；已有账号可<Link href="/login">返回登录</Link>。</p>
+        <SupportContact />
         <label>
           <span>邀请码</span>
           <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} required data-testid="register-invite" />
