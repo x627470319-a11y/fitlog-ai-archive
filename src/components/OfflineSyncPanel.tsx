@@ -29,6 +29,7 @@ export function OfflineSyncPanel() {
           <strong className="ranji-sync-count" data-testid="sync-pending-count">{n} 条</strong>
         </div>
       </div>
+      {s.legacyPending ? <p className="ranji-sync-sub">本机有 {s.legacyPending} 条旧版记录无法确认所属账号，已保留且不会自动上传。请联系客服协助核对。</p> : null}
       {s.needsLogin && n ? (
         <p className="ranji-sync-sub">登录已过期，记录仍保存在本机。<Link href="/login">去登录</Link>后会自动同步。</p>
       ) : null}
@@ -36,7 +37,7 @@ export function OfflineSyncPanel() {
         <ul aria-label="待同步记录">
           {s.pending.slice(0, 20).map((q) => (
             <li key={q.client_id}>
-              <span>{String(q.body.exercise_name || "训练")} · {Number(q.body.weight_kg) || 0}kg × {Number(q.body.reps) || 0}</span>
+              <span>{q.kind === "session" ? `整场计时 · ${Number(q.body.duration_seconds)}秒` : `${String(q.body.exercise_name || "训练")} · ${Number(q.body.weight_kg) || 0}kg × ${Number(q.body.reps) || 0}`}</span>
               <span className="ranji-sync-tag">{q.last_error ? q.last_error : "待同步"}</span>
             </li>
           ))}

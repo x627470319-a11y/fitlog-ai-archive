@@ -91,7 +91,7 @@ export default function SettingsPage() {
       const response = await fetch(apiPath("/settings"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings)
+        body: JSON.stringify({ ...settings, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败");
@@ -136,7 +136,7 @@ export default function SettingsPage() {
       const response = await fetch(apiPath("/weight/logs"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: weightDate, weight_kg: value })
+        body: JSON.stringify({ date: weightDate, weight_kg: value, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "体重记录保存失败");

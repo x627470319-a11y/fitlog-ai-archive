@@ -4,6 +4,7 @@ import { jsonFromError } from "@/lib/server/api";
 import { requireCurrentUser } from "@/lib/server/auth";
 import { getSettings, saveSettings } from "@/lib/server/repository";
 import { normalizeActivityLevel } from "@/lib/shared/energy";
+import { validatedTimeZone } from "@/lib/shared/date";
 import { toNumber } from "@/lib/shared/number";
 import { validateSettingsInput } from "@/lib/shared/limits";
 
@@ -24,6 +25,7 @@ export async function PUT(request: NextRequest) {
     const user = requireCurrentUser(request);
     const raw = (await request.json()) as Record<string, unknown>;
     // QA2 #9: out-of-range values are rejected with a message instead of being clamped silently.
+    const timeZone = validatedTimeZone(raw.timeZone);
     const invalid = validateSettingsInput(raw);
     if (invalid) {
       return NextResponse.json({ error: invalid }, { status: 400 });
@@ -47,7 +49,7 @@ export async function PUT(request: NextRequest) {
       injury_note: typeof body.injury_note === "string" ? body.injury_note : "",
       target_calories: Math.round(toNumber(body.target_calories as number, 2100)),
       target_protein: Math.round(toNumber(body.target_protein as number, 160))
-    });
+    }, timeZone);
 
     return NextResponse.json({ settings });
   } catch (error) {

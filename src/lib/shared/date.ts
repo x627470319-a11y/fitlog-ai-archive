@@ -29,3 +29,11 @@ export function lastNDays(count: number, timeZone?: string) {
     return formatLocalDate(date);
   });
 }
+
+/** An explicit invalid timezone must not silently become the server's timezone. */
+export function validatedTimeZone(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string") throw new Error("时区格式不正确，请刷新页面后重试。");
+  try { new Intl.DateTimeFormat("en-US", { timeZone: value }).format(); return value; }
+  catch { throw new Error("时区格式不正确，请刷新页面后重试。"); }
+}

@@ -15,13 +15,15 @@ import { MyProgramToday } from "@/features/programs/MyProgramToday";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
-import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
+import { todayLocalDate } from "@/lib/shared/date";
 import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
-import { countTrainingSessions, formatVolumeKg } from "@/lib/shared/trainingStats";
+import { formatVolumeKg } from "@/lib/shared/trainingStats";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import { resolveCoachVideoForTier } from "@/lib/shared/coachVideo";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
+import { formatWorkoutClock } from "@/features/gym/workoutClock";
+import type { WorkoutSession } from "@/lib/server/workoutSessions";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingTemplate, TrainingType } from "@/lib/shared/types";
 import { muscleGroups, trainingTypes } from "@/lib/shared/types";
 
@@ -60,6 +62,9 @@ export default function TrainingPage() {
   const [form, setForm] = useState<FormState>(defaultForm);
   const [exercises, setExercises] = useState<Exercise[]>(() => readSwrCacheInitial<Exercise[]>("exercises:all", []));
   const [logs, setLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
+  const [weekLogs, setWeekLogs] = useState<TrainingLog[]>([]);
+  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
+  const [weekSessions, setWeekSessions] = useState<WorkoutSession[]>([]);
   const [templates, setTemplates] = useState<TrainingTemplate[]>(() => readSwrCacheInitial<TrainingTemplate[]>("training:templates", []));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -127,7 +132,7 @@ export default function TrainingPage() {
 
     const [exerciseResponse, logsResponse, templateResponse] = await Promise.all([
       fetch(apiPath("/exercises")),
-      fetch(apiPath("/training/logs")),
+      fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)),
       fetch(apiPath("/training/templates"))
     ]);
     const exerciseData = await exerciseResponse.json();
@@ -138,6 +143,9 @@ export default function TrainingPage() {
     const nextTemplates = (templateData.templates ?? []) as TrainingTemplate[];
     setExercises(nextEx);
     setLogs(nextLogs);
+    setWeekLogs(logsData.week_logs ?? nextLogs);
+    setSessions(logsData.sessions ?? []);
+    setWeekSessions(logsData.week_sessions ?? []);
     setTemplates(nextTemplates);
     writeSwrCache("exercises:all", nextEx);
     writeSwrCache("training:logs", nextLogs);
@@ -196,13 +204,7 @@ export default function TrainingPage() {
     if (logMode === "hold") setForm((current) => (current.reps < 10 ? { ...current, reps: 30 } : current));
   }, [logMode]);
 
-  const weeklyLogs = useMemo(() => {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 6);
-    // QA2 #12: local date, not UTC (toISOString shifted the window by a day before 08:00 in UTC+8).
-    const cutoffText = formatLocalDate(cutoff);
-    return logs.filter((log) => log.date >= cutoffText);
-  }, [logs]);
+  const weeklyLogs = weekLogs;
 
   const weeklyMuscles = useMemo(() => {
     const counts = new Map<string, number>();
@@ -439,7 +441,7 @@ export default function TrainingPage() {
       ) : null}
 
       {/* 燃记教练计划（内测）：今天要练的动作，点「记录」填到下面的表单 */}
-      <MyProgramToday variant="training" logs={logs} exercises={exercises} onRecord={applyProgramExercise} />
+      <MyProgramToday variant="training" logs={weeklyLogs} exercises={exercises} onRecord={applyProgramExercise} />
 
       {templates.length ? (
         <section className="training-template-strip" data-testid="training-template-strip" aria-label="快捷训练模板">
@@ -601,7 +603,7 @@ export default function TrainingPage() {
                 max={TRAINING_LIMITS.duration_minutes.max}
                 label="时长（分钟，选填）"
                 value={form.duration_minutes}
-                placeholder="不填则不计入本周时长"
+                placeholder="不填则不计入近7天时长"
                 onChange={(value) => update("duration_minutes", value)}
               />
             ) : null}
@@ -657,22 +659,26 @@ export default function TrainingPage() {
 
       <section className="metric-grid training-stats">
         <div className="metric-card tone-green">
-          <span>本周训练</span>
-          <strong title="同一天的多个动作算一次训练">{countTrainingSessions(weeklyLogs)}<small>次</small></strong>
+          <span>近7天训练</span>
+          <strong title="同一天的多个动作算一次训练">{new Set([...weeklyLogs.map(l => l.date), ...weekSessions.map(s => s.date)]).size}<small>次</small></strong>
         </div>
         <div className="metric-card tone-orange">
-          <span>本周时长</span>
-          <strong>{weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0)}<small>分钟</small></strong>
+          <span>近7天动作记录时长</span>
+          <strong>{Math.round(weeklyLogs.reduce((sum, log) => sum + log.duration_minutes, 0) * 10) / 10}<small>分钟</small></strong>
         </div>
         <div className="metric-card">
-          <span>本周容量</span>
+          <span>近7天容量</span>
           <strong>{formatVolumeKg(weeklyVolume)}<small>kg</small></strong>
         </div>
       </section>
 
+      <section className="panel" data-testid="workout-sessions">
+        <div className="section-head"><div><h2>整场训练计时</h2><p>近7天 {formatWorkoutClock(weekSessions.reduce((sum,s) => sum+s.duration_seconds,0))} · 暂停时间不计入，与动作记录时长分开统计</p></div></div>
+        {sessions.length ? <div className="list-stack">{sessions.slice(0,10).map(s => <div className="list-row" key={s.client_id}><span>{s.date}</span><strong>{formatWorkoutClock(s.duration_seconds)}</strong></div>)}</div> : <p className="empty-text">在健身房结束并保存训练后，这里会显示整场时长。</p>}
+      </section>
       <details className="panel dashboard-details compact-fold" data-testid="training-stats-fold">
         <summary>
-          <span><Icon as={LuTrophy} /> 本周部位与 PR</span>
+          <span><Icon as={LuTrophy} /> 近7天部位与 PR</span>
           <small>点击展开</small>
         </summary>
         <div className="dashboard-details-body">
@@ -685,11 +691,11 @@ export default function TrainingPage() {
                 </div>
               ))
             ) : (
-              <p className="empty-text">本周还没有训练记录</p>
+              <p className="empty-text">近7天还没有训练记录</p>
             )}
           </div>
           <div className="tag-row">
-            {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位本周都有覆盖</span>}
+            {missingMuscles.length ? missingMuscles.map((muscle) => <span key={muscle}>建议补 {muscle}</span>) : <span>主要部位近7天都有覆盖</span>}
           </div>
           {personalRecords.length ? (
             <div className="record-grid">

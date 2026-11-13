@@ -91,7 +91,7 @@ export default function OnboardingPage() {
     setBusy(true); setError("");
     try {
       const answers = { ...draft, age: num(body.age), height_cm: num(body.height_cm), weight_kg: num(body.weight_kg), constraints: noConstraint ? [] : draft.constraints };
-      const r = await fetch(apiPath("/onboarding"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
+      const r = await fetch(apiPath("/onboarding"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "提交失败");
       setResult(d.result);

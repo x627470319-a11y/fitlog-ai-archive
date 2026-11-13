@@ -191,6 +191,7 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
+      {data.today.workout_seconds > 0 ? <p className="status-message">今日整场训练计时：{Math.floor(data.today.workout_seconds/60)}分{data.today.workout_seconds%60}秒（不含暂停）</p> : null}
       {/* 二合一紧凑核心看板：合并今日结论 + 热量/蛋白双进度条 + 四餐状态胶囊 + 快捷记饮食/训练按钮 */}
       <section className={`panel daily-action-panel hero-merged-panel ${actionSummary.tone}`} data-testid="dashboard-hero-panel">
         {/* dens8: 一行状态 + 标题 + 行内核心数字（去掉数字底框），主按钮移到卡底 */}

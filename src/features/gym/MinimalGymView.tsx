@@ -55,6 +55,8 @@ export type MinimalStepItem = {
 export type MinimalGymViewProps = {
   dayTitle: string;
   programTitle?: string;
+  notice?: string | null;
+  onDismissNotice?: () => void;
   workoutElapsedSec: number;
   workoutRunning: boolean;
   workoutPaused: boolean;
@@ -95,6 +97,8 @@ export type MinimalGymViewProps = {
 export function MinimalGymView({
   dayTitle,
   programTitle,
+  notice,
+  onDismissNotice,
   workoutElapsedSec,
   workoutRunning,
   workoutPaused,
@@ -183,6 +187,7 @@ export function MinimalGymView({
     <div className="mgym-shell" data-testid="minimal-gym-view">
       {/* Top 1-line ultra-clean status bar */}
       <GymHeaderNav minimal onSetMinimal={(v) => { if (!v) onSwitchToFullVenue(); }} todaySets={completedSetsLog.length} />
+      {notice ? <div className="gym-notice gym-upgrade-notice" role="status" data-testid="workout-save-notice">{notice}<button type="button" onClick={onDismissNotice}>知道了</button></div> : null}
       <header className="mgym-topbar" data-testid="mgym-topbar">
         <div className="mgym-topbar-left">
           <span className="mgym-day-badge"><Icon as={LuFlame} /> 今日 · {dayTitle}</span>

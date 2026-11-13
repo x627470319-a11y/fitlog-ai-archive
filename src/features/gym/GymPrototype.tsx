@@ -12,6 +12,8 @@ import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, Fas
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
 import { GymHeaderNav } from "@/components/GymHeaderNav";
+import { accountOwner } from "@/lib/client/accountOwner";
+import { newClientId } from "@/lib/client/offlineQueue";
 import { WORKOUT_MAX_SEC, formatWorkoutClock } from "./workoutClock";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
@@ -234,6 +236,10 @@ export function GymPrototype() {
     accumulatedSec: 0,
     paused: false,
   }));
+  const timerOwner = useRef<number | null>(null);
+  const timerClientId = useRef(newClientId());
+  const endingWorkout = useRef(false);
+  const timerKey = () => `fitlog_active_workout_v2:${timerOwner.current}`;
   const [workoutElapsedSec, setWorkoutElapsedSec] = useState<number>(0);
   const deepLinkTargetRef = useRef<{ machine?: string | null; action?: string | null; muscle?: string | null } | null>(null);
   const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
@@ -294,23 +300,6 @@ export function GymPrototype() {
         setSelectedMuscle(muscleParam as GymMuscleFilterId);
         setMuscleNavCollapsed(false);
       }
-      const savedWorkoutRaw = window.localStorage.getItem("fitlog_active_workout_start_v1");
-      if (savedWorkoutRaw) {
-        const parsed = JSON.parse(savedWorkoutRaw);
-        const staleSec = parsed && typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec + (!parsed.paused && typeof parsed.startedAt === "number" ? Math.floor((Date.now() - parsed.startedAt) / 1000) : 0) : 0;
-        if (parsed && parsed.date === todayLocalDate() && staleSec > WORKOUT_MAX_SEC) {
-          // 旧会话忘了结束（如 600+ 分钟）：自动结束，不再显示超长「训练中」。
-          window.localStorage.removeItem("fitlog_active_workout_start_v1");
-          setUpgradeNotice("上次训练超过 4 小时未结束，已自动结束计时。");
-        } else if (parsed && parsed.date === todayLocalDate()) {
-          setWorkoutTimer({
-            date: parsed.date,
-            startedAt: typeof parsed.startedAt === "number" ? parsed.startedAt : null,
-            accumulatedSec: typeof parsed.accumulatedSec === "number" ? parsed.accumulatedSec : 0,
-            paused: Boolean(parsed.paused),
-          });
-        }
-      }
     } catch { /* ignore */ }
   }, []);
 
@@ -326,20 +315,20 @@ export function GymPrototype() {
     checkProgramsAccess().then(async (ok) => {
       if (!ok) {
         // 无计划权限也要拉今日训练记录：「今日已完成组数」以数据库为准，刷新不清零。
-        const lRes = await fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : null).catch(() => null);
+        const lRes = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : null).catch(() => null);
         if (!alive || !lRes) return;
-        const nextLogs = (lRes.logs ?? []) as TrainingLog[];
+        const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
         setTrainingLogs(nextLogs);
         writeSwrCache("training:logs", nextLogs);
         return;
       }
       const [mRes, lRes] = await Promise.all([
         fetch(apiPath("/programs/mine")).then(r => r.ok ? r.json() : { programs: [] }).catch(() => ({ programs: [] })),
-        fetch(apiPath("/training/logs")).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
+        fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
       ]);
       if (!alive) return;
       const progs = (mRes.programs ?? []) as UserProgram[];
-      const nextLogs = (lRes.logs ?? []) as TrainingLog[];
+      const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
       setUserPrograms(progs);
       setTrainingLogs(nextLogs);
       writeSwrCache("programs:mine", progs);
@@ -460,55 +449,95 @@ export function GymPrototype() {
       .reduce((sum, l) => sum + Math.max(1, l.sets || 1), 0);
   }, [trainingLogs, todayStr]);
 
+  useEffect(() => {
+    let alive = true;
+    const restore = (id: number | null) => {
+      if (!alive || !id) return;
+      timerOwner.current = id;
+      try {
+        const raw = localStorage.getItem(`fitlog_active_workout_v2:${id}`);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.date) || !Number.isFinite(parsed.accumulatedSec) || parsed.accumulatedSec < 0) return;
+        timerClientId.current = typeof parsed.client_id === "string" ? parsed.client_id : newClientId();
+        const extra = !parsed.paused && typeof parsed.startedAt === "number" ? Math.max(0, Math.floor((Date.now()-parsed.startedAt)/1000)) : 0;
+        // Retain an unfinished prior-day workout instead of silently throwing its duration away.
+        const capped = parsed.accumulatedSec + extra > WORKOUT_MAX_SEC;
+        setWorkoutTimer({ date: parsed.date, startedAt: capped ? null : parsed.startedAt, accumulatedSec: capped ? WORKOUT_MAX_SEC : parsed.accumulatedSec, paused: capped || Boolean(parsed.paused) });
+        if (capped) setUpgradeNotice("上次计时已暂停在 4 小时，请结束保存后开始新训练。");
+      } catch { /* retain malformed legacy storage for manual recovery */ }
+    };
+    fetch(apiPath("/auth/me")).then(r => r.json()).then(data => restore(Number(data.user?.id) || null)).catch(() => restore(accountOwner()));
+    return () => { alive = false; };
+  }, []);
+
   const ensureWorkoutSessionStarted = useCallback(() => {
+    if (endingWorkout.current || !timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("请联网确认当前账号后开始训练。"); return; }
     setWorkoutTimer(prev => {
       const today = todayLocalDate();
-      if (prev.date === today && prev.startedAt !== null && !prev.paused) {
+      if (prev.startedAt !== null && !prev.paused) {
         return prev;
       }
       const next = {
-        date: today,
+        date: prev.accumulatedSec > 0 ? prev.date : today,
         startedAt: Date.now(),
-        accumulatedSec: prev.date === today ? prev.accumulatedSec : 0,
+        accumulatedSec: prev.accumulatedSec,
         paused: false,
       };
       try {
-        window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(next));
+        window.localStorage.setItem(timerKey(), JSON.stringify({ ...next, client_id: timerClientId.current }));
       } catch { /* ignore */ }
       return next;
     });
   }, []);
 
   const toggleWorkoutSessionPause = useCallback(() => {
+    if (endingWorkout.current || !timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("请联网确认当前账号后开始训练。"); return; }
     setWorkoutTimer(prev => {
       const today = todayLocalDate();
       if (prev.startedAt === null && prev.accumulatedSec === 0) {
         const started = { date: today, startedAt: Date.now(), accumulatedSec: 0, paused: false };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(started)); } catch { /* ignore */ }
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...started, client_id: timerClientId.current })); } catch { /* ignore */ }
         return started;
       }
       if (prev.paused) {
-        const resumed = { ...prev, date: today, startedAt: Date.now(), paused: false };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(resumed)); } catch { /* ignore */ }
+        const resumed = { ...prev, startedAt: Date.now(), paused: false };
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...resumed, client_id: timerClientId.current })); } catch { /* ignore */ }
         return resumed;
       }
       const extra = prev.startedAt ? Math.max(0, Math.floor((Date.now() - prev.startedAt) / 1000)) : 0;
       const pausedState = {
-        date: today,
+        date: prev.date,
         startedAt: null,
         accumulatedSec: prev.accumulatedSec + extra,
         paused: true,
       };
-      try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(pausedState)); } catch { /* ignore */ }
+      try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...pausedState, client_id: timerClientId.current })); } catch { /* ignore */ }
       return pausedState;
     });
   }, []);
 
-  const endWorkoutSession = useCallback(() => {
-    try { window.localStorage.removeItem("fitlog_active_workout_start_v1"); } catch { /* ignore */ }
-    setWorkoutTimer({ date: todayLocalDate(), startedAt: null, accumulatedSec: 0, paused: false });
-    setWorkoutElapsedSec(0);
-  }, []);
+  const endWorkoutSession = useCallback(async () => {
+    if (endingWorkout.current) return;
+    if (!timerOwner.current || timerOwner.current !== accountOwner()) { setUpgradeNotice("账号已切换，请切回原账号保存训练。"); return; }
+    const seconds = Math.min(WORKOUT_MAX_SEC, workoutTimer.accumulatedSec + (!workoutTimer.paused && workoutTimer.startedAt ? Math.max(0,Math.floor((Date.now()-workoutTimer.startedAt)/1000)) : 0));
+    if (seconds < 1) { setUpgradeNotice("计时不足 1 秒，请稍后结束。"); return; }
+    endingWorkout.current = true;
+    const paused = { ...workoutTimer, startedAt: null, accumulatedSec: seconds, paused: true };
+    setWorkoutTimer(paused);
+    try {
+      localStorage.setItem(timerKey(),JSON.stringify({ ...paused, client_id: timerClientId.current }));
+      const response = await fetch(apiPath("/training/sessions"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: paused.date, duration_seconds: seconds, client_id: timerClientId.current }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "训练计时保存失败");
+      localStorage.removeItem(timerKey());
+      timerClientId.current = newClientId();
+      setWorkoutTimer({ date: todayLocalDate(), startedAt: null, accumulatedSec: 0, paused: false });
+      setWorkoutElapsedSec(0);
+      setUpgradeNotice(data.queued ? "整场计时已保存在本机，联网后自动同步。" : "整场训练计时已保存，可在训练页查看。");
+    } catch (error) { setUpgradeNotice(error instanceof Error ? error.message : "保存失败，计时已暂停，请重试结束训练。"); }
+    finally { endingWorkout.current = false; }
+  }, [workoutTimer]);
 
   useEffect(() => {
     const computeElapsed = () => {
@@ -520,7 +549,7 @@ export function GymPrototype() {
       if (total > WORKOUT_MAX_SEC) {
         // 超过上限自动暂停在上限，避免挂机一夜显示 600+ 分钟。
         const capped = { date: workoutTimer.date, startedAt: null, accumulatedSec: WORKOUT_MAX_SEC, paused: true };
-        try { window.localStorage.setItem("fitlog_active_workout_start_v1", JSON.stringify(capped)); } catch { /* ignore */ }
+        try { window.localStorage.setItem(timerKey(), JSON.stringify({ ...capped, client_id: timerClientId.current })); } catch { /* ignore */ }
         setWorkoutTimer(capped);
         setUpgradeNotice("训练计时已超过 4 小时，已自动暂停；可在「…」里结束训练。");
         return;
@@ -1033,7 +1062,7 @@ export function GymPrototype() {
       minutes: mode === "timed" ? minutes : 0,
       seconds: mode === "hold" ? seconds : 0
     });
-    const res = await fetch(apiPath("/training/logs"), {
+    const res = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1233,6 +1262,8 @@ export function GymPrototype() {
         <MinimalGymView
           dayTitle={activeDay ? activeDay.title.replace(/^Day\s*\d+\s*[·•]?\s*/i, "") : "自由训练"}
           programTitle={activeProgram?.title ?? "未加入训练计划"}
+          notice={upgradeNotice}
+          onDismissNotice={() => setUpgradeNotice(null)}
           workoutElapsedSec={workoutElapsedSec}
           workoutRunning={Boolean(workoutTimer.startedAt && !workoutTimer.paused)}
           workoutPaused={workoutTimer.paused}
@@ -1382,7 +1413,7 @@ export function GymPrototype() {
           onToggleGuide={toggleBeginnerGuide}
           guideTestId="gym-guide-reopen"
           reminderProps={{ programTitle: activeProgram?.title }}
-          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束训练（计时清零）</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
+          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束并保存训练</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
         />
         </div>
       </div>
