@@ -73,6 +73,7 @@ function load(file){
  let response=await weightRoute.POST(req({date:'2026-11-12',weight_kg:81.2,timeZone:'America/Los_Angeles'}));assert.equal(response.status,200);assert.equal(repo.getSettings(user.id).weight_kg,81.2,'client today updates profile even when UTC server is next day');
  await weightRoute.POST(req({date:'2026-11-11',weight_kg:77,timeZone:'America/Los_Angeles'}));assert.equal(repo.getSettings(user.id).weight_kg,81.2,'historical entry must not overwrite profile');
  await weightRoute.POST(req({date:'2026-11-13',weight_kg:82,timeZone:'Asia/Shanghai'}));assert.equal(repo.getSettings(user.id).weight_kg,82);
+ assert.equal((await (await weightRoute.GET(req())).json()).logs.length,3,'omitting limit must keep the default history, not coerce null to one row');
  assert.equal((await weightRoute.POST(req({date:'2026-11-12',weight_kg:80,timeZone:'Invalid/Zone'}))).status,400);
  const settingsRoute=load('src/app/api/settings/route.ts');response=await settingsRoute.PUT(req({weight_kg:80.5,timeZone:'America/Los_Angeles'}));assert.equal(response.status,200);assert.equal(repo.getWeightLogs(user.id).find(l=>l.date==='2026-11-12').weight_kg,80.5);
  assert.equal((await weightRoute.POST(req({date:'2026-02-30',weight_kg:80,timeZone:'America/Los_Angeles'}))).status,400);

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
-    const limit = toNumber(request.nextUrl.searchParams.get("limit"), 30);
+    const limit = toNumber(request.nextUrl.searchParams.get("limit") ?? 30, 30);
     return NextResponse.json({ logs: getWeightLogs(user.id, limit) });
   } catch (error) {
     return jsonFromError(error, "体重记录加载失败");
