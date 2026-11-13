@@ -1,0 +1,58 @@
+.exercise-filter-toolbar,
+.exercise-filter-toggle,
+.exercise-active-filters button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exercise-filter-toolbar { justify-content: space-between; }
+.exercise-filter-toggle,
+.exercise-filter-clear {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.exercise-filter-toggle span { color: var(--accent); }
+.exercise-filter-toggle .is-open { transform: rotate(180deg); }
+.exercise-active-filters,
+.exercise-filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.exercise-active-filters button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.exercise-extra-filters { display: grid; gap: 20px; }
+.exercise-filter-group { display: grid; gap: 10px; min-width: 0; }
+.exercise-filter-group > strong { font-size: 14px; }
+.exercise-filter-options .filter-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.exercise-filter-options .filter-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.exercise-specific-equipment summary { padding: 12px 0; cursor: pointer; font-size: 14px; }
+.exercise-specific-equipment .search-box { margin-bottom: 10px; }
+.exercise-equipment-options { max-height: 220px; overflow-y: auto; padding: 2px; }
+.exercise-filter-empty { display: grid; justify-items: start; gap: 10px; }

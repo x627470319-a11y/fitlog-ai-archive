@@ -83,7 +83,7 @@ export type MinimalGymViewProps = {
   selectedSubMuscle: string;
   activeMachineId: string | null;
   activeActionId: string;
-  onSelectMuscle: (m: GymMuscleFilterId) => void;
+  onSelectMuscle: (m: GymMuscleFilterId, subMuscle?: string) => void;
   onSelectSubMuscle: (sub: string) => void;
   onPickMachineAction: (machineId: string, actionId: string, actionName: string) => void;
   defaultDrawerOpen?: boolean;

@@ -7,7 +7,7 @@ import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo, resolveCoachVideosForActions, type CoachVideoMeta } from "@/lib/shared/coachVideo";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bell, BellOff, Bookmark, Box, Check, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
+import { Bell, BellOff, Bookmark, Box, Check, ChevronDown, ChevronRight, Dumbbell, Edit3, FastForward, Home, Info, Map, MapPin, Navigation, PlayCircle, RotateCcw, X, Plus, Trash2, Undo2, Save, Move, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, LayoutGrid, PersonStanding, Sparkles, Timer } from "lucide-react";
 
 import type { GymRoutePath } from "./scene";
 import { PageHeader } from "@/components/PageHeader";
@@ -211,7 +211,9 @@ export function GymPrototype() {
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
   const [selectedMuscle, setSelectedMuscle] = useState<GymMuscleFilterId>("all");
   const [selectedSubMuscle, setSelectedSubMuscle] = useState<string>("all");
-  const [muscleNavCollapsed, setMuscleNavCollapsed] = useState<boolean>(false);
+  const [muscleNavCollapsed, setMuscleNavCollapsed] = useState<boolean>(true);
+  const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);
+  const equipmentToggleRef = useRef<HTMLButtonElement>(null);
   const [minimalMode, setMinimalMode] = useState<boolean>(true);
   const setLayoutModePersisted = useCallback((nextMinimal: boolean) => {
     setMinimalMode(nextMinimal);
@@ -582,7 +584,6 @@ export function GymPrototype() {
       window.localStorage.setItem("fitlog_gym_view_mode_v1", next);
     } catch { /* ignore */ }
   }
-  const selectMachine = useCallback((id: string) => { setSelectedId(id); setFocusId(id); }, []);
   const fallBack = useCallback(() => { setUnavailable(true); setExitingView(null); setView("2d"); }, []);
   const addRecord = useCallback((record: Omit<DemoSet, "id">) => {
     setRecords(current => [...current, { ...record, id: (current.at(-1)?.id ?? 0) + 1 }]);
@@ -601,6 +602,17 @@ export function GymPrototype() {
   const selectedActionName = selected ? (selected.actions.find(a => a.id === effectiveActionId) ?? defaultSelectedAction ?? selected.actions[0])?.name : undefined;
   const selectedDemo: DemoName | undefined = selected ? demoForAction(selected.kind, gymAsset(selected.kind).demo, selectedActionName) : undefined;
   const pickAction = useCallback((machineId: string, actionId: string) => setActionByMachine(current => ({ ...current, [machineId]: actionId })), []);
+  const selectMachine = useCallback((id: string) => {
+    setSelectedId(id);
+    setFocusId(id);
+    if (selectedMuscle === "all") return;
+    const matching = machines.find((machine) => machine.id === id)?.actions
+      .filter((action) => actionMatchesMuscleFilter(action, selectedMuscle, selectedSubMuscle)) ?? [];
+    if (matching.length) {
+      setActionByMachine((current) => matching.some((action) => action.id === current[id])
+        ? current : { ...current, [id]: matching[0].id });
+    }
+  }, [machines, selectedMuscle, selectedSubMuscle]);
   const [demoSheetTarget, setDemoSheetTarget] = useState<ExerciseDemoTarget | null>(null);
 
 
@@ -1272,7 +1284,7 @@ export function GymPrototype() {
           onEndWorkout={endWorkoutSession}
           onSwitchToFullVenue={(targetView) => {
             setLayoutModePersisted(false);
-            setMuscleNavCollapsed(false);
+            setMuscleNavCollapsed(true);
             if (targetView) switchView(targetView);
           }}
           steps={minimalSteps}
@@ -1326,9 +1338,9 @@ export function GymPrototype() {
           selectedSubMuscle={selectedSubMuscle}
           activeMachineId={activeId}
           activeActionId={effectiveActionId}
-          onSelectMuscle={(m) => {
+          onSelectMuscle={(m, sub = "all") => {
             setSelectedMuscle(m);
-            setSelectedSubMuscle("all");
+            setSelectedSubMuscle(sub);
           }}
           onSelectSubMuscle={setSelectedSubMuscle}
           onPickMachineAction={(machineId, actionId, actionName) => {
@@ -1383,7 +1395,7 @@ export function GymPrototype() {
   return <div className="page-stack gym-page" data-motion={animate}>
     <header className="gym-compact-header" data-testid="gym-compact-header">
       <div className="gym-compact-nav-wrap">
-        <GymHeaderNav minimal={minimalMode} onSetMinimal={(v) => { setLayoutModePersisted(v); if (!v) setMuscleNavCollapsed(false); }} todaySets={todayCompletedSetsLog.length} />
+        <GymHeaderNav minimal={minimalMode} onSetMinimal={setLayoutModePersisted} todaySets={todayCompletedSetsLog.length} />
       </div>
       <div className="gym-compact-actions">
         <button
@@ -1672,17 +1684,17 @@ export function GymPrototype() {
         programActionIdsByMachine={programActionIdsByMachine}
         hasVideoForAction={(name) => resolveCoachVideo(name) !== null}
         fallbackMachines={machines.length > 0 ? library.catalog : undefined}
-        onSelectMuscle={(m) => {
+        onSelectMuscle={(m, sub = "all") => {
           setSelectedMuscle(m);
-          setSelectedSubMuscle("all");
+          setSelectedSubMuscle(sub);
           if (m !== "all") {
             const firstMatch = machines.find(mac =>
-              mac.actions.some(a => actionMatchesMuscleFilter(a, m, "all"))
+              mac.actions.some(a => actionMatchesMuscleFilter(a, m, sub))
             );
             if (firstMatch) {
               setSelectedId(firstMatch.id);
               setFocusId(firstMatch.id);
-              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, m, "all"));
+              const act = firstMatch.actions.find(a => actionMatchesMuscleFilter(a, m, sub));
               if (act) pickAction(firstMatch.id, act.id);
             }
           }
@@ -1872,6 +1884,14 @@ export function GymPrototype() {
           </div> : null}
           <div className={`gym-picker-wrap${view === "list" ? " is-list-mode" : ""}`} data-testid={view === "list" ? "gym-compact-list-view" : "gym-picker-wrap"}>
             <div className="gym-picker-head">
+              <button ref={equipmentToggleRef} type="button" className="gym-equipment-toggle" aria-expanded={equipmentPickerOpen}
+                aria-controls="gym-equipment-choices" onClick={() => setEquipmentPickerOpen((open) => !open)}>
+                <Dumbbell size={16} /><span>{selected?.name ?? "选择器械"}</span>
+                <span>{equipmentPickerOpen ? "收起" : "换器械"}</span><ChevronDown size={16} />
+              </button>
+            </div>
+            {equipmentPickerOpen ? <>
+            <div className="gym-picker-head">
               <div>
                 <strong>
                   <Dumbbell size={16}/>
@@ -1914,7 +1934,7 @@ export function GymPrototype() {
                 )}
               </div>
             </div>
-            <div className={`gym-picker${view === "list" ? " is-icon-grid" : ""}`} role="group" aria-label="选择器械">
+            <div className={`gym-picker${view === "list" ? " is-icon-grid" : ""}`} id="gym-equipment-choices" role="group" aria-label="选择器械">
               {displayedMachines.map((machine) => {
                 const fullIndex = machines.findIndex(m => m.id === machine.id);
                 const isProg = programEquipmentInfo.placedIds.has(machine.id);
@@ -1926,7 +1946,7 @@ export function GymPrototype() {
                   data-testid={`gym-machine-chip-${machine.id}`}
                   aria-pressed={activeId === machine.id}
                   aria-label={`选择${machine.name}`}
-                  onClick={() => selectMachine(machine.id)}
+                  onClick={() => { selectMachine(machine.id); setEquipmentPickerOpen(false); equipmentToggleRef.current?.focus(); }}
                 >
                   <span className="gym-picker-number">{String((fullIndex >= 0 ? fullIndex : 0) + 1).padStart(2, "0")}</span>
                   <EquipmentArtwork id={machine.id} kind={machine.kind} name={machine.name}/>
@@ -1955,6 +1975,7 @@ export function GymPrototype() {
                 </button>
               ) : null}
             </div>
+            </> : null}
           </div>
           {view !== "list" ? <p className="gym-map-caption">{editing ? (view === "2d" ? "拖动器材吸附到 0.5 米网格；红色表示放不下。也可用摆放按钮移动、旋转。" : "网格已显示。用摆放按钮移动、旋转选中的器材，或切到 2D 拖动。") : view === "2d" ? "网格地图：教练沿通道绕开器材走到所选器械。可左右滑动查看。" : "点选编号或下方器械，教练会走过去演示，镜头同时靠近。"}</p> : null}
         </section>
