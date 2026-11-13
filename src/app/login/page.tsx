@@ -6,6 +6,7 @@ import Link from "next/link";
 import { LogIn, UserRound } from "lucide-react";
 import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
+import { clearAllSwrCache } from "@/lib/client/swrCache";
 import { BrandWordmark } from "@/components/BrandWordmark";
 
 export default function LoginPage() {
@@ -40,6 +41,7 @@ export default function LoginPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "登录失败");
+      clearAllSwrCache();
       window.location.href = appPath(nextPath);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "登录失败");
@@ -56,6 +58,7 @@ export default function LoginPage() {
       const response = await fetch(apiPath("/auth/guest"), { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "游客登录失败");
+      clearAllSwrCache();
       window.location.href = appPath(nextPath);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "游客登录失败");

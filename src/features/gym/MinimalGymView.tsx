@@ -61,6 +61,7 @@ export type MinimalGymViewProps = {
   onToggleWorkoutTimer: () => void;
   /** Manual start (no auto timing): starts/resumes the session clock without toggling. */
   onStartWorkoutTimer: () => void;
+  onEndWorkout: () => void;
   onSwitchToFullVenue: (targetView?: "3d" | "2d" | "list") => void;
   steps: MinimalStepItem[];
   activeStepIndex: number;
@@ -99,6 +100,7 @@ export function MinimalGymView({
   workoutPaused,
   onToggleWorkoutTimer,
   onStartWorkoutTimer,
+  onEndWorkout,
   onSwitchToFullVenue,
   steps,
   activeStepIndex,
@@ -203,6 +205,10 @@ export function MinimalGymView({
               ? <><span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span><span>开始训练</span></>
               : <><Timer size={14} /><span>{formatWorkoutClock(workoutElapsedSec)}</span></>}
           </button>
+          {workoutRunning || workoutPaused || workoutElapsedSec > 0 ? <>
+            <button type="button" className="mini-action" onClick={onToggleWorkoutTimer}>{workoutPaused ? "继续训练" : "暂停训练"}</button>
+            <button type="button" className="mini-action" onClick={() => { setFocusOpen(false); onSkipRest(); onEndWorkout(); }}>结束训练</button>
+          </> : null}
         </div>
       </header>
 
@@ -533,6 +539,7 @@ export function MinimalGymView({
           onAdjustRest={onAdjustRest}
           onSkipRest={onSkipRest}
           workoutElapsedSec={workoutElapsedSec}
+          onEndWorkout={() => { setFocusOpen(false); onSkipRest(); onEndWorkout(); }}
           onClose={() => setFocusOpen(false)}
         />
       ) : null}

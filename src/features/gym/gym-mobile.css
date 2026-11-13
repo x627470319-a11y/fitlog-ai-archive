@@ -3105,3 +3105,13 @@ html .gym-page .mgym-video-row-text { min-width: 0; flex: 1 1 auto; display: fle
 html .gym-page .mgym-video-row-text strong { font-size: var(--fs-sub); font-weight: 600; color: var(--text); line-height: 1.25; white-space: nowrap; }
 html .gym-page .mgym-video-row-text small { font-size: .75rem; font-weight: 500; color: #5B524B; line-height: 1.25; white-space: nowrap; }
 html .gym-page .mgym-video-row > svg { flex: 0 0 auto; color: var(--muted); }
+
+/* The soft skin also styles select backgrounds; keep the active plan legible. */
+.gym-prog-card select.gym-prog-select,
+[data-skin] select.gym-prog-select {
+  color: var(--text);
+  background: var(--surface, #fff);
+  border-color: var(--line);
+}
+.gym-prog-select option { color: #211b16; background: #fff; }
+.mgym-topbar-right { flex-wrap: wrap; }

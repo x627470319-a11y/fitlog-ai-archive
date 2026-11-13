@@ -8,6 +8,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "check:flows": "node scripts/check-daily-flows.cjs && node scripts/check-service-worker-cache.cjs",
     "check:foods": "node scripts/check-food-library.mjs",
     "check:live": "node scripts/check-live.mjs",
     "reset-password": "node scripts/reset-password.mjs",

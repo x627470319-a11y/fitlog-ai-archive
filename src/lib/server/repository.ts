@@ -1195,7 +1195,7 @@ function upsertTrainingTemplateInTransaction(
     Math.max(0, Math.round(input.sets)),
     Math.max(0, Math.round(input.reps)),
     Math.max(0, round1(input.weight_kg)),
-    Math.max(0, Math.round(input.duration_minutes)),
+    Math.max(0, input.duration_minutes),
     input.note.trim().slice(0, 500),
     now,
     now

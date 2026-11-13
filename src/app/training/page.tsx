@@ -528,7 +528,7 @@ export default function TrainingPage() {
               label="时长（分钟）"
               value={form.duration_minutes}
               placeholder="例如 30"
-              onChange={(value) => update("duration_minutes", Math.round(value))}
+              onChange={(value) => update("duration_minutes", value)}
             />
           </div>
         ) : (
@@ -602,7 +602,7 @@ export default function TrainingPage() {
                 label="时长（分钟，选填）"
                 value={form.duration_minutes}
                 placeholder="不填则不计入本周时长"
-                onChange={(value) => update("duration_minutes", Math.round(value))}
+                onChange={(value) => update("duration_minutes", value)}
               />
             ) : null}
             <label>

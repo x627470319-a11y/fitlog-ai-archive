@@ -10,7 +10,7 @@ import { useBackToClose } from "@/lib/client/sheetHistory";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { FoodExtraNutrients } from "@/components/FoodExtraNutrients";
 import { PageHeader } from "@/components/PageHeader";
-import { ErrorBlock } from "@/components/StatusViews";
+import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { todayLocalDate } from "@/lib/shared/date";
 import { classifyFoodHealth, type FoodHealthInfo } from "@/lib/shared/foodHealth";
@@ -31,6 +31,8 @@ import type {
   QuotaSummary
 } from "@/lib/shared/types";
 import { foodLibraryCategories, mealTypes } from "@/lib/shared/types";
+import { clearFoodDraft, clearPendingFoods, isMealType, mealHref, readFoodDraft, readMealContext, readPendingFoods, resolveAccountId, saveMealContext, writeFoodDraft, type FoodDraft } from "@/lib/client/foodDraft";
+import { useDialogFocus } from "@/lib/client/useDialogFocus";
 
 type AnalyzeResponse = {
   imagePath: string;
@@ -65,9 +67,7 @@ const emptyItem: MealAnalysisItem = {
   fat: 0
 };
 
-const pendingFoodsStorageKey = "fitlog_pending_foods";
-const pendingFoodsNoticeStorageKey = "fitlog_pending_foods_notice";
-const foodDraftStorageKey = "fitlog_food_draft";
+
 
 const foodQualityFilters: Array<{ value: FoodDataQualityLevel | "全部"; label: string }> = [
   { value: "全部", label: "全部可靠性" },
@@ -75,15 +75,6 @@ const foodQualityFilters: Array<{ value: FoodDataQualityLevel | "全部"; label:
   { value: "medium", label: "需校准份量" },
   { value: "low", label: "优先校准" }
 ];
-
-type FoodDraft = {
-  date: string;
-  mealType: MealType;
-  imagePath: string | null;
-  items: MealAnalysisItem[];
-  confidence: Confidence;
-  note: string;
-};
 
 type SaveFeedback = {
   calorieBalance: number;
@@ -104,6 +95,11 @@ const QUICK_FOOD_PAGE = 8;
 
 export default function FoodPage() {
   const draftHydratedRef = useRef(false);
+  const [accountId, setAccountId] = useState<number | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const [copyCandidate, setCopyCandidate] = useState<FoodLog | null>(null);
+  const [undoDraft, setUndoDraft] = useState<FoodDraft | null>(null);
   const itemWeightBases = useRef(new WeakMap<MealAnalysisItem, MealAnalysisItem>());
   const [date, setDate] = useState(todayLocalDate());
   const [mealType, setMealType] = useState<MealType>("午餐");
@@ -166,48 +162,47 @@ export default function FoodPage() {
   }, []);
 
   useEffect(() => {
-    const savedDraft = readFoodDraft();
-    const pendingFoods = readPendingFoods();
-    const mealFromUrl = new URLSearchParams(window.location.search).get("meal");
-    const pendingNotice = window.localStorage.getItem(pendingFoodsNoticeStorageKey) || "";
-    if (pendingFoods.length) window.localStorage.removeItem(pendingFoodsStorageKey);
-    if (pendingNotice) window.localStorage.removeItem(pendingFoodsNoticeStorageKey);
-
-    const restoredItems = savedDraft?.items ?? [];
-    const nextItems = [...restoredItems, ...pendingFoods];
-
-    if (savedDraft) {
-      setDate(savedDraft.date);
-      setMealType(savedDraft.mealType);
-      setImagePath(savedDraft.imagePath);
-      setConfidence(savedDraft.confidence);
-      setNote(savedDraft.note);
-    } else if (isMealType(mealFromUrl)) {
-      setMealType(mealFromUrl);
-    }
-
-    if (nextItems.length) {
-      setItems(nextItems);
-      setMessage(pendingNotice || buildDraftRestoreMessage(restoredItems.length, pendingFoods.length));
-      setError("");
-      if (pendingFoods.length > 0) {
-        setEditorOpen(true);
-      }
-    }
-
-    draftHydratedRef.current = true;
+    let alive = true;
+    resolveAccountId().then(owner => {
+      if (!alive) return;
+      const params = new URLSearchParams(window.location.search);
+      const previous = readMealContext(owner);
+      const urlDate = params.get("date"); const urlMeal = params.get("meal");
+      const context = {
+        date: urlDate && !recordDateError(urlDate) ? urlDate : isMealType(urlMeal) ? todayLocalDate() : previous.date,
+        mealType: isMealType(urlMeal) ? urlMeal : previous.mealType
+      };
+      const draft = readFoodDraft(owner, context); const pending = readPendingFoods(owner, context);
+      setDate(context.date); setMealType(context.mealType);
+      if (draft) { setImagePath(draft.imagePath); setConfidence(draft.confidence); setNote(draft.note); }
+      setItems([...(draft?.items ?? []), ...pending]);
+      if (draft?.items.length || pending.length) setMessage(buildDraftRestoreMessage(draft?.items.length ?? 0, pending.length));
+      if (pending.length) { clearPendingFoods(owner, context); setEditorOpen(true); }
+      setAccountId(owner); draftHydratedRef.current = true;
+    }).catch(e => { if (alive) setError(e instanceof Error ? e.message : "草稿加载失败，请刷新重试。"); });
+    return () => { alive = false; };
   }, []);
 
   useEffect(() => {
-    if (!draftHydratedRef.current) return;
+    if (!draftHydratedRef.current || !accountId) return;
+    saveMealContext(accountId, { date, mealType });
+    if (!items.length) { clearFoodDraft(accountId, { date, mealType }); return; }
+    writeFoodDraft(accountId, { date, mealType, imagePath, items, confidence, note });
+  }, [accountId, confidence, date, imagePath, items, mealType, note]);
 
-    if (!items.length) {
-      window.localStorage.removeItem(foodDraftStorageKey);
-      return;
-    }
+  function switchMeal(nextDate: string, nextMeal: MealType) {
+    if (!accountId) return;
+    if (items.length) writeFoodDraft(accountId, { date, mealType, imagePath, items, confidence, note });
+    const draft = readFoodDraft(accountId, { date: nextDate, mealType: nextMeal });
+    setDate(nextDate); setMealType(nextMeal); setItems(draft?.items ?? []);
+    setImagePath(draft?.imagePath ?? null); setSelectedFile(null);
+    setConfidence(draft?.confidence ?? "medium"); setNote(draft?.note ?? "请按实际份量修正后保存。");
+    setMessage(draft?.items.length ? "已恢复这个餐次的未保存草稿。" : "已切换餐次，原草稿保留在原日期和餐次。");
+    setError(""); setSaveFeedback(null);
+  }
 
-    writeFoodDraft({ date, mealType, imagePath, items, confidence, note });
-  }, [confidence, date, imagePath, items, mealType, note]);
+  useDialogFocus(editorRef, editorOpen && items.length > 0 && !selectedLibraryFood && !copyCandidate);
+  useDialogFocus(copyRef, !!copyCandidate);
 
   const libraryLoadedOnceRef = useRef(false);
   useEffect(() => {
@@ -496,7 +491,8 @@ export default function FoodPage() {
       setSaveFeedback(feedback);
       setMessage(feedback ? "饮食记录已保存，今日热量差已更新。" : "饮食记录已保存。");
       setItems([]);
-      window.localStorage.removeItem(foodDraftStorageKey);
+      setUndoDraft(null);
+      if (accountId) clearFoodDraft(accountId, { date, mealType });
       setSelectedFile(null);
       setImagePath(null);
       setLastAiRun(null);
@@ -546,7 +542,7 @@ export default function FoodPage() {
     setEditorOpen(false);
     setMessage("本餐草稿已清空。");
     setError("");
-    window.localStorage.removeItem(foodDraftStorageKey);
+    if (accountId) clearFoodDraft(accountId, { date, mealType });
   }
 
   function addFavoriteFood(food: FavoriteFood) {
@@ -638,17 +634,30 @@ export default function FoodPage() {
   }
 
   function copyFoodLog(log: FoodLog) {
+    if (items.length) { setCopyCandidate(log); return; }
+    applyFoodLog(log, false);
+  }
+
+  function applyFoodLog(log: FoodLog, merge: boolean) {
+    setUndoDraft({ date, mealType, imagePath, items, confidence, note });
+    setCopyCandidate(null);
     setSaveFeedback(null);
-    setDate(todayLocalDate());
-    setMealType(log.meal_type);
+    // Keep the date and meal explicitly chosen by the user.
     setImagePath(null);
     setSelectedFile(null);
-    setItems(log.items.map((item) => ({ ...item })));
+    setItems(current => [...(merge ? current : []), ...log.items.map((item) => ({ ...item }))]);
     setConfidence(log.confidence);
     setNote(`${log.date} ${log.meal_type} 复制后修正。${log.note ? `原备注：${log.note}` : ""}`);
     setMessage("已复制历史餐次到编辑区，请按今天实际情况修正后保存。");
     setError("");
     setEditorOpen(true);
+  }
+
+  function undoCopy() {
+    if (!undoDraft) return;
+    setDate(undoDraft.date); setMealType(undoDraft.mealType); setItems(undoDraft.items);
+    setImagePath(undoDraft.imagePath); setConfidence(undoDraft.confidence); setNote(undoDraft.note);
+    setUndoDraft(null); setEditorOpen(undoDraft.items.length > 0); setMessage("已撤销复制，原草稿已恢复。");
   }
 
   function removeItem(index: number) {
@@ -703,7 +712,7 @@ export default function FoodPage() {
           <h3>{title}</h3>
           {description ? <p>{description}</p> : null}
         </div>
-        <Link className="icon-button ghost" href="/foods" aria-label="查看完整食物库">
+        <Link className="icon-button ghost" href={mealHref("/foods", { date, mealType })} aria-label="查看完整食物库">
           <BookOpen size={16} />
         </Link>
       </div>
@@ -779,6 +788,8 @@ export default function FoodPage() {
 
   const foodLibraryQuickAdd = renderFoodLibraryQuickAdd({ title: "食物库快捷添加", description: "", withSearch: false });
 
+  if (!accountId) return error ? <ErrorBlock message={error} /> : <LoadingBlock label="正在恢复本账号的餐食草稿…" />;
+
   return (
     <div className="page-stack food-grid">
       <PageHeader title="饮食记录" description="搜索或拍照记一餐，保存前按实际重量修正" />
@@ -788,11 +799,11 @@ export default function FoodPage() {
         <div className="meal-meta-row">
           <label>
             <span>日期</span>
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <input type="date" value={date} onChange={(event) => switchMeal(event.target.value, mealType)} />
           </label>
           <label>
             <span>餐次</span>
-            <select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}>
+            <select value={mealType} onChange={(event) => switchMeal(date, event.target.value as MealType)}>
               {mealTypes.map((type) => (
                 <option key={type} value={type}>
                   {type}
@@ -964,7 +975,7 @@ export default function FoodPage() {
             {items.slice(0, 4).map((item, index) => {
               const health = classifyFoodHealth(item);
               return (
-                <span key={`${item.name}-${index}`}>
+                <span key={index}>
                   {item.name || "未命名"}
                   <HealthDot info={health} />
                 </span>
@@ -1057,7 +1068,7 @@ export default function FoodPage() {
       </details>
 
       {editorOpen && items.length ? (
-        <div className="meal-editor-overlay" role="dialog" aria-modal="true" aria-label="本餐估算编辑">
+        <div ref={editorRef} className="meal-editor-overlay" role="dialog" aria-modal="true" aria-label="本餐估算编辑">
           <button className="meal-editor-backdrop" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭本餐估算" />
           <form className="meal-editor-sheet" onSubmit={saveLog} noValidate>
             <div className="meal-editor-header">
@@ -1073,6 +1084,7 @@ export default function FoodPage() {
             </div>
 
             <div className="meal-editor-content">
+              {undoDraft ? <button className="mini-action" type="button" onClick={undoCopy}>撤销复制，恢复原草稿</button> : null}
               <div className="macro-summary">
                 <strong>{Math.round(totals.calories)}<small>kcal</small></strong>
                 <span>蛋白 {Math.round(totals.protein)}g</span>
@@ -1084,7 +1096,7 @@ export default function FoodPage() {
                 {items.map((item, index) => {
                   const health = classifyFoodHealth(item);
                   return (
-                    <div className="food-edit-card" key={`${item.name}-${index}`}>
+                    <div className="food-edit-card" key={index}>
                       <div className="item-card-head">
                         <input
                           aria-label="食物名称"
@@ -1138,7 +1150,7 @@ export default function FoodPage() {
                 <Plus size={16} />
                 <span className="label-long">添加食物</span>
               </button>
-              <Link className="button secondary" href="/foods" aria-label="完整食物库">
+              <Link className="button secondary" href={mealHref("/foods", { date, mealType })} aria-label="完整食物库">
                 <BookOpen size={16} />
                 <span className="label-long">完整食物库</span>
               </Link>
@@ -1186,6 +1198,17 @@ export default function FoodPage() {
         </div>
       </section>
 
+      {undoDraft ? <div className="panel" role="status">已复制历史餐次。
+        <button type="button" className="mini-action" onClick={undoCopy}>撤销复制，恢复原草稿</button>
+      </div> : null}
+      {copyCandidate ? <div ref={copyRef} className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label="复制历史餐次">
+        <article className="food-detail-modal" style={{ padding: 24 }}>
+          <h2>当前还有未保存的本餐草稿</h2><p>可以合并食物，或替换后再修正；替换后仍可撤销。</p>
+          <button className="button primary" type="button" onClick={() => applyFoodLog(copyCandidate, true)}>合并到当前餐次</button>
+          <button className="button secondary" type="button" onClick={() => applyFoodLog(copyCandidate, false)}>替换当前草稿</button>
+          <button className="button ghost" type="button" onClick={() => setCopyCandidate(null)}>取消，保留草稿</button>
+        </article>
+      </div> : null}
       {selectedLibraryFood ? (
         <FoodDetailModal food={selectedLibraryFood} onAdd={addLibraryFoodItem} onClose={() => setSelectedLibraryFood(null)} />
       ) : null}
@@ -1288,43 +1311,6 @@ function formatSaveBalanceRange(low: number, high: number) {
   return `约 ${low}～+${high} kcal`;
 }
 
-function readPendingFoods(): MealAnalysisItem[] {
-  try {
-    const raw = window.localStorage.getItem(pendingFoodsStorageKey);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isMealAnalysisItem);
-  } catch {
-    return [];
-  }
-}
-
-function readFoodDraft(): FoodDraft | null {
-  try {
-    const raw = window.localStorage.getItem(foodDraftStorageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<FoodDraft>;
-    const items = Array.isArray(parsed.items) ? parsed.items.filter(isMealAnalysisItem) : [];
-    if (!items.length) return null;
-
-    return {
-      date: typeof parsed.date === "string" ? parsed.date : todayLocalDate(),
-      mealType: isMealType(parsed.mealType) ? parsed.mealType : "午餐",
-      imagePath: typeof parsed.imagePath === "string" ? parsed.imagePath : null,
-      items,
-      confidence: isConfidence(parsed.confidence) ? parsed.confidence : "medium",
-      note: typeof parsed.note === "string" ? parsed.note : "图片估算存在误差，建议根据实际重量手动修正。"
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeFoodDraft(draft: FoodDraft) {
-  window.localStorage.setItem(foodDraftStorageKey, JSON.stringify(draft));
-}
-
 function buildDraftRestoreMessage(restoredCount: number, pendingCount: number) {
   if (restoredCount && pendingCount) {
     return `已恢复未保存草稿，并从食物库加入 ${pendingCount} 项。`;
@@ -1335,20 +1321,6 @@ function buildDraftRestoreMessage(restoredCount: number, pendingCount: number) {
   }
 
   return "已恢复未保存的本餐草稿。";
-}
-
-function isMealType(value: unknown): value is MealType {
-  return typeof value === "string" && mealTypes.includes(value as MealType);
-}
-
-function isConfidence(value: unknown): value is Confidence {
-  return value === "low" || value === "medium" || value === "high";
-}
-
-function isMealAnalysisItem(value: unknown): value is MealAnalysisItem {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Partial<MealAnalysisItem>;
-  return typeof item.name === "string" && ["estimated_weight_g", "calories", "protein", "carbs", "fat"].every((key) => typeof item[key as keyof MealAnalysisItem] === "number");
 }
 
 function useFallbackFoodImage(event: SyntheticEvent<HTMLImageElement>, food: FoodLibraryItem) {
@@ -1367,13 +1339,15 @@ function FoodDetailModal({
   onAdd: (item: MealAnalysisItem, sourceName?: string) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
   const [portionG, setPortionG] = useState(food.estimated_weight_g || food.default_weight_g || 100);
   const portionItem = buildMealItemFromFood(food, portionG);
   const sourceInfo = getFoodSourceInfo(food.source, food.category);
   useBackToClose(true, onClose);
 
   return (
-    <div className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
+    <div ref={dialogRef} className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
       <button className="detail-modal-backdrop" type="button" onClick={onClose} aria-label="关闭食物详情" />
       <article className="food-detail-modal">
         <div className="food-detail-image">

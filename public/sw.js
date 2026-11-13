@@ -20,7 +20,7 @@ const SHELL_URLS = [OFFLINE_URL, p("/brand/icon-192.png"), p("/brand/ranji-icon.
 const NEVER = [/^\/api\/auth\//, /^\/api\/admin/, /^\/admin/, /^\/login/, /^\/register/, /^\/setup/, /^\/reset-password/, /^\/forgot-password/, /^\/upgrade/];
 const SWR_API = [/^\/api\/programs(\/|$)/, /^\/api\/exercises(\/|$)/];
 // The user's own logs must be fresh online (offline sets replay into them): network first, cache fallback.
-const NF_API = [/^\/api\/training\/logs$/, /^\/api\/training\/templates$/, /^\/api\/dashboard$/, /^\/api\/settings$/];
+const NF_API = [/^\/api\/programs\/(mine(?:\/|$)|access$)/, /^\/api\/training\/logs$/, /^\/api\/training\/templates$/, /^\/api\/dashboard$/, /^\/api\/settings$/];
 const MEDIA_RE = /^\/(exercise-media|exercise-demos|gym-assets|food-media)\//;
 const STATIC_RE = /^\/(_next\/static|brand|fonts)\//;
 
@@ -63,8 +63,8 @@ self.addEventListener("fetch", (event) => {
   if (MEDIA_RE.test(path)) return event.respondWith(media(event, req));
   if (STATIC_RE.test(path) || path === "/offline.html" || /\.(ico|png|svg|webmanifest)$/.test(path)) return event.respondWith(cacheFirst(req, STATIC));
   if (path.startsWith("/api/")) {
-    if (SWR_API.some((r) => r.test(path))) return event.respondWith(swr(event, req));
     if (NF_API.some((r) => r.test(path))) return event.respondWith(networkFirst(req, API));
+    if (SWR_API.some((r) => r.test(path))) return event.respondWith(swr(event, req));
     return; // other API calls: network only
   }
   // RSC payloads for client-side navigation (?_rsc=): network first, fallback to cache.

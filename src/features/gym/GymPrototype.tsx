@@ -27,6 +27,7 @@ import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, ty
 import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
+import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
 import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
 import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
 import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
@@ -202,6 +203,7 @@ export function GymPrototype() {
 
   // 燃记教练计划跟练 state
   const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
+  const [programOwnerId, setProgramOwnerId] = useState<number | null>(null);
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
@@ -253,10 +255,13 @@ export function GymPrototype() {
   const [renamingSlot, setRenamingSlot] = useState<GymSlotIndex | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>("");
   const initialProgramModeRef = useRef(false);
+  const requestedProgramIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
+      const requested = Number(sp.get("programId"));
+      if (Number.isSafeInteger(requested) && requested > 0) requestedProgramIdRef.current = requested;
       if (sp.get("mode") === "program") {
         setFilterMode("steps");
         initialProgramModeRef.current = true;
@@ -316,14 +321,6 @@ export function GymPrototype() {
     if (cachedLogs) setTrainingLogs(cachedLogs);
     if (cachedProgs) {
       setUserPrograms(cachedProgs);
-      if (cachedProgs.length) {
-        const firstProg = cachedProgs[0];
-        setActiveProgramId(firstProg.id);
-        const wd = weekdayIndex(new Date());
-        const schedDay = firstProg.data.schedule[wd];
-        const fallbackDay = firstProg.data.days[0]?.day_index ?? 1;
-        setActiveDayIndex(schedDay ?? fallbackDay);
-      }
     }
 
     checkProgramsAccess().then(async (ok) => {
@@ -348,7 +345,11 @@ export function GymPrototype() {
       writeSwrCache("programs:mine", progs);
       writeSwrCache("training:logs", nextLogs);
       if (progs.length) {
-        const firstProg = progs[0];
+        const owner = Number(mRes.user_id);
+        if (Number.isSafeInteger(owner)) setProgramOwnerId(owner);
+        const preferred = requestedProgramIdRef.current ?? readActiveProgram(owner);
+        const firstProg = progs.find(p => p.id === preferred) ?? progs[0];
+        if (Number.isSafeInteger(owner)) writeActiveProgram(owner, firstProg.id);
         setActiveProgramId(firstProg.id);
         const wd = weekdayIndex(new Date());
         const schedDay = firstProg.data.schedule[wd];
@@ -402,7 +403,7 @@ export function GymPrototype() {
   }, []);
 
   const activeProgram = useMemo(
-    () => userPrograms.find(p => p.id === activeProgramId) ?? userPrograms[0] ?? null,
+    () => userPrograms.find(p => p.id === activeProgramId) ?? null,
     [userPrograms, activeProgramId]
   );
   const todayScheduledDayIndex = useMemo(() => {
@@ -1237,6 +1238,7 @@ export function GymPrototype() {
           workoutPaused={workoutTimer.paused}
           onToggleWorkoutTimer={toggleWorkoutSessionPause}
           onStartWorkoutTimer={ensureWorkoutSessionStarted}
+          onEndWorkout={endWorkoutSession}
           onSwitchToFullVenue={(targetView) => {
             setLayoutModePersisted(false);
             setMuscleNavCollapsed(false);
@@ -1438,6 +1440,7 @@ export function GymPrototype() {
                   const nextProg = userPrograms.find(p => p.id === Number(e.target.value));
                   if (nextProg) {
                     setActiveProgramId(nextProg.id);
+                    if (programOwnerId) writeActiveProgram(programOwnerId, nextProg.id);
                     const wd = weekdayIndex(new Date());
                     setActiveDayIndex(nextProg.data.schedule[wd] ?? nextProg.data.days[0]?.day_index ?? 1);
                   }

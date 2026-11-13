@@ -471,11 +471,12 @@ export default function AdminPage() {
       {error ? <ErrorBlock message={error} /> : null}
       {message ? <div className="inline-message">{message}</div> : null}
 
+<nav className="panel" aria-label="管理任务导航" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><a className="mini-action" href="#admin-overview">运营概览</a><a className="mini-action" href="#admin-backups">数据库备份</a><a className="mini-action" href="#admin-foods">食物库数据校准</a><a className="mini-action" href="#admin-invite-create">生成特邀 Pro 邀请码</a><a className="mini-action" href="#admin-users">用户与 Pro 权益</a><a className="mini-action" href="#admin-password-resets">密码重置申请</a><a className="mini-action" href="#admin-ai-settings">平台 AI Key</a><a className="mini-action" href="#admin-invites">邀请码记录</a><a className="mini-action" href="#admin-ai-usage">AI 使用记录</a></nav>
       <section className="panel">
         <div className="section-head">
           <div>
             <h2>燃记教练计划（内测）</h2>
-            <p>教练入驻、计划内容和内测名单。只有管理员和名单里的账号能看到。</p>
+            <p>管理教练、计划内容，以及教练实拍等内测能力名单。已开放计划可供登录账号使用。</p>
           </div>
           <Link className="button secondary" href="/admin/programs">管理</Link>
         </div>
@@ -505,7 +506,7 @@ export default function AdminPage() {
           <section className="panel">
             <div className="section-head">
               <div>
-                <h2>运营概览</h2>
+                <h2 id="admin-overview" style={{ scrollMarginTop: 100 }}>运营概览</h2>
                 <p>近 7 天记录和 AI 状态，用来判断内测是否稳定。</p>
               </div>
               <Activity size={20} />
@@ -550,7 +551,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>数据库备份</h2>
+            <h2 id="admin-backups" style={{ scrollMarginTop: 100 }}>数据库备份</h2>
             <p>生成 SQLite 副本，文件保存在服务器或本机 data/backups。</p>
           </div>
           <Database size={20} />
@@ -579,7 +580,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>食物库数据校准</h2>
+            <h2 id="admin-foods" style={{ scrollMarginTop: 100 }}>食物库数据校准</h2>
             <p>修正每 100g 热量、蛋白、碳水、脂肪和默认份量。家常外卖建议保留“菜品估算”。</p>
           </div>
           <Apple size={20} />
@@ -708,7 +709,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>生成特邀 Pro 邀请码</h2>
+            <h2 id="admin-invite-create" style={{ scrollMarginTop: 100 }}>生成特邀 Pro 邀请码</h2>
             <p>默认一次性、7 天过期、兑换后绑定账号。</p>
           </div>
           <Shield size={20} />
@@ -765,7 +766,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>用户与 Pro 权益</h2>
+            <h2 id="admin-users" style={{ scrollMarginTop: 100 }}>用户与 Pro 权益</h2>
             <p>游客每天 2 次试用，免费每天 3 次，Pro 每天 30 次 AI 饮食识别。</p>
           </div>
           <UserCheck size={20} />
@@ -798,7 +799,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>密码重置申请</h2>
+            <h2 id="admin-password-resets" style={{ scrollMarginTop: 100 }}>密码重置申请</h2>
             <p>核验用户后生成 30 分钟有效的一次性链接，不需要查看或代设用户密码。</p>
           </div>
           <KeyRound size={20} />
@@ -836,7 +837,7 @@ export default function AdminPage() {
         <form className="panel" onSubmit={saveAi}>
           <div className="section-head">
             <div>
-              <h2>平台 AI Key</h2>
+              <h2 id="admin-ai-settings" style={{ scrollMarginTop: 100 }}>平台 AI Key</h2>
               <p>普通用户不可见。拍照识别和文字估算可以分别配置不同模型。</p>
             </div>
             <KeyRound size={20} />
@@ -974,7 +975,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>邀请码记录</h2>
+            <h2 id="admin-invites" style={{ scrollMarginTop: 100 }}>邀请码记录</h2>
             <p>明文邀请码不会再次显示。</p>
           </div>
         </div>
@@ -999,7 +1000,7 @@ export default function AdminPage() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>AI 使用记录</h2>
+            <h2 id="admin-ai-usage" style={{ scrollMarginTop: 100 }}>AI 使用记录</h2>
             <p>用于观察成本、失败和额度扣减。</p>
           </div>
         </div>

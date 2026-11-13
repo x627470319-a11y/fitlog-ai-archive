@@ -57,11 +57,11 @@ export default function AdminProgramsPage() {
 
     <section className="pg-card" data-testid="access-panel">
       <h3>内测名单</h3>
-      <p>管理员默认可见。其他账号要手动加到名单里才能看到入口；不在名单里的人访问页面和接口都是 404。</p>
+      <p>教练计划当前向已登录账号开放；此名单用于教练实拍等内测能力。后台管理仍仅限管理员。</p>
       <div className="pg-admin-table">
         {data?.access.map((a) => <div key={a.user_id} className="pg-admin-row"><div><strong>#{a.user_id} · {a.name || a.email}</strong><small>{a.email} · {a.role}{a.note ? ` · ${a.note}` : ""}</small></div>
           <button className="pg-btn ghost small" onClick={() => run(() => api(`/admin/program-access?user_id=${a.user_id}`, { method: "DELETE" }), "已移出内测名单。")}><UserMinus size={14} /> 移除</button></div>)}
-        {!data?.access.length ? <div className="pg-muted">名单为空：目前只有管理员能看到燃记教练计划。</div> : null}
+        {!data?.access.length ? <div className="pg-muted">名单为空：普通账号仍可使用已开放计划，尚未获得名单限定的内测能力。</div> : null}
       </div>
       <div className="pg-form">
         <div className="two">

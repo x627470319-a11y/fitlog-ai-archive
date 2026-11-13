@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { LoadingBlock } from "@/components/StatusViews";
 import { useEffect, useMemo, useState } from "react";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import {
@@ -32,6 +34,8 @@ const activities: { v: ActivityLevel; d: string }[] = [
 ];
 
 export default function OnboardingPage() {
+  const [checking, setChecking] = useState(true);
+  const [isGuest, setIsGuest] = useState(false);
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>({ constraints: [] });
   const [body, setBody] = useState<BodyText>({ age: "", height_cm: "", weight_kg: "" });
@@ -48,7 +52,7 @@ export default function OnboardingPage() {
         return r.json();
       })
       .then((d: { answers: OnboardingAnswers | null; is_guest?: boolean }) => {
-        if (d.is_guest) { window.location.assign(appPath("/")); return; }
+        if (d.is_guest) { setIsGuest(true); return; }
         if (d.answers) {
           // Retake: prefill with the previous answers.
           setDraft({ ...d.answers });
@@ -56,7 +60,8 @@ export default function OnboardingPage() {
           setNoConstraint(d.answers.constraints.length === 0);
         }
       })
-      .catch(() => null);
+      .catch(() => setError("问卷读取失败，请刷新后重试。"))
+      .finally(() => setChecking(false));
   }, []);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((c) => ({ ...c, [k]: v }));
@@ -131,6 +136,9 @@ export default function OnboardingPage() {
       {step < 7 ? <button type="button" className="ob-skip" data-testid="onboarding-skip" onClick={skip}>跳过</button> : <span className="ob-skip" />}
     </div>
   );
+
+  if (checking) return <LoadingBlock label="正在读取入门问卷…" />;
+  if (isGuest) return <section className="panel page-stack"><h1>保存试用账号后再做入门问卷</h1><p>问卷会为账号保存训练计划和每日目标。你可以先保存试用记录，或继续体验。</p><Link className="button primary" href="/upgrade">保存试用记录</Link><Link className="button secondary" href="/">继续试用</Link></section>;
 
   if (step === 7 && result) {
     const info = ONBOARDING_PROGRAMS[shownSlug] ?? { title: result.program_title, meta: result.program_meta };
