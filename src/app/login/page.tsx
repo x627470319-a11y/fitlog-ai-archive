@@ -101,6 +101,8 @@ export default function LoginPage() {
           {busy ? "登录中..." : "登录"}
         </button>
 
+        <p className="auth-inline-link"><a href={apiPath("/auth/admin-sso/start")}>统一管理员登录</a></p>
+
         <div className="auth-divider">
           <span>或</span>
         </div>
