@@ -3165,3 +3165,10 @@ html body .gym-page .gym-rest-card .gym-rest-free {
   color: var(--block);
   font-weight: 700;
 }
+/* The minimal layout's title sits directly on the app page, outside the venue cards. */
+html body .gym-page.is-minimal-mode {
+  --gym-page-title-ink: var(--text);
+}
+html body .gym-page.is-minimal-mode .gym-head-title {
+  color: var(--gym-page-title-ink);
+}
