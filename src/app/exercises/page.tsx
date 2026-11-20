@@ -13,7 +13,7 @@ import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
-import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
+import { hasRealExerciseMedia, reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import type { Exercise } from "@/lib/shared/types";
 import { trainingTypes } from "@/lib/shared/types";
 import {
@@ -308,6 +308,8 @@ export default function ExercisesPage() {
 
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
   const coachVideo = resolveCoachVideo(exercise.name, exercise.demo_media_url);
+  const reviewedCard = reviewedDemoCard(exercise.name);
+  const cardUrl = reviewedCard ?? exercise.demo_media_url;
   const subMeta = resolveSubMuscle(exercise.name, exercise.muscle_group, exercise.training_type);
   const gymMachine = resolveExerciseGymMachine(exercise);
   const progression = getProgression(exercise.name);
@@ -364,20 +366,20 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <div className="exercise-media">
           <CoachVideoPlayer
             video={coachVideo}
-            cardUrl={hasRealExerciseMedia(exercise.demo_media_url) ? exercise.demo_media_url! : undefined}
+            cardUrl={hasRealExerciseMedia(cardUrl) ? cardUrl! : undefined}
             compact
           />
         </div>
-      ) : hasRealExerciseMedia(exercise.demo_media_url) ? (
+      ) : hasRealExerciseMedia(cardUrl) ? (
         <div className="exercise-media">
-          <ExerciseMedia url={exercise.demo_media_url!} alt={`${exercise.name} 动作教学图`} />
-          {exercise.demo_media_url!.startsWith(HOME_MOVE_MEDIA_DIR) ? <span className="exercise-no-demo" data-testid="exercise-no-demo">暂无演示</span> : null}
+          <ExerciseMedia url={cardUrl!} alt={`${exercise.name} 动作教学图`} />
+          {reviewedCard !== undefined ? <span className="exercise-no-demo" data-testid="exercise-no-demo">本动作图解 · 暂无视频</span> : cardUrl!.startsWith(HOME_MOVE_MEDIA_DIR) ? <span className="exercise-no-demo" data-testid="exercise-no-demo">暂无演示</span> : null}
         </div>
       ) : (
-        <ExerciseGuide exercise={exercise} />
+        reviewedCard === "" ? <p data-testid="exercise-no-demo">暂无同器械示范视频，可查看下方动作步骤。</p> : <ExerciseGuide exercise={exercise} />
       )}
 
-      <details className="exercise-detail-toggle">
+      <details className="exercise-detail-toggle" open={reviewedCard === "" || undefined}>
         <summary>动作步骤、常见错误与注意事项</summary>
         <div className="exercise-detail">
           <Detail label="动作步骤" value={exercise.steps} />

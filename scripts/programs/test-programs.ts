@@ -245,7 +245,8 @@ test("user copy keeps schedule and flags unresolved exercises", () => {
   const copy = userProgramFromDetail(detail);
   assert.equal(copy.days[0].exercises[0].match, "none"); assert.deepEqual(copy.schedule, detail.schedule);
 });
-test("100% of exerciseSeed (101/101) and 3D gym stations (44/44) resolve coach-a or standard-demo videos", async () => {
+test("Seed exercises and gym stations retain matching videos or reviewed alternatives", async () => {
+  const { reviewedDemoCard } = await import("@/lib/shared/exerciseDemo");
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { COACH_VIDEOS, findCoachVideoForExercise, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
@@ -271,17 +272,47 @@ test("100% of exerciseSeed (101/101) and 3D gym stations (44/44) resolve coach-a
 
   for (const ex of exerciseSeed) {
     const resolved = findCoachVideoForExercise(ex.name, ex.demo_media_url);
-    assert.ok(resolved, `Exercise left without video: ${ex.name}`);
+    const card = reviewedDemoCard(ex.name);
+    if (card === undefined) {
+      assert.ok(resolved, `Unexpected loss of video: ${ex.name}`);
+    } else {
+      assert.equal(resolved, null, `Mismatched video for ${ex.name}`);
+      if (card) assert.ok(fs.existsSync(path.join("public", card)), card);
+      else assert.ok(ex.steps.trim(), `No instructions for ${ex.name}`);
+    }
   }
 
   const catalog = buildGymCatalog(exerciseSeed.map((e, i) => ({ ...e, id: i + 1, is_custom: 0 as const, demo_media_url: e.demo_media_url ?? "" })));
   assert.equal(catalog.length, 44, "44 gym stations");
   for (const machine of catalog) {
     const hasVid = machine.actions.some((a) => resolveCoachVideo(a.name) !== null);
-    assert.ok(hasVid, `Gym station left without video: ${machine.name}`);
+    const hasGuide = machine.actions.some((action) => reviewedDemoCard(action.name) !== undefined && (action.image || action.steps));
+    assert.ok(hasVid || hasGuide, `Gym station left without instruction: ${machine.name}`);
   }
 });
-test("Scheme A two-tier videos: 100% of exercises & coach programs have standard-demo twins for regular users", async () => {
+test("Old plan media cannot turn a barbell or cable exercise into a machine exercise", async () => {
+  const { resolveCoachVideoForTier } = await import("@/lib/shared/coachVideo");
+  const { reviewedDemoCard } = await import("@/lib/shared/exerciseDemo");
+  for (const coachAccess of [true, false]) {
+    for (const [exercise, machineSlug, machineName] of [
+      ["上斜卧推", "incline-machine-press", "上斜器械胸推"],
+      ["杠铃上斜卧推", "incline-machine-press", "上斜器械胸推"],
+      ["夹胸", "pec-deck-fly", "蝴蝶机夹胸"],
+      ["绳索夹胸", "pec-deck-fly", "蝴蝶机夹胸"]
+    ]) {
+      const oldUrl = `/exercise-media/coach-a/${machineSlug}.gif`;
+      assert.equal(resolveCoachVideoForTier(coachAccess, exercise, machineName, oldUrl), null);
+      assert.equal(resolveCoachVideoForTier(coachAccess, oldUrl, exercise), null);
+      assert.equal(resolveCoachVideoForTier(coachAccess, machineName)?.slug, machineSlug);
+    }
+    assert.equal(resolveCoachVideoForTier(coachAccess, "上斜哑铃卧推")?.slug, "incline-dumbbell-press");
+  }
+  assert.equal(reviewedDemoCard("上斜卧推"), "/exercise-media/chest/incline-bench-press.png");
+  assert.equal(reviewedDemoCard("夹胸"), "");
+});
+
+test("Scheme A two-tier videos: matching exercise and coach clips have standard-demo twins for regular users", async () => {
+  const { reviewedDemoCard } = await import("@/lib/shared/exerciseDemo");
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { STANDARD_DEMO_VIDEOS, resolveStandardDemoVideo, toStandardDemoVideo, resolveCoachVideo } = await import("@/lib/shared/coachVideo");
@@ -298,6 +329,10 @@ test("Scheme A two-tier videos: 100% of exercises & coach programs have standard
   }
   for (const ex of exerciseSeed) {
     const std = resolveStandardDemoVideo(ex.name, ex.demo_media_url);
+    if (reviewedDemoCard(ex.name) !== undefined) {
+      assert.equal(std, null, `Regular user saw an unrelated demo for ${ex.name}`);
+      continue;
+    }
     assert.ok(std, `Regular user standard-demo missing for ${ex.name}`);
     assert.equal(std.sourceType, "standard-demo");
     assert.ok(!std.mp4Url.includes("coach-a"), std.mp4Url);

@@ -1,3 +1,4 @@
+import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import type { NextRequest } from "next/server";
 import { AuthError, hashSessionToken, requireCurrentUser } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
@@ -136,13 +137,14 @@ function resolveDays(
     exercises: (exStmt.all(d.id) as ExerciseRow[]).map((e): ProgramExerciseResolved => {
       const lib = e.exercise_name ? library.byName.get(e.exercise_name) : undefined;
       const coachDemo = useCoachDemo ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name, allowCoachRealVideo) : "";
-      const cardUrl = lib?.demo_media_url ?? "";
+      const reviewedCard = reviewedDemoCard(e.display_name);
+      const cardUrl = reviewedCard ?? lib?.demo_media_url ?? "";
       return {
         position: e.position, display_name: e.display_name, exercise_name: lib ? e.exercise_name : "",
         match: (lib ? e.match_level : "none") as ExerciseMatch, sets: e.sets, reps: e.reps, reps_label: e.reps_label, rest_seconds: e.rest_seconds, rest_label: e.rest_label ?? "",
         rpe: e.rpe, weight_kg: e.weight_kg, note: e.note, key_points: parse(e.key_points_json, []), regression: e.regression, sources: parse(e.sources_json, []),
         exercise_id: lib?.id ?? null, muscle_group: lib?.muscle_group ?? "", training_type: lib?.training_type ?? "", equipment: lib?.equipment ?? "",
-        demo_media_url: coachDemo || cardUrl,
+        demo_media_url: reviewedCard ?? (coachDemo || cardUrl),
         card_media_url: cardUrl
       };
     })
@@ -230,7 +232,8 @@ function toUserProgram(r: UserProgramRow): UserProgram {
       exercises: (Array.isArray(d.exercises) ? d.exercises : []).map((e) => {
         const lib = (typeof e.exercise_id === "number" ? byId.get(e.exercise_id) : undefined) ?? (e.exercise_name ? library.byName.get(e.exercise_name) : undefined);
         const coachDemo = isCoachA ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "", allowCoachRealVideo) : "";
-        const cardUrl = lib?.demo_media_url ?? e.card_media_url ?? "";
+        const reviewedCard = reviewedDemoCard(e.display_name);
+        const cardUrl = reviewedCard ?? lib?.demo_media_url ?? e.card_media_url ?? "";
         const rawFallback = e.demo_media_url || "";
         const fallbackDemo = !allowCoachRealVideo
           ? rawFallback.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
@@ -238,7 +241,7 @@ function toUserProgram(r: UserProgramRow): UserProgram {
         const keyPoints = Array.isArray(e.key_points) && e.key_points.length ? e.key_points : (lib?.steps ? [lib.steps] : []);
         return {
           ...e,
-          demo_media_url: coachDemo || cardUrl || fallbackDemo || "",
+          demo_media_url: reviewedCard ?? (coachDemo || cardUrl || fallbackDemo || ""),
           card_media_url: cardUrl,
           key_points: keyPoints
         };

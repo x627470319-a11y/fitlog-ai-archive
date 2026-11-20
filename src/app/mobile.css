@@ -89,6 +89,17 @@ html[data-wx] .page-header p {
     min-height: var(--btn-md);
   }
 }
+.settings-reminder {
+  width: 100%;
+  text-align: start;
+}
+.settings-reminder-copy strong {
+  color: var(--text);
+}
+.settings-reminder-copy svg {
+  vertical-align: -2px;
+  margin-right: 2px;
+}
 .settings-logout {
   margin-top: 6px;
   color: var(--danger, #c62828);

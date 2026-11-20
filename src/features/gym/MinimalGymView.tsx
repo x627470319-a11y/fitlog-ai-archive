@@ -183,6 +183,21 @@ export function MinimalGymView({
     wasResting.current = isResting;
   }, [focusOpen, isResting, currentStep.doneSets, currentStep.targetSets, nextStepItem, activeStepIndex, onSelectStep]);
 
+  if (!steps.length) {
+    return <div className="mgym-shell" data-testid="free-workout-picker">
+      <GymHeaderNav minimal onSetMinimal={v => { if (!v) onSwitchToFullVenue(); }} todaySets={completedSetsLog.length} />
+      <h2>自由训练 · 选择动作</h2>
+      <MuscleNavigator
+        machines={machines} fallbackMachines={fallbackMachines}
+        selectedMuscle={selectedMuscle} selectedSubMuscle={selectedSubMuscle}
+        activeMachineId={null} activeActionId=""
+        onSelectMuscle={onSelectMuscle} onSelectSubMuscle={onSelectSubMuscle}
+        onPickMachineAction={(machineId, actionId) =>
+          onPickMachineAction(machineId, actionId, findAction(machineId, actionId)?.name ?? "")}
+      />
+    </div>;
+  }
+
   return (
     <div className="mgym-shell" data-testid="minimal-gym-view">
       {/* Top 1-line ultra-clean status bar */}

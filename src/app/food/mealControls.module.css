@@ -1,0 +1,75 @@
+.draftValues {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 4px;
+  min-width: 0;
+  min-height: var(--tap, 44px);
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.draftHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: var(--fs-sub);
+}
+
+.draftHeading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: var(--fs-cap);
+}
+
+.draftValues > span:nth-child(2),
+.selectionCount small {
+  color: var(--muted);
+  font-size: var(--fs-cap);
+}
+
+.draftValues .draftItems {
+  margin: 0;
+  gap: 4px;
+}
+
+.librarySelection {
+  position: sticky;
+  bottom: calc(max(var(--nav-real, 0px), var(--nav-h) + var(--safe-bottom)) + 6px);
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+.selectionCount {
+  display: grid;
+  margin-inline-end: auto;
+}
+
+.librarySelection button,
+.librarySelection a {
+  min-height: var(--tap, 44px);
+}
+
+@media (min-width: 1024px) {
+  .librarySelection { bottom: 12px; }
+}
+
+@media (max-height: 430px) {
+  .librarySelection { position: static; }
+}

@@ -8,8 +8,7 @@ import { useDialogFocus } from "@/lib/client/useDialogFocus";
 import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
-import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
-import { weekdayIndex } from "@/features/programs/MyProgramToday";
+import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
 import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 type PickerTarget = { day: number; uid?: string } | null;
@@ -27,7 +26,7 @@ export default function MyProgramPage() {
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [gymOpen, setGymOpen] = useState(false);
   const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
-  const [openDay, setOpenDay] = useState<number | null>(null);
+  const [chosenDay, setChosenDay] = useState<{ programId: number; index: number } | null>(null);
   // Mobile #17: delete is immediate but undoable for 5 s.
   const [undo, setUndo] = useState<{ day: number; index: number; exercise: UserProgramExercise } | null>(null);
   const undoTimer = useRef(0);
@@ -42,10 +41,14 @@ export default function MyProgramPage() {
         setTitle(draft.title); setData(draft.data); setMessage("已恢复上次未保存的修改，请检查后保存。");
       }
     } catch { /* ignore invalid local drafts */ }
-    setOpenDay((v) => v ?? p.data.days[0]?.day_index ?? null);
   }
   useEffect(() => {
-    api<{ program: UserProgram }>(`/programs/mine/${id}`).then((r) => load(r.program)).catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
+    let alive = true;
+    setProgram(null); setData(null); setError(""); setChosenDay(null);
+    api<{ program: UserProgram }>(`/programs/mine/${id}`)
+      .then((r) => { if (alive) load(r.program); })
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "加载失败"); });
+    return () => { alive = false; };
   }, [id]);
   const dirty = data !== null && JSON.stringify({ t: title, d: data }) !== saved;
   const { pendingHref, cancelLeave, allowLeave } = useUnsavedChanges(dirty);
@@ -68,7 +71,9 @@ export default function MyProgramPage() {
   if (!data || !program) return <LoadingBlock label="正在加载我的计划…" />;
   const labelOf = (i: number) => { const d = data.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
   const today = weekdayIndex();
-  const todayDay = data.days.find((day) => day.day_index === data.schedule[today]);
+  const todayDay = scheduledProgramDay(data, today);
+  const openDay = chosenDay?.programId === program.id ? chosenDay.index : todayDay?.day_index;
+  const setOpenDay = (index: number) => setChosenDay({ programId: program.id, index });
 
   function patchExercise(day: number, uid: string, patch: Partial<UserProgramExercise>) {
     setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.map((e) => e.uid === uid ? { ...e, ...patch } : e) }) }));
@@ -171,12 +176,12 @@ export default function MyProgramPage() {
         </div>
       </div>
       <div className="pg-row pg-gym-today" aria-live="polite">
-        {todayDay ? <Link className="pg-btn accent small pg-gym-follow" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="btn-gym-follow">去 3D 场馆跟练 · 今日{todayDay.title}</Link> : <strong>今日休息</strong>}
+        {todayDay ? <Link className="pg-btn accent small pg-gym-follow" href={programGymHref(program.id)} data-testid="btn-gym-follow">去 3D 场馆跟练 · 今日{todayDay.title}</Link> : <strong>今日休息</strong>}
       </div>
     </section>
 
     <section className="pg-section">
-      <h2>动作 <small>点「换」可以替换成动作库里的动作</small></h2>
+      <h2>动作 <small>{openDay == null ? "点训练日查看或调整动作" : "点「换」可以替换成动作库里的动作"}</small></h2>
       <div className="pg-chips">{data.days.map((d) => <button key={d.day_index} className="pg-chip" aria-pressed={openDay === d.day_index} onClick={() => setOpenDay(d.day_index)}>{labelOf(d.day_index)} · {d.title.replace(/^[^·]*·\s*/, "") || d.title}</button>)}</div>
       {data.days.filter((d) => d.day_index === openDay).map((day) => <div key={day.day_index} className="pg-section">
         {day.exercises.map((e, idx) => <div key={e.uid} className="pg-edit-ex" data-testid="edit-exercise">
@@ -235,7 +240,7 @@ export default function MyProgramPage() {
     </div> : null}
     {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
     {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
-    {gymOpen ? <GymImportSheet exercises={allExercises} title={title} onClose={() => setGymOpen(false)} onApplied={async (plan) => {
+    {gymOpen ? <GymImportSheet exercises={allExercises} title={title} programId={program.id} trainingToday={Boolean(todayDay)} onClose={() => setGymOpen(false)} onApplied={async (plan) => {
       const next: UserProgramData = { ...data, days: data.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.exercise_id && plan.links[e.exercise_id] ? { ...e, gym_equipment_id: plan.links[e.exercise_id] } : e)) })) };
       setData(next);
       const ok = await save({ gym_imported: true }, next);

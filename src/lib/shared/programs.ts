@@ -123,6 +123,19 @@ export type UserProgram = {
   created_at: string; updated_at: string;
 };
 
+/** Monday-first weekday index (0 = 周一). */
+export function weekdayIndex(date = new Date()) { return (date.getDay() + 6) % 7; }
+
+export function scheduledProgramDay<Day extends { day_index: number }>(
+  data: { days: Day[]; schedule: (number | null)[] }, weekday = weekdayIndex()
+) {
+  return data.days.find(day => day.day_index === data.schedule[weekday]) ?? null;
+}
+
+export function programGymHref(id: number) {
+  return `/training/gym?mode=program&programId=${id}`;
+}
+
 /** Readable 「组 × 次」: labels that already describe their own sets (e.g. 「3 组 × 12 + 1 组休息暂停…」) are shown as-is. */
 export function doseLabel(e: { sets: number; reps: number; reps_label?: string }) {
   const label = (e.reps_label ?? "").trim();

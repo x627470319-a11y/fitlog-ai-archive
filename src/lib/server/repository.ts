@@ -1,3 +1,4 @@
+import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { getWorkoutSessions } from "./workoutSessions";
 import { createHash, randomBytes } from "node:crypto";
 import { namesMatchingAlias } from "@/lib/shared/homeMoves";
@@ -1360,7 +1361,8 @@ export function getExercises(filters?: {
       id ASC
   `;
 
-  const items = db.prepare(sql).all(params) as Exercise[];
+  const rows = db.prepare(sql).all(params) as Exercise[];
+  const items = rows.map((exercise) => ({ ...exercise, demo_media_url: reviewedDemoCard(exercise.name) ?? exercise.demo_media_url }));
   exercisesQueryCache.set(cacheKey, { items, ts: Date.now() });
   return items;
 }

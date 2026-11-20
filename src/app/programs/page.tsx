@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ownedProgramCopy, readActiveProgram } from "@/lib/client/activeProgram";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Plus, Sparkles, Utensils, SlidersHorizontal, X } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 import { ErrorBlock } from "@/components/StatusViews";
-import { programGoals, programLevels, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
+import { programGoals, programLevels, programGymHref, scheduledProgramDay, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { Suspense } from "react";
@@ -33,6 +34,7 @@ function ProgramsList() {
   // mismatches. Start SSR-consistent and let the effect below apply the cache immediately.
   const [data, setData] = useState<ListData | null>(null);
   const [mine, setMine] = useState<UserProgram[] | null>(null);
+  const [preferredId, setPreferredId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [goal, setGoal] = useState("全部");
   const [level, setLevel] = useState("全部");
@@ -49,10 +51,10 @@ function ProgramsList() {
     let alive = true; let request = 0;
     const refresh = () => {
       const sequence = ++request;
-      Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[] }>("/programs/mine")])
+      Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[]; user_id: number }>("/programs/mine")])
         .then(([list, my]) => {
           if (!alive || sequence !== request) return;
-          setData(list); setMine(my.programs);
+          setData(list); setMine(my.programs); setPreferredId(readActiveProgram(my.user_id));
           writeSwrCache("programs:list", list); writeSwrCache("programs:mine", my.programs);
         })
         .catch((e) => { if (alive && !cachedList) setError(e instanceof Error ? e.message : "加载失败"); });
@@ -107,7 +109,7 @@ function ProgramsList() {
       {mine?.map((m) => <article key={m.id} className="pg-card pg-card-white">
         <Link className="pg-card-link" href={`/programs/mine/${m.id}`}>
           <h3 className="pg-title-1line">{splitTitle(m.title)[0]}</h3>
-          <p>{splitTitle(m.title)[1] ? `${splitTitle(m.title)[1]} · ` : ""}{m.coach_display_name || "燃记编辑部"} · 来自「{m.source_title}」</p>
+          <p>{splitTitle(m.title)[1] ? `${splitTitle(m.title)[1]} · ` : ""}{m.coach_display_name || "燃记编辑部"}{m.title !== m.source_title ? ` · 来自「${m.source_title}」` : ""}</p>
           <div className="pg-tags">
             {m.customized ? <span className="pg-tag is-goal">已个性化</span> : <span className="pg-tag">原版</span>}
             <span className="pg-tag">{freqLabel(m.data.schedule.filter((v) => v !== null).length)}</span>
@@ -116,7 +118,7 @@ function ProgramsList() {
         </Link>
         <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
           <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
-          <Link className="pg-btn accent small" href={`/training/gym?mode=program&programId=${m.id}`} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link>
+          {scheduledProgramDay(m.data) ? <Link className="pg-btn accent small" href={programGymHref(m.id)} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link> : <strong>今日休息</strong>}
         </div>
       </article>)}
     </section> : <div className="pg-library-stack">
@@ -152,6 +154,7 @@ function ProgramsList() {
           <div className="pg-grid-2">
             {g.programs.map((p) => {
               const flagship = isFlagshipProgram(p, g.coach);
+              const copy = mine && ownedProgramCopy(mine, p.slug, preferredId);
               return <article
                 key={p.slug}
                 className={`pg-card ${flagship ? "tone-block is-flagship" : "pg-card-white"}`}
@@ -180,30 +183,18 @@ function ProgramsList() {
                     <span className="pg-tag is-goal">{p.goal}</span>
                   </div>
                 </Link>
-                {flagship ? (
-                  <div className="pg-row pg-flagship-cta" style={{ position: "relative", zIndex: 2 }}>
-                    <button type="button" className="pg-btn accent" style={{ flex: 1 }} onClick={() => quickAdd(p)} disabled={adding === p.slug}>
-                      <Plus size={16} /> {adding === p.slug ? "正在加入…" : "加入我的训练"}
+                <div className={flagship ? "pg-row pg-flagship-cta" : "pg-card-footer"} style={{ position: "relative", zIndex: 2 }}>
+                  {copy ? (
+                    <Link className={flagship ? "pg-btn accent" : "pg-pill-cta"} href={`/programs/mine/${copy.id}`}>打开我的计划</Link>
+                  ) : (
+                    <button type="button" className={flagship ? "pg-btn accent" : "pg-pill-cta"} onClick={() => quickAdd(p)} disabled={adding === p.slug}>
+                      <Plus size={flagship ? 16 : 14} /> {adding === p.slug ? "正在加入…" : flagship ? "加入我的训练" : "加入训练"}
                     </button>
-                    <Link className="pg-detail-link is-dark" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
-                      查看详情 <ChevronRight size={14} />
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="pg-card-footer" style={{ position: "relative", zIndex: 2 }}>
-                    <button
-                      type="button"
-                      className="pg-pill-cta"
-                      onClick={() => quickAdd(p)}
-                      disabled={adding === p.slug}
-                    >
-                      <Plus size={14} /> {adding === p.slug ? "正在加入…" : "加入训练"}
-                    </button>
-                    <Link className="pg-detail-link" href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
-                      查看详情 <ChevronRight size={14} />
-                    </Link>
-                  </div>
-                )}
+                  )}
+                  <Link className={`pg-detail-link${flagship ? " is-dark" : ""}`} href={`/programs/${p.slug}`} data-testid="program-detail-link" aria-label={`查看${p.title}详情`}>
+                    查看详情 <ChevronRight size={14} />
+                  </Link>
+                </div>
               </article>;
             })}
             {g.coach?.slug === "coach-a" && (goal === "全部" || goal === "减脂" || goal === "增肌") ? <article className="pg-card is-diet-tool" data-testid="diet-card" style={{ cursor: "pointer" }} onClick={(e) => { const target = e.target as HTMLElement | null; if (target?.closest("button, a")) return; router.push("/programs/diet"); }}>

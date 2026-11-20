@@ -1,9 +1,10 @@
+import { reviewedDemoCard } from "./exerciseDemo";
 import { HOME_DEMO_VIDEOS } from "./homeDemoVideos";
 /**
  * Shared exercise video metadata:
  * 1) 46 Coach A (燃记教练 实拍 · 原声教学) full uncropped 9:16 HD MP4 videos (38–46s) + 9s WebP/GIF loops
  * 2) 21 Standard Demonstration（+ 2026-10 新增 热身/拉伸/放松 14 套） (标准动作示范 · 肌群高亮 / 标准动作示范) 16:9 HD MP4 videos (11–16s) + WebP/GIF loops
- * Together covering 100% (87 / 87) of exercises in exerciseSeed.ts and 100% (44 / 44) of 3D gym machines.
+ * Only names for the demonstrated movement and equipment belong in its aliases.
  */
 
 export type CoachVideoSourceType = "coach-a" | "standard-demo";
@@ -53,7 +54,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "parallel-bar-dips",
     title: "双杠臂屈伸",
     durationSec: 38,
-    aliases: ["双杠臂屈伸", "双杠臂屈伸自重", "辅助双杠臂屈伸", "臂屈伸"],
+    aliases: ["双杠臂屈伸", "双杠臂屈伸自重", "臂屈伸"],
     summary: "身体微前倾、下放至肩略低于肘、顶部不锁死防肘超伸，38 秒完整 10 次跟练示范"
   },
   {
@@ -88,7 +89,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "single-arm-machine-row",
     title: "单手器械划船",
     durationSec: 38,
-    aliases: ["单手器械划船", "单臂器械划船", "器械划船", "胸托划船机"],
+    aliases: ["单手器械划船", "单臂器械划船", "器械划船"],
     summary: "胸口贴稳靠垫、单侧向后拉到底精准刺激下背阔肌，38 秒完整无裁切跟练示范"
   },
   {
@@ -130,7 +131,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "goblet-squat",
     title: "高脚杯深蹲",
     durationSec: 46,
-    aliases: ["高脚杯深蹲", "哑铃高脚杯深蹲", "徒手深蹲"],
+    aliases: ["高脚杯深蹲", "哑铃高脚杯深蹲"],
     summary: "胸前捧铃双肘内收、身体不后仰、膝盖驱动全幅度深蹲保持持续张力，46 秒完整示范"
   },
   {
@@ -144,7 +145,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "roman-chair-back-extension",
     title: "山羊挺身",
     durationSec: 40,
-    aliases: ["山羊挺身", "罗马椅背伸", "罗马椅挺身", "GHD背伸"],
+    aliases: ["山羊挺身", "罗马椅背伸", "罗马椅挺身"],
     summary: "骨盆卡稳靠垫、大腿后侧与臀部协同发力、躯干如整体绕髋铰链不折腰，40 秒完整示范"
   },
 
@@ -153,7 +154,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "pec-deck-fly",
     title: "蝴蝶机夹胸",
     durationSec: 42,
-    aliases: ["蝴蝶机夹胸", "夹胸", "坐姿蝴蝶机夹胸", "绳索夹胸"],
+    aliases: ["蝴蝶机夹胸", "坐姿蝴蝶机夹胸"],
     summary: "沉肩贴紧靠垫、手肘微屈固定角度、以胸大肌内收带动大臂向中线聚拢，42 秒完整无裁切示范"
   },
   {
@@ -188,14 +189,14 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "lateral-raise",
     title: "侧平举",
     durationSec: 42,
-    aliases: ["侧平举", "哑铃侧平举", "站姿侧平举", "器械侧平举"],
+    aliases: ["侧平举", "哑铃侧平举", "站姿侧平举"],
     summary: "肩胛下沉锁定、肘部微屈以远端引领向两侧抬至肩高、离心慢放保张力，42 秒完整无裁切示范"
   },
   {
     slug: "lat-pulldown",
     title: "高位下拉",
     durationSec: 44,
-    aliases: ["高位下拉", "宽握高位下拉", "器械高位下拉", "史密斯下拉"],
+    aliases: ["高位下拉", "宽握高位下拉", "器械高位下拉"],
     summary: "宽握横杆先沉肩启动、大臂向身体两侧下方拉向锁骨、展现背部完整收缩，44 秒完整无裁切示范"
   },
   {
@@ -209,7 +210,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "barbell-back-squat",
     title: "深蹲",
     durationSec: 42,
-    aliases: ["深蹲", "杠铃深蹲", "颈后深蹲", "史密斯深蹲"],
+    aliases: ["深蹲", "杠铃深蹲", "颈后深蹲"],
     summary: "杠铃压稳斜方肌、核心腹压绷紧、屈髋屈膝同步下蹲至大腿平行地面以下，42 秒完整无裁切示范"
   },
   {
@@ -230,7 +231,7 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "incline-machine-press",
     title: "上斜器械胸推",
     durationSec: 44,
-    aliases: ["上斜器械胸推", "上斜卧推", "杠铃上斜卧推", "史密斯上斜卧推"],
+    aliases: ["上斜器械胸推"],
     summary: "向斜上方推起轨迹精准贴合上胸肌纤维走向、顶峰充分内收挤压锁骨部，44 秒完整无裁切示范"
   },
   {
@@ -244,35 +245,35 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "hack-squat",
     title: "哈克深蹲",
     durationSec: 44,
-    aliases: ["哈克深蹲", "器械哈克深蹲", "钟摆深蹲", "腰带深蹲"],
+    aliases: ["哈克深蹲", "器械哈克深蹲"],
     summary: "肩垫压稳、背部全程贴紧滑轨靠垫、下蹲至深幅度强化股四头肌与臀腿力量，44 秒完整无裁切示范"
   },
   {
     slug: "leg-curl",
     title: "腿弯举",
     durationSec: 44,
-    aliases: ["腿弯举", "俯卧腿弯举", "坐姿腿弯举"],
+    aliases: ["腿弯举", "俯卧腿弯举"],
     summary: "耻骨贴紧俯卧垫防腰椎代偿、脚踝滚垫向臀部卷起充分收缩腘绳肌，44 秒完整无裁切示范"
   },
   {
     slug: "lunge",
     title: "箭步蹲",
     durationSec: 42,
-    aliases: ["箭步蹲", "哑铃箭步蹲", "弓步蹲", "沙袋弓步走"],
+    aliases: ["箭步蹲", "哑铃箭步蹲", "弓步蹲"],
     summary: "双手持铃迈步下蹲、前膝与脚尖同向、重心落于前脚掌与脚跟之间，42 秒完整无裁切示范"
   },
   {
     slug: "machine-hip-thrust",
     title: "器械臀推",
     durationSec: 44,
-    aliases: ["器械臀推", "杠铃臀推", "绳索后踢"],
+    aliases: ["器械臀推"],
     summary: "核心收紧骨盆稳定、以髋部伸展与外展孤立驱动臀大肌与臀中肌收缩，44 秒完整无裁切示范"
   },
   {
     slug: "pull-up",
     title: "引体向上",
     durationSec: 44,
-    aliases: ["引体向上", "辅助引体向上", "宽握引体向上"],
+    aliases: ["引体向上", "宽握引体向上"],
     summary: "宽握单杠先下沉肩胛骨、挺胸迎杠将身体拉至下巴过杠再控制下放，44 秒完整无裁切示范"
   },
   {
@@ -293,14 +294,14 @@ const RAW_COACH_A_VIDEOS: Array<{
     slug: "machine-shoulder-press",
     title: "器械肩推",
     durationSec: 44,
-    aliases: ["器械肩推", "史密斯肩推", "坐姿推举"],
+    aliases: ["器械肩推", "坐姿推举"],
     summary: "坐姿靠背稳定、握距略宽于肩、下放至下巴高度再垂直向上推起不耸肩，44 秒完整无裁切示范"
   },
   {
     slug: "crunch",
     title: "卷腹",
     durationSec: 44,
-    aliases: ["卷腹", "腹肌卷腹机", "仰卧卷腹"],
+    aliases: ["卷腹", "仰卧卷腹"],
     summary: "下背贴地、呼气收缩腹直肌将胸廓卷向骨盆、避免抱头拉扯颈椎，44 秒完整无裁切指导示范"
   },
   {
@@ -391,7 +392,7 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
     slug: "seated-calf-raise",
     title: "坐姿小腿提踵",
     durationSec: 6,
-    aliases: ["坐姿小腿提踵", "站姿提踵", "器械提踵", "小腿提踵"],
+    aliases: ["坐姿小腿提踵", "器械提踵", "小腿提踵"],
     summary: "「坐姿小腿提踵」自有 AI 生成示范，深色底目标肌群（小腿三头肌）橙色发光",
     badgeLabel: AI_STANDARD_BADGE
   },
@@ -738,7 +739,7 @@ export const COACH_VIDEOS: CoachVideoMeta[] = [
 ];
 
 /**
- * Universal Standard Demonstration Videos for ALL 67 slugs (covering 100% of 87 exercises & 44 gym stations).
+ * Standard demonstration counterparts for catalogued clips.
  * Regular users (!canViewCoachRealVideo) always see these 3D anatomical muscle-highlight videos,
  * while Internal Beta / Invited users & Admins unlock the 46 Coach A real-person videos.
  */
@@ -831,32 +832,31 @@ export function coachSlugFromUrl(url?: string | null): string | null {
   return m ? m[1] : null;
 }
 
-/** Resolve CoachVideoMeta by exercise name, display name, or existing media URL */
-export function resolveCoachVideo(
-  ...candidates: Array<string | null | undefined>
+function resolveCatalogVideo(
+  candidates: Array<string | null | undefined>,
+  byName: Map<string, CoachVideoMeta>,
+  bySlug: Map<string, CoachVideoMeta>
 ): CoachVideoMeta | null {
-  for (const c of candidates) {
-    if (!c) continue;
-    const slug = coachSlugFromUrl(c);
-    if (slug && BY_SLUG.has(slug)) return BY_SLUG.get(slug)!;
-    const trimmed = c.trim();
-    if (BY_NAME.has(trimmed)) return BY_NAME.get(trimmed)!;
+  const names = candidates.filter((value): value is string => typeof value === "string" && !!value.trim() && !value.includes("/"));
+  for (const name of names) {
+    if (reviewedDemoCard(name) !== undefined) return null;
+    const match = byName.get(name.trim());
+    if (match) return match;
+  }
+  for (const candidate of candidates) {
+    const slug = coachSlugFromUrl(candidate);
+    const match = slug && bySlug.get(slug);
+    if (match) return match;
   }
   return null;
 }
 
-/** Always resolve the Standard Demonstration ("standard-demo") video for any exercise */
-export function resolveStandardDemoVideo(
-  ...candidates: Array<string | null | undefined>
-): CoachVideoMeta | null {
-  for (const c of candidates) {
-    if (!c) continue;
-    const slug = coachSlugFromUrl(c);
-    if (slug && STANDARD_BY_SLUG.has(slug)) return STANDARD_BY_SLUG.get(slug)!;
-    const trimmed = c.trim();
-    if (STANDARD_BY_NAME.has(trimmed)) return STANDARD_BY_NAME.get(trimmed)!;
-  }
-  return null;
+export function resolveCoachVideo(...candidates: Array<string | null | undefined>) {
+  return resolveCatalogVideo(candidates, BY_NAME, BY_SLUG);
+}
+
+export function resolveStandardDemoVideo(...candidates: Array<string | null | undefined>) {
+  return resolveCatalogVideo(candidates, STANDARD_BY_NAME, STANDARD_BY_SLUG);
 }
 
 /** Resolve video according to user's tier access (true = Coach A where available, false = Standard Demo only) */

@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "@/components/ui/Icon";
+import controls from "./mealControls.module.css";
 import { Star as LuStar } from "lucide-react";
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
@@ -135,6 +136,7 @@ export default function FoodPage() {
   const [deletingFavoriteId, setDeletingFavoriteId] = useState<number | null>(null);
   const [deletingLogId, setDeletingLogId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const saveInProgress = useRef(false);
   // QA #19: which action is running, so only that button says 「…中」.
   const [busyAction, setBusyAction] = useState<"" | "image" | "text" | "save">("");
   const [message, setMessage] = useState("");
@@ -454,6 +456,7 @@ export default function FoodPage() {
   }
 
   async function saveCurrentLog() {
+    if (saveInProgress.current) return;
     if (!items.length) {
       setError("请先分析图片或手动添加食物。");
       return;
@@ -466,6 +469,7 @@ export default function FoodPage() {
     }
 
     setBusy(true);
+    saveInProgress.current = true;
     setBusyAction("save");
     setError("");
     setMessage("");
@@ -502,6 +506,7 @@ export default function FoodPage() {
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "保存失败");
     } finally {
+      saveInProgress.current = false;
       setBusy(false);
       setBusyAction("");
     }
@@ -558,7 +563,7 @@ export default function FoodPage() {
         fat: food.fat
       }
     ]);
-    setMessage(`已加入常用食物：${food.name}（可在顶部草稿条直接保存或点「改克重」）`);
+    setMessage(`已加入常用食物：${food.name}`);
     setError("");
   }
 
@@ -628,7 +633,7 @@ export default function FoodPage() {
       ...current,
       item
     ]);
-    setMessage(`已加入：${sourceName} ${Math.round(item.estimated_weight_g)}g（可在上方汇总条直接保存本餐或点「改克重」）`);
+    setMessage(`已加入：${sourceName} ${Math.round(item.estimated_weight_g)}g`);
     setError("");
     setSelectedLibraryFood(null);
   }
@@ -911,22 +916,33 @@ export default function FoodPage() {
           </div>
         ) : null}
 
-        {/* 置顶本餐草稿汇总条：加入食物后无需滚到底部即可一键保存 */}
         {items.length ? (
-          <div className="meal-top-draft-bar" data-testid="meal-top-draft-bar">
-            <div className="meal-top-draft-info" onClick={() => setEditorOpen(true)}>
-              <strong>已选 {items.length} 项 · {Math.round(totals.calories)} kcal</strong>
-              <span>蛋白 {Math.round(totals.protein)}g · 碳水 {Math.round(totals.carbs)}g · 脂肪 {Math.round(totals.fat)}g</span>
-            </div>
+          <section className="meal-top-draft-bar" data-testid="meal-top-draft-bar" aria-label="本餐草稿">
+            <button
+              className={controls.draftValues}
+              type="button"
+              onClick={() => setEditorOpen(true)}
+              aria-labelledby="meal-draft-edit"
+              aria-describedby="meal-draft-count meal-draft-macros meal-draft-items"
+            >
+              <span className={controls.draftHeading}>
+                <strong id="meal-draft-count">已选 {items.length} 项 · {Math.round(totals.calories)} kcal</strong>
+                <span id="meal-draft-edit"><PenLine size={14} aria-hidden="true" />编辑本餐</span>
+              </span>
+              <span id="meal-draft-macros">蛋白 {Math.round(totals.protein)}g · 碳水 {Math.round(totals.carbs)}g · 脂肪 {Math.round(totals.fat)}g</span>
+              <span className={`draft-food-strip ${controls.draftItems}`} id="meal-draft-items">
+                {items.slice(0, 4).map((item, index) => (
+                  <span key={index}>{item.name || "未命名"}<HealthDot info={classifyFoodHealth(item)} /></span>
+                ))}
+                {items.length > 4 ? <span>+{items.length - 4}</span> : null}
+              </span>
+            </button>
             <div className="meal-top-draft-actions">
-              <button className="mini-action" type="button" onClick={() => setEditorOpen(true)}>
-                改克重
-              </button>
               <button className="mini-action primary" type="button" onClick={saveCurrentLog} disabled={busy}>
-                <Save size={14} /> 保存本餐
+                <Save size={14} /> {busyAction === "save" ? "保存中…" : "保存本餐"}
               </button>
             </div>
-          </div>
+          </section>
         ) : null}
 
         {/* 常用食物单行胶囊条（若有） */}
@@ -951,55 +967,6 @@ export default function FoodPage() {
 
         {foodLibraryQuickAdd}
       </section>
-
-      {items.length ? (
-        <section className="panel meal-draft-panel">
-          <div className="section-head compact">
-            <div>
-              <h2>本餐草稿</h2>
-              <p>已生成 {items.length} 项估算，打开后修正并保存。</p>
-            </div>
-            <button className="icon-button" type="button" onClick={() => setEditorOpen(true)} aria-label="打开本餐估算">
-              <FileText size={16} />
-            </button>
-          </div>
-
-          <div className="macro-summary compact">
-            <strong>{Math.round(totals.calories)}<small>kcal</small></strong>
-            <span>蛋白 {Math.round(totals.protein)}g</span>
-            <span>碳水 {Math.round(totals.carbs)}g</span>
-            <span>脂肪 {Math.round(totals.fat)}g</span>
-          </div>
-
-          <div className="draft-food-strip">
-            {items.slice(0, 4).map((item, index) => {
-              const health = classifyFoodHealth(item);
-              return (
-                <span key={index}>
-                  {item.name || "未命名"}
-                  <HealthDot info={health} />
-                </span>
-              );
-            })}
-            {items.length > 4 ? <span>+{items.length - 4}</span> : null}
-          </div>
-
-          <div className="draft-action-row">
-            <button className="button primary full" type="button" onClick={saveCurrentLog} disabled={busy || !items.length}>
-              <Save size={16} />
-              保存饮食
-            </button>
-            <button className="button secondary full" type="button" onClick={() => setEditorOpen(true)}>
-              <FileText size={16} />
-              编辑本餐
-            </button>
-            <button className="button secondary full" type="button" onClick={clearDraft}>
-              <Trash2 size={16} />
-              清空草稿
-            </button>
-          </div>
-        </section>
-      ) : null}
 
       <details className="panel dashboard-details compact-fold" data-testid="food-favorites-fold">
         <summary>
@@ -1077,6 +1044,7 @@ export default function FoodPage() {
                 <p>这些都是估算值，保存前按实际重量修正。</p>
               </div>
               <div className="meal-editor-header-actions">
+                <button className="mini-action" type="button" onClick={clearDraft} disabled={busy}>清空草稿</button>
                 <button className="icon-button ghost" type="button" onClick={() => setEditorOpen(false)} aria-label="关闭">
                   <X size={16} />
                 </button>
@@ -1156,7 +1124,7 @@ export default function FoodPage() {
               </Link>
               <button className="button primary" type="submit" disabled={busy || !items.length}>
                 <Save size={16} />
-                保存饮食
+                {busyAction === "save" ? "保存中…" : "保存本餐"}
               </button>
             </div>
           </form>

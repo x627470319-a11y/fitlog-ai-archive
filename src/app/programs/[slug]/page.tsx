@@ -3,10 +3,11 @@ import { Icon } from "@/components/ui/Icon";
 import { Lightbulb as LuLightbulb } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ownedProgramCopy, readActiveProgram } from "@/lib/client/activeProgram";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { LICENSE_LABELS, STATUS_LABELS, doseLabel, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
+import { LICENSE_LABELS, STATUS_LABELS, doseLabel, programGymHref, scheduledProgramDay, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
@@ -23,8 +24,8 @@ export default function ProgramDetailPage() {
   const [gymOpen, setGymOpen] = useState(false);
   const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
   useEffect(() => {
-    Promise.all([api<{ program: ProgramDetail }>(`/programs/${encodeURIComponent(slug)}`), api<{ programs: UserProgram[] }>("/programs/mine")])
-      .then(([d, m]) => { setProgram(d.program); setMine(m.programs.find((p) => p.program_slug === slug) ?? null); })
+    Promise.all([api<{ program: ProgramDetail }>(`/programs/${encodeURIComponent(slug)}`), api<{ programs: UserProgram[]; user_id: number }>("/programs/mine")])
+      .then(([d, m]) => { setProgram(d.program); setMine(ownedProgramCopy(m.programs, slug, readActiveProgram(m.user_id)) ?? null); })
       .catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
   }, [slug]);
   const exercises = useMemo(() => program?.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_id, name: e.display_name }))) ?? [], [program]);
@@ -32,11 +33,20 @@ export default function ProgramDetailPage() {
 
   async function addToPlan(force = false) {
     if (!program) return;
+    if (mine && !force) { router.push(`/programs/mine/${mine.id}`); return; }
     setBusy(true); setError("");
     try {
       const r = await api<{ program: UserProgram }>("/programs/mine", { method: "POST", body: JSON.stringify({ slug: program.slug, force }) });
       router.push(`/programs/mine/${r.program.id}`);
     } catch (e) { setError(e instanceof Error ? e.message : "加入失败"); setBusy(false); }
+  }
+
+  async function joinImportedPlan() {
+    if (!program) return;
+    const result = await api<{ program: UserProgram }>("/programs/mine", { method: "POST", body: JSON.stringify({ slug: program.slug }) });
+    const copy = result.program;
+    await api(`/programs/mine/${copy.id}`, { method: "PUT", body: JSON.stringify({ gym_imported: true }) });
+    router.push(scheduledProgramDay(copy.data) ? programGymHref(copy.id) : `/programs/mine/${copy.id}`);
   }
 
   if (error && !program) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs">返回燃记教练计划</Link></div>;
@@ -71,7 +81,7 @@ export default function ProgramDetailPage() {
 
         <div className="pg-actions pg-actions-sticky" data-testid="program-actions">
           <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={16} /> 一键加入场馆</button>
-          <button className="pg-btn accent" onClick={() => addToPlan(false)} disabled={busy} data-testid="btn-add-plan"><ClipboardPlus size={16} /> {busy ? "正在加入…" : mine ? "打开我的这份" : "一键加入我的训练计划"}</button>
+          <button className="pg-btn accent" onClick={() => addToPlan(false)} disabled={busy} data-testid="btn-add-plan"><ClipboardPlus size={16} /> {busy ? "正在加入…" : mine ? "打开我的计划" : "一键加入我的训练计划"}</button>
         </div>
         {mine ? <p className="pg-muted" style={{ margin: "-4px 4px 0" }}>你已经加入过这套计划。<button className="pg-chip small" onClick={() => addToPlan(true)} disabled={busy}>再加一份新的</button></p> : null}
         {error ? <ErrorBlock message={error} /> : null}
@@ -138,7 +148,7 @@ export default function ProgramDetailPage() {
         </section>
       </div>
     </div>
-    {gymOpen ? <GymImportSheet exercises={exercises} title={program.title} onClose={() => setGymOpen(false)} /> : null}
+    {gymOpen ? <GymImportSheet exercises={exercises} title={program.title} programId={mine?.id} trainingToday={Boolean(mine ? scheduledProgramDay(mine.data) : scheduledProgramDay(program))} onJoinForTraining={mine ? undefined : joinImportedPlan} onClose={() => setGymOpen(false)} /> : null}
     {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
   </div>;
 }

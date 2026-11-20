@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library, AlarmClock } from "lucide-react";
+import { ChevronRight, ListChecks, Palette, Plus, Save, Trash2, LogOut, Library } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { DeleteAccountSection } from "@/components/DeleteAccountSection";
 import { OfflineSyncPanel } from "@/components/OfflineSyncPanel";
@@ -202,16 +202,13 @@ export default function SettingsPage() {
         <ChevronRight size={16} />
       </Link>
       <section className="panel" data-testid="settings-tools" aria-label="训练工具">
-        <div className="section-head"><div><h2>训练工具</h2><p>从训练页收进「我的」的次要入口</p></div></div>
+        <div className="section-head"><div><h2>训练工具</h2></div></div>
         <div className="list-stack">
           <Link className="list-row" href="/exercises" data-testid="settings-exercises">
             <div><strong><Library size={16} style={{verticalAlign:-2,marginRight:6}} />动作库</strong><span>按肌群与器械查动作</span></div>
             <ChevronRight size={16} />
           </Link>
-          <div className="list-row" data-testid="settings-reminder">
-            <div><strong><AlarmClock size={16} style={{verticalAlign:-2,marginRight:6}} />打卡提醒</strong><span>训练与三餐提醒</span></div>
-            <WorkoutReminderTrigger compact={false} />
-          </div>
+          <WorkoutReminderTrigger settingsRow />
         </div>
       </section>
       <OfflineSyncPanel />
@@ -374,7 +371,6 @@ export default function SettingsPage() {
         </section>
       ) : null}
 
-      {/* Mobile #19: logout lives at the bottom of 我的 (with confirmation), not only as the top-bar icon. */}
       <button className="button secondary full settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("fitlog:logout-request"))}>
         <LogOut size={16} />
         退出登录

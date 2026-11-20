@@ -7,13 +7,11 @@ import { Check, ChevronDown, ChevronRight, ChevronUp, Dumbbell } from "lucide-re
 import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
-import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
 import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
 import { checkProgramsAccess } from "./access";
 
-/** Monday-first weekday index (0 = 周一). */
-export function weekdayIndex(date = new Date()) { return (date.getDay() + 6) % 7; }
 function mondayOf(date = new Date()) { const d = new Date(date); d.setDate(d.getDate() - weekdayIndex(d)); d.setHours(0, 0, 0, 0); return d; }
 function shortLabel(title: string, index: number) {
   const first = title.split(/[·\s]/)[0]?.trim() ?? "";
@@ -33,8 +31,7 @@ export type ProgramToday = {
 export function programToday(program: UserProgram, count: number, logs: TrainingLog[], now = new Date()): ProgramToday {
   const weekday = weekdayIndex(now);
   const byIndex = new Map(program.data.days.map((d) => [d.day_index, d]));
-  const todayIdx = program.data.schedule[weekday];
-  const day = todayIdx ? byIndex.get(todayIdx) ?? null : null;
+  const day = scheduledProgramDay(program.data, weekday);
   let nextDay: ProgramToday["nextDay"] = null;
   for (let k = 1; k <= 7 && !nextDay; k++) {
     const idx = program.data.schedule[(weekday + k) % 7];
@@ -130,7 +127,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord, onPlanAvail
       <div className="my-program-today-head">
         <div className="my-program-today-title">
           <div className="my-program-today-badges">
-            <span className="plan-eyebrow">{program.title} · 第 {info.weekNo} 周</span>
+            <span className="plan-eyebrow">第 {info.weekNo} 周</span>
             <span className="my-program-mini-stat">
               本周 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天
             </span>
@@ -140,7 +137,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord, onPlanAvail
               </span>
             ) : null}
           </div>
-          <h2>{day ? `今天 · ${day.title}` : "今天休息"}</h2>
+          <h2>{day ? `今天 · ${day.title}` : "今日休息"}</h2>
         </div>
         <button
           type="button"
@@ -221,9 +218,9 @@ export function MyProgramToday({ variant, logs, exercises, onRecord, onPlanAvail
               去记录今天的训练
             </Link>
           ) : null}
-          <Link className="button secondary small-btn" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="today-go-gym">
+          {day ? <Link className="button secondary small-btn" href={programGymHref(program.id)} data-testid="today-go-gym">
             去 3D 场馆跟练 →
-          </Link>
+          </Link> : null}
           <Link className="button secondary small-btn" href={`/programs/mine/${program.id}`}>
             调整计划 <ChevronRight size={14} />
           </Link>

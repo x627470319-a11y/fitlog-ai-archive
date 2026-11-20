@@ -1,6 +1,6 @@
 import { detailedKind } from "./equipmentKinds";
 import type { Exercise } from "@/lib/shared/types";
-import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
+import { hasRealExerciseMedia, reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { type GymAction, type GymEquipment, type GymLogMode, type GymMuscleFilterId, type MachineKind } from "./demo";
 import { gymAsset } from "./assets";
 
@@ -288,10 +288,11 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
       groups.set(id, group);
     }
     if (!group.actions.some((a) => a.id === String(exercise.id))) {
+      const card = reviewedDemoCard(exercise.name) ?? exercise.demo_media_url;
       group.actions.push({
         id: String(exercise.id),
         name: exercise.name,
-        image: hasRealExerciseMedia(exercise.demo_media_url) ? exercise.demo_media_url : undefined,
+        image: hasRealExerciseMedia(card) ? card : undefined,
         timed: ["有氧运动", "拉伸"].includes(exercise.training_type),
         mode: gymLogMode(exercise),
         steps: exercise.steps,

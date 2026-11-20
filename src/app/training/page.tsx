@@ -18,7 +18,7 @@ import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/s
 import { todayLocalDate } from "@/lib/shared/date";
 import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
 import { formatVolumeKg } from "@/lib/shared/trainingStats";
-import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
+import { hasRealExerciseMedia, reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { resolveCoachVideoForTier } from "@/lib/shared/coachVideo";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
@@ -175,6 +175,7 @@ export default function TrainingPage() {
     [filteredExercises, form.exercise_name]
   );
   const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const selectedCard = reviewedDemoCard(selectedExercise?.name) ?? selectedExercise?.demo_media_url;
   const selectedDemo = useMemo(
     () => (selectedExercise ? resolveCoachVideoForTier(canViewCoachRealVideo, selectedExercise.name, selectedExercise.demo_media_url) : null),
     [selectedExercise, canViewCoachRealVideo]
@@ -645,12 +646,12 @@ export default function TrainingPage() {
                 <div className="selected-exercise-media">
                   <ExerciseMedia key={selectedDemo.gifUrl} url={selectedDemo.gifUrl} alt={`${selectedExercise.name} 动态演示`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
                 </div>
-              ) : hasRealExerciseMedia(selectedExercise.demo_media_url) ? (
+              ) : hasRealExerciseMedia(selectedCard) ? (
                 <div className="selected-exercise-media">
-                  <ExerciseMedia url={selectedExercise.demo_media_url!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
+                  <ExerciseMedia url={selectedCard!} alt={`${selectedExercise.name} 动作教学图`} sizesAttr="(min-width: 1024px) 360px, 92vw" />
                 </div>
               ) : (
-                <ExerciseGuide exercise={selectedExercise} compact />
+                reviewedDemoCard(selectedExercise.name) === "" ? <p>暂无同器械示范。{selectedExercise.steps}</p> : <ExerciseGuide exercise={selectedExercise} compact />
               )}
             </div>
           </details>

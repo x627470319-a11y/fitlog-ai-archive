@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
+import controls from "../food/mealControls.module.css";
 import { ArrowUp, ChevronLeft, Plus, Search, X } from "lucide-react";
 import { FoodRow } from "@/components/FoodRow";
 import { useBackToClose } from "@/lib/client/sheetHistory";
@@ -156,6 +157,18 @@ export default function FoodsPage() {
     setSelectedFood(null);
   }
 
+  function undoLastAddition() {
+    if (!accountId || !context) return;
+    const remaining = readPendingFoods(accountId, context).slice(0, -1);
+    writePendingFoods(accountId, context, remaining);
+    setPendingCount(remaining.length);
+    setNotice("已撤销上次添加。");
+  }
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <div className="page-stack">
       {/* Mobile #6: in-app back (WeChat has no browser back button), compact header. */}
@@ -194,14 +207,6 @@ export default function FoodsPage() {
           ))}
         </select>
       </div>
-      {pendingCount > 0 && context ? <section className="panel" style={{ position: "sticky", top: "var(--topbar-h, 56px)", zIndex: 20 }} aria-label="食物库已选清单">
-        <p role="status">{notice || `已选 ${pendingCount} 项`} · {context.date} {context.mealType}</p>
-        <Link className="button primary" href={context ? mealHref("/food", context) : "/food"}>已选 {pendingCount} 项 · 完成并返回</Link>
-        <button className="mini-action" type="button" onClick={() => {
-          if (!accountId || !context) return; const next = readPendingFoods(accountId, context).slice(0, -1);
-          writePendingFoods(accountId, context, next); setPendingCount(next.length); setNotice("已撤销上次添加。");
-        }}>撤销上次添加</button>
-      </section> : null}
       <p className="food-count-line">共 {totalFoods} 项 · 已显示 {foods.length} 项{hasMore ? " · 下滑加载更多" : ""}</p>
 
       {error ? <ErrorBlock message={error} /> : null}
@@ -235,10 +240,24 @@ export default function FoodsPage() {
         <p>基础食材按公开营养数据库和常见食物成分表整理，标注「USDA 数据库」的条目数据来源：USDA FoodData Central；家常菜、外卖和包装食品为估算均值。热量、蛋白、碳水、脂肪会受品牌、油量、熟重/生重影响，记录时仍建议手动修正。</p>
       </details>
 
-      {showTop ? (
-        <button className="back-to-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <ArrowUp size={16} />
-          回到顶部
+      {pendingCount > 0 && context ? (
+        <section className={controls.librarySelection} aria-label="食物库已选清单">
+          <div className={controls.selectionCount}>
+            <strong>已选 {pendingCount} 项</strong>
+            <small>{context.date} · {context.mealType}</small>
+          </div>
+          <span className="sr-only" role="status">{notice}</span>
+          {showTop ? (
+            <button className="icon-button ghost" type="button" onClick={scrollToTop} aria-label="回到顶部">
+              <ArrowUp size={16} />
+            </button>
+          ) : null}
+          <button className="mini-action" type="button" onClick={undoLastAddition} aria-label="撤销上次添加">撤销</button>
+          <Link className="button primary" href={mealHref("/food", context)}>完成并返回</Link>
+        </section>
+      ) : showTop ? (
+        <button className="back-to-top" type="button" onClick={scrollToTop}>
+          <ArrowUp size={16} /> 回到顶部
         </button>
       ) : null}
 

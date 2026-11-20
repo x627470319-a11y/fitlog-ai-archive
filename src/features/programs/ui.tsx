@@ -6,10 +6,11 @@ import { Check, Play, Search, X } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { useCoachVideoAccess } from "@/features/programs/access";
+import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { resolveCoachVideo, toStandardDemoVideo } from "@/lib/shared/coachVideo";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
-import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
+import { MATCH_LABELS, WEEKDAY_LABELS, programGymHref, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
 import { invalidateSwrCache } from "@/lib/client/swrCache";
 import { useBackToClose } from "@/lib/client/sheetHistory";
@@ -131,8 +132,9 @@ function DiffMap({ ctx, plan, mode = "merge" }: { ctx: GymContext; plan: GymImpo
   </svg>;
 }
 
-export function GymImportSheet({ exercises, title, onClose, onApplied }: {
-  exercises: { id: number | null; name: string }[]; title: string; onClose: () => void;
+export function GymImportSheet({ exercises, title, programId, trainingToday, onJoinForTraining, onClose, onApplied }: {
+  exercises: { id: number | null; name: string }[]; title: string; programId?: number; trainingToday: boolean; onClose: () => void;
+  onJoinForTraining?: () => Promise<void>;
   onApplied?: (plan: GymImportPlan) => Promise<void> | void;
 }) {
   const [ctx, setCtx] = useState<GymContext | null>(null);
@@ -150,6 +152,13 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
     setBusy(true); setError("");
     try { await applyGymImport(ctx, plan); await onApplied?.(plan); setDone(true); }
     catch (e) { setError(e instanceof Error ? e.message : "保存失败，请重试。"); }
+    finally { setBusy(false); }
+  }
+  async function joinForTraining() {
+    if (!onJoinForTraining || busy) return;
+    setBusy(true); setError("");
+    try { await onJoinForTraining(); }
+    catch (e) { setError(e instanceof Error ? e.message : "加入计划失败，请重试。"); }
     finally { setBusy(false); }
   }
   const lengthChanged = plan && plan.after.length !== plan.before.length;
@@ -212,8 +221,15 @@ export function GymImportSheet({ exercises, title, onClose, onApplied }: {
         <p className="pg-muted" style={{ margin: 0 }}>{gymLayoutStore.scopeNote}</p>
         {done ? <div className="pg-section">
           <div className="pg-msg ok" role="status"><Check size={14} /> {mode === "replace" ? `已清空旧场馆并摆放本计划全部 ${added.length} 件器材！` : `已加入场馆${added.length ? `，新增 ${added.length} 件器材` : "，器材都已齐全"}。`}</div>
-          <Link className="pg-btn accent full" href="/training/gym?mode=program" data-testid="gym-go-follow">去 3D 场馆跟练今日动作 →</Link>
-          <Link className="pg-btn ghost full" href="/training/gym">去我的场馆看看</Link>
+          {!trainingToday && <strong>今日休息</strong>}
+          {programId && trainingToday ? (
+            <Link className="pg-btn accent full" href={programGymHref(programId)} data-testid="gym-go-follow">去 3D 场馆跟练今日动作 →</Link>
+          ) : null}
+          {!programId && onJoinForTraining ? <button type="button" className="pg-btn accent full" disabled={busy}
+            onClick={joinForTraining} data-testid="gym-join-and-follow">
+            {busy ? "正在加入…" : trainingToday ? "加入计划并跟练" : "加入我的训练计划"}
+          </button> : null}
+          <Link className="pg-btn ghost full" href={programId ? `/training/gym?layout=full&programId=${programId}` : "/training/gym?layout=full"}>去我的场馆看看</Link>
         </div> : <div className="pg-actions pg-sheet-actions">
           <button className="pg-btn ghost" onClick={onClose} disabled={busy}>取消</button>
           <button className="pg-btn accent" onClick={confirm} disabled={busy || Boolean(plan.limitProblem)} data-testid="gym-import-confirm">{busy ? "正在保存…" : mode === "replace" ? `清空并摆放 ${added.length} 件本计划器材` : added.length ? `确认加入 ${added.length} 件` : "确认关联动作"}</button>
@@ -278,13 +294,16 @@ export function isCoachDemoUrl(url?: string) {
 
 export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
-  const rawVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const reviewedCard = reviewedDemoCard(target.display_name);
+  const rawVideo = resolveCoachVideo(target.display_name, target.exercise_name, target.demo_media_url);
   const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
   const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
     ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
     : target.demo_media_url;
-  const url = coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "";
-  if (!url) return null;
+  const url = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
+  if (!url) return reviewedCard === "" ? (
+    <button type="button" className="pg-chip small" onClick={() => onOpen(target)} aria-label={`查看${target.display_name}动作要点`}>动作要点</button>
+  ) : null;
   const isCoachReal = coachVideo?.sourceType === "coach-a";
   const hasVideo = Boolean(coachVideo || isCoachDemoUrl(url));
   return (
@@ -315,12 +334,13 @@ export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarg
 
 export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTarget; onClose: () => void }) {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
-  const rawVideo = resolveCoachVideo(target.demo_media_url, target.display_name, target.exercise_name);
+  const reviewedCard = reviewedDemoCard(target.display_name);
+  const rawVideo = resolveCoachVideo(target.display_name, target.exercise_name, target.demo_media_url);
   const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
   const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
     ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
     : target.demo_media_url;
-  const primaryUrl = coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "";
+  const primaryUrl = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
   const isCoachReal = coachVideo?.sourceType === "coach-a";
   const cardUrl = target.card_media_url && target.card_media_url !== primaryUrl ? target.card_media_url : "";
   const rawReg = target.regression ? resolveCoachVideo(target.regression.replace("（燃记建议）", "")) : null;
@@ -340,7 +360,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
                     ? isCoachReal
                       ? `教练实拍示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图`
                       : `标准动作示范 · 3D 肌群高亮 (${coachVideo.durationSec}秒视频 + 循环动图)`
-                    : "标准动作图解"}
+                    : reviewedCard === "" ? "动作要点 · 暂无同器械示范" : "标准动作图解"}
                 </span>
                 <h2 id="pg-demo-title">{target.display_name}</h2>
               </div>

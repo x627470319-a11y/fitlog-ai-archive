@@ -96,14 +96,14 @@ export function playAlarmChime() {
 export function WorkoutReminderTrigger({
   programTitle,
   defaultDays,
-  compact = true,
+  settingsRow = false,
   open: openProp,
   onOpenChange,
   hideTrigger = false
 }: {
   programTitle?: string;
   defaultDays?: number[];
-  compact?: boolean;
+  settingsRow?: boolean;
   /** Controlled mode: a host (e.g. the 「…」 menu) renders its own trigger and keeps the dialog mounted. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -226,32 +226,28 @@ export function WorkoutReminderTrigger({
 
   return (
     <>
-      {hideTrigger ? null : <button
-        type="button"
-        className={`gym-compact-pill${config.enabled ? " is-active" : ""}`}
-        data-testid="workout-reminder-trigger"
-        onClick={() => setOpen(true)}
-        title="设置训练与饮食打卡后台闹钟/日历提醒"
-        style={
-          compact
-            ? undefined
-            : {
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                borderRadius: "999px",
-                border: "1px solid rgba(255, 106, 26, 0.45)",
-                background: config.enabled ? "var(--block)" : "rgba(255, 106, 26, 0.12)",
-                color: config.enabled ? "#fff" : "#c94700",
-                fontSize: "var(--fs-sub)",
-                fontWeight: 700,
-                cursor: "pointer"
-              }
-        }
-      >
-        <Icon as={LuAlarmClock} /> {config.enabled ? `提醒 ${config.time}` : "打卡提醒"}
-      </button>}
+      {!hideTrigger && (
+        <button
+          type="button"
+          className={settingsRow ? "list-row settings-reminder" : `gym-compact-pill${config.enabled ? " is-active" : ""}`}
+          data-testid={settingsRow ? "settings-reminder" : "workout-reminder-trigger"}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          {settingsRow ? (
+            <>
+              <span className="settings-reminder-copy">
+                <strong><Icon as={LuAlarmClock} /> 打卡提醒</strong>
+                <small>训练与三餐提醒</small>
+              </span>
+              <span>{config.enabled ? `已开启 · ${config.time}` : "未开启"}</span>
+            </>
+          ) : (
+            <><Icon as={LuAlarmClock} /> {config.enabled ? `提醒 ${config.time}` : "打卡提醒"}</>
+          )}
+        </button>
+      )}
 
       {open ? (
         <div

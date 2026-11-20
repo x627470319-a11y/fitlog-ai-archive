@@ -166,9 +166,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Shield size={14} aria-hidden /> 后台
               </Link>
             ) : null}
-            <button type="button" onClick={requestLogout} aria-label="退出登录">
-              <LogOut size={16} />
-            </button>
+            {pathname !== "/settings" && (
+              <button type="button" onClick={requestLogout} aria-label="退出登录">
+                <LogOut size={16} />
+              </button>
+            )}
           </div>
         ) : null}
       </header>

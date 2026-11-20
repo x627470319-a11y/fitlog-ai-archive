@@ -1,7 +1,7 @@
 "use client";
 import { completeCtaState } from "./completeCta";
 import { Icon } from "@/components/ui/Icon";
-import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Settings as LuSettings, Sparkles as LuSparkles, Square as LuSquare, Target as LuTarget } from "lucide-react";
+import { CircleHelp as LuCircleHelp, Clapperboard as LuClapperboard, Hand as LuHand, Hourglass as LuHourglass, Lightbulb as LuLightbulb, MapPin as LuMapPin, Sparkles as LuSparkles, Square as LuSquare, Target as LuTarget } from "lucide-react";
 
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
@@ -20,10 +20,9 @@ import { apiPath } from "@/lib/shared/basePath";
 import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
-import { doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { doseLabel, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
 import { checkProgramsAccess } from "@/features/programs/access";
-import { weekdayIndex } from "@/features/programs/MyProgramToday";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
 import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
 import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
@@ -207,7 +206,9 @@ export function GymPrototype() {
   const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
   const [programOwnerId, setProgramOwnerId] = useState<number | null>(null);
   const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
-  const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
+  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
+  const [programsReady, setProgramsReady] = useState(false);
+  const [freeTraining, setFreeTraining] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
   const [selectedMuscle, setSelectedMuscle] = useState<GymMuscleFilterId>("all");
   const [selectedSubMuscle, setSelectedSubMuscle] = useState<string>("all");
@@ -342,12 +343,8 @@ export function GymPrototype() {
         const firstProg = progs.find(p => p.id === preferred) ?? progs[0];
         if (Number.isSafeInteger(owner)) writeActiveProgram(owner, firstProg.id);
         setActiveProgramId(firstProg.id);
-        const wd = weekdayIndex(new Date());
-        const schedDay = firstProg.data.schedule[wd];
-        const fallbackDay = firstProg.data.days[0]?.day_index ?? 1;
-        setActiveDayIndex(schedDay ?? fallbackDay);
       }
-    }).catch(() => null);
+    }).catch(() => null).finally(() => { if (alive) setProgramsReady(true); });
     return () => { alive = false; };
   }, []);
 
@@ -397,14 +394,10 @@ export function GymPrototype() {
     () => userPrograms.find(p => p.id === activeProgramId) ?? null,
     [userPrograms, activeProgramId]
   );
-  const todayScheduledDayIndex = useMemo(() => {
-    if (!activeProgram) return null;
-    return activeProgram.data.schedule[weekdayIndex(new Date())] ?? null;
-  }, [activeProgram]);
-  const activeDay: UserProgramDay | null = useMemo(() => {
-    if (!activeProgram) return null;
-    return activeProgram.data.days.find(d => d.day_index === activeDayIndex) ?? activeProgram.data.days[0] ?? null;
-  }, [activeProgram, activeDayIndex]);
+  const scheduledDay = activeProgram ? scheduledProgramDay(activeProgram.data) : null;
+  const todayScheduledDayIndex = scheduledDay?.day_index ?? null;
+  const activeDay = selectedDayIndex == null ? scheduledDay
+    : activeProgram?.data.days.find(day => day.day_index === selectedDayIndex) ?? null;
 
   // Equipment required across the entire active program and for the active day
   const programEquipmentInfo = useMemo(() => {
@@ -1164,6 +1157,7 @@ export function GymPrototype() {
         };
       });
     }
+    if (activeProgram) return [];
     return [
       {
         id: "step-row-single",
@@ -1205,7 +1199,7 @@ export function GymPrototype() {
         coachNote: "挺胸微后仰，意念用手肘往裤兜方向下拉",
       },
     ];
-  }, [activeDay, machines, library.catalog, getTodaySetsForActionName, getTodaySetsForExercise, getLastWeightForAction, trainingLogs, todayStr]);
+  }, [activeProgram, activeDay, machines, library.catalog, getTodaySetsForActionName, getTodaySetsForExercise, getLastWeightForAction, trainingLogs, todayStr]);
 
   const minimalSteps: MinimalStepItem[] = useMemo(() => {
     const baseNames = new Set(baseMinimalSteps.map(s => s.name));
@@ -1223,7 +1217,7 @@ export function GymPrototype() {
   // (initial load, program/day switch, auto-advance). Before this, the dials kept their
   // useState(10) initial value until the user tapped a step, so a 30 秒 hold showed 10 秒.
   const currentMinimalStep = minimalSteps[minimalStepIdx] ?? null;
-  const minimalStepKey = currentMinimalStep ? `${activeProgramId ?? "free"}:${activeDayIndex}:${currentMinimalStep.id}:${currentMinimalStep.mode ?? "load"}` : "";
+  const minimalStepKey = currentMinimalStep ? `${activeProgramId ?? "free"}:${activeDay?.day_index ?? "free"}:${currentMinimalStep.id}:${currentMinimalStep.mode ?? "load"}` : "";
   useEffect(() => {
     if (!currentMinimalStep) return;
     setMinimalWeight(currentMinimalStep.defaultWeight);
@@ -1258,6 +1252,38 @@ export function GymPrototype() {
     return out;
   }, [trainingLogs, todayStr, minimalSteps]);
 
+  function selectTrainingDay(index: number | null) {
+    setSelectedDayIndex(index);
+    setMinimalStepIdx(0); setCustomMinimalSteps([]);
+    setFreeTraining(false);
+  }
+
+  const programPicker = activeProgram && (userPrograms.length > 1 ? (
+    <select className="gym-prog-select" aria-label="切换燃记教练计划" value={activeProgram.id}
+      onChange={event => {
+        const next = Number(event.target.value);
+        if (programOwnerId) writeActiveProgram(programOwnerId, next);
+        setActiveProgramId(next); selectTrainingDay(null);
+      }}>
+      {userPrograms.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+    </select>
+  ) : <strong className="gym-prog-title">{activeProgram.title}</strong>);
+  const restCard = activeProgram && !activeDay ? (
+    <section className="gym-program-bar gym-rest-card" data-testid="gym-rest-day">
+      <h2>今日休息</h2>
+      {programPicker}
+      <button type="button" className="gym-rest-free" onClick={() => {
+        setFreeTraining(true); setLayoutModePersisted(true);
+      }}>自由训练</button>
+    </section>
+  ) : null;
+  if (minimalMode && (!programsReady || (restCard && !freeTraining))) {
+    return <div className="page-stack gym-page is-minimal-mode">
+      <GymHeaderNav minimal onSetMinimal={setLayoutModePersisted} todaySets={todayCompletedSetsLog.length} />
+      {programsReady ? restCard : <p className="gym-notice" role="status">正在读取训练安排…</p>}
+    </div>;
+  }
+
   if (minimalMode) {
     const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
     // The step's own station: placed instance, else the catalog entry, else a bodyweight pseudo-station.
@@ -1273,7 +1299,7 @@ export function GymPrototype() {
       <div className="page-stack gym-page is-minimal-mode" data-motion={animate}>
         <MinimalGymView
           dayTitle={activeDay ? activeDay.title.replace(/^Day\s*\d+\s*[·•]?\s*/i, "") : "自由训练"}
-          programTitle={activeProgram?.title ?? "未加入训练计划"}
+          programTitle={activeDay ? activeProgram?.title : undefined}
           notice={upgradeNotice}
           onDismissNotice={() => setUpgradeNotice(null)}
           workoutElapsedSec={workoutElapsedSec}
@@ -1402,10 +1428,16 @@ export function GymPrototype() {
           type="button"
           className={`gym-compact-pill${showManageDrawer ? " is-active" : ""}`}
           data-testid="gym-quick-slot-trigger"
-          onClick={() => setShowManageDrawer(v => !v)}
-          title="切换或重命名常去场馆存档"
+          aria-expanded={showManageDrawer || editing || showLibrary}
+          aria-controls="gym-venue-settings"
+          onClick={() => {
+            if (showManageDrawer || editing || showLibrary) {
+              setShowManageDrawer(false); setEditing(false); setShowLibrary(false);
+            } else { setShowManageDrawer(true); }
+          }}
+          title="切换场馆和布置器材"
         >
-          <Icon as={LuMapPin} /><span className="gym-slot-label">场馆{library.activeSlot}·{activePresetInfo?.name ?? "默认"}</span> ▾
+          <Icon as={LuMapPin} /><span className="gym-slot-label">{activePresetInfo?.name ?? `场馆 ${library.activeSlot}`} · 布置{library.dirty ? "·未保存" : ""}</span> ▾
         </button>
         <div className="gym-compact-actions-end">
         <button
@@ -1425,7 +1457,7 @@ export function GymPrototype() {
           onToggleGuide={toggleBeginnerGuide}
           guideTestId="gym-guide-reopen"
           reminderProps={{ programTitle: activeProgram?.title }}
-          extras={<>{workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束并保存训练</button> : null}<button type="button" className="ds-more-item" role="menuitem" data-testid="gym-manage-toggle" aria-expanded={showManageDrawer || editing || showLibrary} onClick={() => setShowManageDrawer(v => !v)}><Icon as={LuSettings} /> 布置{library.dirty ? "·未保存" : ""}</button></>}
+          extras={workoutTimer.startedAt || workoutElapsedSec > 0 ? <button type="button" className="ds-more-item" role="menuitem" data-testid="gym-end-workout" onClick={endWorkoutSession}><Icon as={LuSquare} /> 结束并保存训练</button> : null}
         />
         </div>
       </div>
@@ -1449,7 +1481,7 @@ export function GymPrototype() {
           </div>
           <div className="gym-beginner-step">
             <span className="gym-beginner-step-num">③ 布置常去场馆</span>
-            <p>点右上角「<Icon as={LuSettings} /> 场馆布置」可自由增删摆放器材、切换 3 套常去健身房存档</p>
+            <p>点场馆名称旁的「布置」可摆放器材、切换常去场馆</p>
           </div>
         </div>
         <div className="gym-beginner-guide-foot">
@@ -1468,32 +1500,14 @@ export function GymPrototype() {
       </section>
     ) : null}
 
-    {/* Improvement 2: 燃记教练计划场馆跟练条 */}
+    {restCard}
+    {/* 燃记教练计划场馆跟练条 */}
     {activeProgram && activeDay ? (
       <section className="gym-program-bar" data-testid="gym-program-bar" aria-label="燃记教练计划场馆跟练">
         <div className="gym-prog-top">
           <div className="gym-prog-title-wrap">
             <span className="gym-prog-eyebrow"><Sparkles size={14} /> 计划跟练</span>
-            {userPrograms.length > 1 ? (
-              <select
-                className="gym-prog-select"
-                aria-label="切换燃记教练计划"
-                value={activeProgram.id}
-                onChange={e => {
-                  const nextProg = userPrograms.find(p => p.id === Number(e.target.value));
-                  if (nextProg) {
-                    setActiveProgramId(nextProg.id);
-                    if (programOwnerId) writeActiveProgram(programOwnerId, nextProg.id);
-                    const wd = weekdayIndex(new Date());
-                    setActiveDayIndex(nextProg.data.schedule[wd] ?? nextProg.data.days[0]?.day_index ?? 1);
-                  }
-                }}
-              >
-                {userPrograms.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-              </select>
-            ) : (
-              <strong className="gym-prog-title">{activeProgram.title}</strong>
-            )}
+            {programPicker}
             <span className="gym-prog-progress" data-testid="gym-prog-progress">
               今日已练 <b>{dayCompletedCount}/{activeDay.exercises.length}</b>
             </span>
@@ -1567,7 +1581,7 @@ export function GymPrototype() {
                   role="tab"
                   aria-selected={activeDay.day_index === d.day_index}
                   className={`gym-prog-day-tab${activeDay.day_index === d.day_index ? " is-active" : ""}`}
-                  onClick={() => setActiveDayIndex(d.day_index)}
+                  onClick={() => selectTrainingDay(d.day_index)}
                 >
                   <span>{short}</span>
                   <small>{d.title.replace(/^[^·]*·\s*/, "") || d.title}</small>
@@ -1730,7 +1744,7 @@ export function GymPrototype() {
     ) : null}
 
     <section className="gym-workspace" aria-label="训练馆体验样机">
-      <div className={`gym-manage-drawer${showManageDrawer || editing || showLibrary ? " is-open" : ""}`} data-testid="gym-manage-drawer">
+      <div id="gym-venue-settings" className={`gym-manage-drawer${showManageDrawer || editing || showLibrary ? " is-open" : ""}`} data-testid="gym-manage-drawer">
       {/* Optimization 2: 多套常去场馆存档（预设槽位 1~3 一键切换与重命名） */}
       <div className="gym-preset-bar" data-testid="gym-preset-bar" role="region" aria-label="常去场馆存档切换">
         <div className="gym-preset-label">
@@ -1999,7 +2013,7 @@ export function GymPrototype() {
           getLastWeight={getLastWeightForAction}
           onLogRealSet={logRealTrainingSet}
           onSelectStep={handleSelectProgramStep}
-          onSwitchDay={setActiveDayIndex}
+          onSwitchDay={selectTrainingDay}
           onOpenDemoSheet={setDemoSheetTarget}
           selectedMuscle={selectedMuscle}
           selectedSubMuscle={selectedSubMuscle}
@@ -2143,7 +2157,7 @@ function MachinePanel({
 
   const activeCoachVideo = useMemo(() => {
     if (manualVideo) return manualVideo;
-    return resolveCoachVideo(action?.name, progEx?.demo_media_url, progEx?.display_name, progEx?.exercise_name);
+    return resolveCoachVideo(progEx?.display_name, action?.name, progEx?.exercise_name, progEx?.demo_media_url);
   }, [manualVideo, action?.name, progEx]);
 
   const regressionCoachVideo = useMemo(() => {

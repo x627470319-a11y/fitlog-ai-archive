@@ -3136,3 +3136,32 @@ html .gym-page .mgym-video-row > svg { flex: 0 0 auto; color: var(--muted); }
 }
 .gym-prog-select option { color: #211b16; background: #fff; }
 .mgym-topbar-right { flex-wrap: wrap; }
+
+/* The venue uses its own block/surface palette inside every app skin. */
+html body .gym-page .gym-rest-card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  background: var(--block);
+  color: var(--on-block);
+}
+html body .gym-page .gym-rest-card h2,
+html body .gym-page .gym-rest-card .gym-prog-title {
+  margin: 0;
+  color: var(--on-block);
+}
+html body .gym-page .gym-rest-card select {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+html body .gym-page .gym-rest-card .gym-rest-free {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--on-block);
+  border-radius: var(--btn-radius, 12px);
+  background: var(--on-block);
+  color: var(--block);
+  font-weight: 700;
+}
