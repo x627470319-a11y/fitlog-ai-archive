@@ -9,7 +9,8 @@ import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
-import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
+import { weekdayIndex } from "@/features/programs/MyProgramToday";
+import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 type PickerTarget = { day: number; uid?: string } | null;
 
@@ -66,6 +67,8 @@ export default function MyProgramPage() {
   if (error && !data) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs?tab=mine">返回</Link></div>;
   if (!data || !program) return <LoadingBlock label="正在加载我的计划…" />;
   const labelOf = (i: number) => { const d = data.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
+  const today = weekdayIndex();
+  const todayDay = data.days.find((day) => day.day_index === data.schedule[today]);
 
   function patchExercise(day: number, uid: string, patch: Partial<UserProgramExercise>) {
     setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.map((e) => e.uid === uid ? { ...e, ...patch } : e) }) }));
@@ -146,28 +149,29 @@ export default function MyProgramPage() {
       <input id="pg-title" className="pg-input" style={{ fontSize: "var(--fs-h1)", fontWeight: 700, background: "transparent", color: "inherit", borderColor: "var(--f2)" }} value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
       <div className="pg-tags">
         {program.customized || dirty ? <span className="pg-tag">已个性化</span> : <span className="pg-tag ghost">原版</span>}
-        <span className="pg-tag ghost">{program.coach_display_name || "燃记编辑部"} · {program.source_title}</span>
+        <span className="pg-tag ghost">{program.coach_display_name || "燃记编辑部"}{program.source_title !== title ? ` · ${program.source_title}` : ""}</span>
         {program.gym_imported_at ? <span className="pg-tag ghost">已加入场馆</span> : null}
       </div>
-      <WeekStrip schedule={data.schedule} label={labelOf} />
-      <div className="pg-row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-        <Link className="pg-btn accent small" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="btn-gym-follow">去 3D 场馆跟练今日动作 →</Link>
+      <div className="pg-schedule" role="group" aria-labelledby="pg-schedule-title">
+        <div className="pg-schedule-head">
+          <h2 id="pg-schedule-title">每周安排</h2>
+          <span>点日期调整</span>
+        </div>
+        <div className="pg-wd-select">
+          {WEEKDAY_LABELS.map((wd, i) => <label key={wd}>
+            <span>{wd}</span>
+            <select aria-label={`周${wd}`} aria-current={i === today ? "date" : undefined} className={data.schedule[i] ? "train" : ""} value={data.schedule[i] ?? ""} onChange={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              setData((d) => d && ({ ...d, schedule: d.schedule.map((x, k) => (k === i ? v : x)) }));
+            }}>
+              <option value="">休</option>
+              {data.days.map((day) => <option key={day.day_index} value={day.day_index}>{labelOf(day.day_index)}</option>)}
+            </select>
+          </label>)}
+        </div>
       </div>
-    </section>
-
-    <section className="pg-section">
-      <h2>训练日安排 <small>每天选一个训练日，或休息</small></h2>
-      <div className="pg-wd-select-wrap"><div className="pg-wd-select">
-        {WEEKDAY_LABELS.map((wd, i) => <label key={wd}>周{wd}
-          <select aria-label={`周${wd}`} className={data.schedule[i] ? "train" : ""} value={data.schedule[i] ?? ""} onChange={(e) => {
-            const v = e.target.value ? Number(e.target.value) : null;
-            setData((d) => d && ({ ...d, schedule: d.schedule.map((x, k) => (k === i ? v : x)) }));
-          }}>
-            <option value="">休</option>
-            {data.days.map((d) => <option key={d.day_index} value={d.day_index}>{labelOf(d.day_index)}</option>)}
-          </select>
-        </label>)}
-      </div>
+      <div className="pg-row pg-gym-today" aria-live="polite">
+        {todayDay ? <Link className="pg-btn accent small pg-gym-follow" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="btn-gym-follow">去 3D 场馆跟练 · 今日{todayDay.title}</Link> : <strong>今日休息</strong>}
       </div>
     </section>
 
