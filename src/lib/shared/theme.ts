@@ -10,21 +10,14 @@ export type PaletteColors = Record<PaletteToken, string>;
 export type PresetPaletteId = "dawn" | "charcoal" | "lime" | "peach" | "sea";
 export type PaletteId = PresetPaletteId | "custom";
 export type SkinId = "flat" | "soft";
-export const MUSCLE_STYLES = [
-  { value: "group", label: "部位分色" },
-  { value: "theme", label: "主题同色" },
-  { value: "contrast", label: "高对比" }
-] as const;
-export type MuscleStyle = typeof MUSCLE_STYLES[number]["value"];
 
 export type ThemePreference = {
   palette: PaletteId;
   skin: SkinId;
-  muscleStyle: MuscleStyle;
   customColor: string;
 };
 
-export const DEFAULT_THEME: ThemePreference = { palette: "dawn", skin: "soft", muscleStyle: "group", customColor: "#7C5CFF" };
+export const DEFAULT_THEME: ThemePreference = { palette: "dawn", skin: "soft", customColor: "#7C5CFF" };
 export const THEME_STORAGE_KEY = "fitlog.theme.v1";
 export const THEME_COOKIE = "fitlog_theme";
 
@@ -58,7 +51,6 @@ export function normalizeTheme(input: Partial<Record<keyof ThemePreference, unkn
   return {
     palette: palette === "custom" || PRESET_IDS.includes(palette as PresetPaletteId) ? (palette as PaletteId) : DEFAULT_THEME.palette,
     skin: skin === "flat" || skin === "soft" ? skin : DEFAULT_THEME.skin,
-    muscleStyle: input?.muscleStyle === "theme" || input?.muscleStyle === "contrast" ? input.muscleStyle : DEFAULT_THEME.muscleStyle,
     customColor: normalizeHex(input?.customColor) ?? DEFAULT_THEME.customColor
   };
 }
@@ -152,7 +144,6 @@ export function isDarkPalette(theme: ThemePreference) {
 export function applyThemeToDocument(theme: ThemePreference, root: HTMLElement = document.documentElement) {
   root.dataset.palette = theme.palette;
   root.dataset.skin = theme.skin;
-  root.dataset.muscleStyle = theme.muscleStyle;
   for (const token of PALETTE_TOKENS) root.style.removeProperty(`--${token}`);
   if (theme.palette === "custom") {
     const c = deriveCustomPalette(theme.customColor);
@@ -173,4 +164,4 @@ export function storeThemeLocally(theme: ThemePreference) {
 }
 
 /** 首屏前执行的内联脚本：读 localStorage，避免闪烁 */
-export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(/RanjiApp\\//.test(navigator.userAgent)){d.setAttribute("data-shell","apk");var fm=/RanjiFontScale\\/([0-9.]+)/.exec(navigator.userAgent);var fz=fm?Math.min(1.5,Math.max(1,parseFloat(fm[1])||1)):1;if(fz>1.01){var st=document.createElement("style");st.id="ranji-font-scale";st.textContent="html{font-size:"+Math.round(fz*100)+"% !important}";(document.head||d).appendChild(st);d.setAttribute("data-text-scale",String(Math.round(fz*100)));}}if(/MicroMessenger/i.test(navigator.userAgent))d.setAttribute("data-wx","1");var t=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"null");if(!t)return;if(t.palette)d.setAttribute("data-palette",t.palette);if(t.skin)d.setAttribute("data-skin",t.skin);if(t.muscleStyle==="theme"||t.muscleStyle==="contrast")d.setAttribute("data-muscle-style",t.muscleStyle);if(t.palette==="custom"&&t.vars){for(var k in t.vars){d.style.setProperty("--"+k,t.vars[k]);}}if(t.palette==="charcoal")d.style.colorScheme="dark";}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(/RanjiApp\\//.test(navigator.userAgent)){d.setAttribute("data-shell","apk");var fm=/RanjiFontScale\\/([0-9.]+)/.exec(navigator.userAgent);var fz=fm?Math.min(1.5,Math.max(1,parseFloat(fm[1])||1)):1;if(fz>1.01){var st=document.createElement("style");st.id="ranji-font-scale";st.textContent="html{font-size:"+Math.round(fz*100)+"% !important}";(document.head||d).appendChild(st);d.setAttribute("data-text-scale",String(Math.round(fz*100)));}}if(/MicroMessenger/i.test(navigator.userAgent))d.setAttribute("data-wx","1");var t=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"null");if(!t)return;if(t.palette)d.setAttribute("data-palette",t.palette);if(t.skin)d.setAttribute("data-skin",t.skin);if(t.palette==="custom"&&t.vars){for(var k in t.vars){d.style.setProperty("--"+k,t.vars[k]);}}if(t.palette==="charcoal")d.style.colorScheme="dark";}catch(e){}})();`;

@@ -486,29 +486,6 @@ input[type="radio"] {
   gap: 10px;
 }
 
-.theme-muscle-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem;
-}
-
-.theme-muscle-options button {
-  min-height: var(--hit-min);
-  padding: .45rem .8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-chip);
-  background: var(--card);
-  color: var(--text);
-  font-size: var(--fs-sub);
-  font-weight: 600;
-}
-
-.theme-muscle-options button[aria-pressed="true"] {
-  background: var(--block);
-  border-color: var(--block);
-  color: var(--on-block);
-}
-
 .theme-skin-sample {
   display: flex;
   width: 100%;

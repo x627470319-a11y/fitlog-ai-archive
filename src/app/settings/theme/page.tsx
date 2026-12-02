@@ -10,7 +10,6 @@ import {
   contrastRatio,
   deriveCustomPalette,
   normalizeHex,
-  MUSCLE_STYLES,
   PALETTES,
   PRESET_IDS,
   SKINS,
@@ -179,18 +178,6 @@ export default function ThemeSettingsPage() {
               <strong>{SKINS[id].name}</strong>
               <small>{SKINS[id].note}</small>
               {theme.skin === id ? <Check className="theme-check" size={16} /> : null}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="section-head"><h2 id="muscle-style-title">训练部位图标</h2></div>
-        <div className="theme-muscle-options" role="group" aria-labelledby="muscle-style-title">
-          {MUSCLE_STYLES.map(({ value, label }) => (
-            <button key={value} type="button" aria-pressed={theme.muscleStyle === value}
-              onClick={() => choose({ ...theme, muscleStyle: value })}>
-              {label}
             </button>
           ))}
         </div>
