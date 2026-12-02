@@ -108,5 +108,17 @@ function load(file){
  assert.equal(plans.deleteUserProgram(user.id, first.id), null);
  assert.equal(logCount.get(user.id).n, beforeRemoval);
  console.log('PASS: account-wide selection, conditional legacy migration, ownership, atomic save, stale revision and history-safe removal');
- db.close();fs.rmSync(temp,{recursive:true,force:true});
+ // A deployed v4 database skips all library seeding. Restart with its existing markers and rows.
+ const marker = path.join(process.env.FITLOG_DATA_DIR, '.db-seed-v4');
+ assert.ok(fs.existsSync(marker));
+ fs.writeFileSync(marker, 'previous release');
+ db.exec('DROP TABLE user_program_selection'); // disposable test database only
+ db.close();
+ vm.runInNewContext('globalThis.fitlogDb = undefined', globals);
+ const reopened = load('src/lib/server/db.ts').getDb();
+ assert.equal(fs.readFileSync(marker, 'utf8'), 'previous release', 'must exercise the already-seeded path');
+ assert.equal(reopened.prepare('SELECT count(*) AS n FROM user_program_selection').get().n, 0);
+ assert.equal(reopened.prepare('SELECT count(*) AS n FROM training_logs WHERE user_id=?').get(user.id).n, beforeRemoval);
+ console.log('PASS: a seeded v4 database gains account selections without reseeding or changing logs');
+ reopened.close();fs.rmSync(temp,{recursive:true,force:true});
 })().catch(error=>{console.error(error);process.exitCode=1;});

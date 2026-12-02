@@ -108,11 +108,6 @@ export function initializeProgramTables(db: Database.Database) {
       FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL
     );
 
-    CREATE TABLE IF NOT EXISTS user_program_selection (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      program_id INTEGER NOT NULL REFERENCES user_programs(id) ON DELETE CASCADE
-    );
-
     CREATE TABLE IF NOT EXISTS feature_access (
       feature TEXT NOT NULL,
       user_id INTEGER NOT NULL,

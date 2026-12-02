@@ -366,6 +366,11 @@ function initializeDb(db: Database.Database) {
       FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
+    CREATE TABLE IF NOT EXISTS user_program_selection (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      program_id INTEGER NOT NULL REFERENCES user_programs(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS user_theme_preferences (
       user_id INTEGER PRIMARY KEY,
       palette TEXT NOT NULL DEFAULT 'dawn',
