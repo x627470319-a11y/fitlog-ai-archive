@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
-import { programExerciseDraft, shortLabel, type ProgramToday } from "./MyProgramToday";
+import { ProgramWeekDays } from "./ProgramWeekDays";
+import { programExerciseDraft, type ProgramToday } from "./MyProgramToday";
 import type { Exercise, TrainingPlanDraft } from "@/lib/shared/types";
 import styles from "./CurrentProgramWeek.module.css";
 
@@ -41,16 +42,17 @@ function ExerciseList({ day, completed, prepare, onRecord }: {
   );
 }
 
-export function CurrentProgramWeek({ info, programs, onSelect, exercises, onRecord }: {
+export function CurrentProgramWeek({ info, programs, pendingProgramId, onSelect, exercises, onRecord }: {
   info: ProgramToday;
   programs: UserProgram[];
+  pendingProgramId: number | null;
   onSelect: (id: number) => void;
   exercises: Exercise[];
   onRecord: (draft: TrainingPlanDraft) => void;
 }) {
   const { program } = info;
-  const [pickedWeekday, setPickedWeekday] = useState<number | null>(null);
-  const weekday = pickedWeekday ?? info.weekday;
+  const [picked, setPicked] = useState<{ programId: number; weekday: number } | null>(null);
+  const weekday = picked?.programId === program.id ? picked.weekday : info.weekday;
   const isToday = weekday === info.weekday;
   const future = weekday > info.weekday;
   const date = info.weekDates[weekday];
@@ -74,30 +76,23 @@ export function CurrentProgramWeek({ info, programs, onSelect, exercises, onReco
           <p>第 {info.weekNo} 周 · 已按计划记录 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天</p>
         </div>
         {programs.length > 1 ? (
-          <label className={styles.switcher}>
-            <span>切换计划</span>
-            <select aria-label="当前执行计划" value={program.id} onChange={event => onSelect(Number(event.target.value))}>
-              {programs.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </select>
-          </label>
+          <fieldset className={styles.switcher} disabled={pendingProgramId !== null} aria-busy={pendingProgramId !== null}>
+            <legend>切换计划</legend>
+            <div className={styles.options}>
+              {programs.map(p => (
+                <label key={p.id} className={styles.option}>
+                  <input type="radio" name="current-program" value={p.id} checked={p.id === program.id}
+                    onChange={() => { setPicked(null); onSelect(p.id); }} />
+                  <span>{p.title}</span>
+                  {pendingProgramId === p.id && <small role="status">切换中…</small>}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         ) : null}
       </header>
 
-      <div className={styles.week} role="group" aria-label="本周安排">
-        {WEEKDAY_LABELS.map((label, i) => {
-          const entry = scheduledProgramDay(program.data, i);
-          const today = i === info.weekday;
-          return (
-            <button key={label} type="button" className={styles.weekday}
-              aria-label={`周${label} · ${entry?.title ?? "休息"}${today ? "（今天）" : ""}`}
-              aria-pressed={weekday === i} aria-current={today ? "date" : undefined}
-              onClick={() => setPickedWeekday(i)}>
-              <span>{today ? "今天" : `周${label}`}</span>
-              <b>{entry ? shortLabel(entry.title, entry.day_index) : "休"}</b>
-            </button>
-          );
-        })}
-      </div>
+      <ProgramWeekDays data={program.data} today={info.weekday} picked={weekday} onPick={index => setPicked({ programId: program.id, weekday: index })} />
 
       <div className={styles.day} aria-live="polite">
         <header className={styles.dayHead}>

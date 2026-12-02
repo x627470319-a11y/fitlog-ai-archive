@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import type { NextRequest } from "next/server";
 import { AuthError, hashSessionToken, requireCurrentUser } from "@/lib/server/auth";
@@ -268,6 +269,17 @@ export function userProgramList(userId: number) {
     const programs = listUserPrograms(userId);
     const saved = savedProgramId(userId);
     return { user_id: userId, programs, active_program_id: saved ?? programs[0]?.id ?? null, has_active_selection: saved !== null };
+  })();
+}
+
+/** Check the small plan index before resolving exercise media in a full list. */
+export function readUserPrograms(userId: number, previousTag: string | null) {
+  const db = getDb();
+  return db.transaction(() => {
+    const versions = db.prepare("SELECT id, updated_at FROM user_programs WHERE user_id = ? ORDER BY id").all(userId);
+    const index = [userId, savedProgramId(userId), versions];
+    const tag = '"' + createHash("sha256").update(JSON.stringify(index)).digest("base64url") + '"';
+    return { tag, data: tag === previousTag ? null : userProgramList(userId) };
   })();
 }
 

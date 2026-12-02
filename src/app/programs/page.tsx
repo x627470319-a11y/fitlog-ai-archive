@@ -2,13 +2,15 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ownedProgramCopy } from "@/lib/client/activeProgram";
+import { useLocalToday } from "@/lib/client/useLocalToday";
+import { ProgramWeekDays } from "@/features/programs/ProgramWeekDays";
 import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Plus, Sparkles, Utensils, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronRight, Plus, Sparkles, Utensils, SlidersHorizontal, X } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
 import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 import { ErrorBlock } from "@/components/StatusViews";
-import { programGoals, programLevels, programGymHref, scheduledProgramDay, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
+import { programGoals, programLevels, programGymHref, scheduledProgramDay, weekdayIndex, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
@@ -35,6 +37,8 @@ function ProgramsList() {
   // called markSwrHydrated(); reading the cache in the initializer here caused React #418 hydration
   // mismatches. Start SSR-consistent and let the effect below apply the cache immediately.
   const [data, setData] = useState<ListData | null>(null);
+  const today = useLocalToday();
+  const weekday = weekdayIndex(new Date(today + "T12:00:00"));
   const owned = useOwnedPrograms();
   const mine = owned.state?.programs;
   const activeId = owned.state?.active_program_id ?? null;
@@ -95,22 +99,25 @@ function ProgramsList() {
     {(error || owned.error) && <ErrorBlock message={error || owned.error} />}
 
     {tab === "mine" ? <section className="pg-section" data-testid="my-programs">
-      {mine && !mine.length ? <div className="pg-card pg-empty">还没有加入任何计划。去计划库挑一套吧。</div> : null}
-      {mine?.map((m) => <article key={m.id} className="pg-card pg-card-white">
+      {mine && !mine.length ? <div className="pg-card pg-owned-card pg-empty">还没有加入任何计划。去计划库挑一套吧。</div> : null}
+      {mine?.map((m) => <article key={m.id} className="pg-card pg-owned-card" data-active={m.id === activeId}>
         <Link className="pg-card-link" href={`/programs/mine/${m.id}`}>
-          <h3 className="pg-title-1line">{splitTitle(m.title)[0]}</h3>
-          <p>{splitTitle(m.title)[1] ? `${splitTitle(m.title)[1]} · ` : ""}{m.coach_display_name || "燃记编辑部"}{m.title !== m.source_title ? ` · 来自「${m.source_title}」` : ""}</p>
+          <h3>{m.title}</h3>
+          <p>{m.coach_display_name || "燃记编辑部"}{m.title !== m.source_title ? ` · 来自「${m.source_title}」` : ""}</p>
           <div className="pg-tags">
-            {m.id === activeId ? <span className="pg-tag is-goal">当前执行</span> : null}
-            {m.customized ? <span className="pg-tag is-goal">已个性化</span> : <span className="pg-tag">原版</span>}
+            {m.id === activeId ? <span className="pg-tag pg-current-tag"><Check size={14} aria-hidden="true" />当前执行</span> : null}
+            {m.customized ? <span className="pg-tag">已个性化</span> : <span className="pg-tag">原版</span>}
             <span className="pg-tag">{freqLabel(m.data.schedule.filter((v) => v !== null).length)}</span>
             {m.gym_imported_at ? <span className="pg-tag">已加入场馆</span> : null}
           </div>
         </Link>
-        <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
+        <ProgramWeekDays data={m.data} today={weekday} />
+        <div className="pg-row pg-owned-actions">
           <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
-          {scheduledProgramDay(m.data) ? <Link className="pg-btn accent small" href={programGymHref(m.id)} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link> : <strong>今日休息</strong>}
-          {m.id !== activeId && <button type="button" className="pg-btn ghost small" onClick={() => void owned.selectProgram(m.id)}>设为当前</button>}
+          {scheduledProgramDay(m.data, weekday) ? <Link className="pg-btn accent small" href={programGymHref(m.id)} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link> : <strong>今日休息</strong>}
+          {m.id !== activeId && <button type="button" className="pg-btn ghost small" disabled={owned.pendingProgramId !== null} onClick={() => void owned.selectProgram(m.id)}>
+            {owned.pendingProgramId === m.id ? "切换中…" : "设为当前"}
+          </button>}
           <RemoveProgramButton program={m} onRemoved={owned.retry} />
         </div>
       </article>)}
@@ -166,10 +173,10 @@ function ProgramsList() {
                 </div>
                 <Link className="pg-card-link pg-card-body" href={`/programs/${p.slug}`}>
                   <div className="pg-card-title-row">
-                    <h2 className="pg-title-1line">{splitTitle(p.title)[0]}</h2>
+                    <h2>{p.title}</h2>
                     {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} /> 主推</span> : null}
                   </div>
-                  <p>{[splitTitle(p.title)[1], p.subtitle].filter(Boolean).join("。")}</p>
+                  {p.subtitle && <p>{p.subtitle}</p>}
                   <div className="pg-tags">
                     <span className="pg-tag">{freqLabel(p.days_per_week)}</span>
                     <span className="pg-tag">{p.level}</span>
@@ -218,9 +225,6 @@ function ProgramsList() {
     </div>}
   </div>;
 }
-
-// Card titles stay on one line: "减脂计划 · 碳水渐降" → title "减脂计划", "碳水渐降" moves to the subtitle.
-function splitTitle(t: string): [string, string] { const i = t.indexOf(" · "); return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ""]; }
 
 export default function ProgramsPage() {
   return <Suspense fallback={<ProgramsSkeleton />}><ProgramsList /></Suspense>;

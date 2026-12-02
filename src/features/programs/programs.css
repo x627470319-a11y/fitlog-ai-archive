@@ -4,7 +4,7 @@
 .pg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; min-width: 0; }
 .pg-head h1 { margin: 2px 0 0; font-size: var(--fs-display); line-height: 1.1; }
 .pg-head p { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sub); }
-.pg-badge-test { flex: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--cream); color: var(--text); font-size: var(--fs-cap); font-weight: 700; line-height: 1.2; }
+.pg-badge-test { flex: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--block); color: var(--on-block); font-size: var(--fs-cap); font-weight: 700; line-height: 1.2; }
 
 .pg-chips { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px 4px; margin: 0; min-width: 0; max-width: 100%; }
 .pg-chips::-webkit-scrollbar { display: none; }
@@ -347,7 +347,7 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: var(--btn-md); }
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-right: 76px;
+  overflow-wrap: anywhere;
 }
 .pg-card-body {
   padding-right: 88px;
@@ -621,3 +621,24 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: var(--btn-md); }
 
 /* QA 1107 #4: unit captions in a section title are explanatory text, not a second heading. */
 .pg-section > h2 small.pg-unit { font-weight: 400; }
+
+/* Personal copies share the surfaces and text colours used on My Plan. */
+.pg-card.pg-owned-card {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: var(--skin-shadow);
+}
+.pg-owned-card[data-active="true"] { border-color: var(--accent-ink); }
+.pg-owned-card h3 { overflow-wrap: anywhere; }
+.pg-owned-card p { color: var(--muted); }
+.pg-owned-card .pg-tag {
+  background: var(--surface);
+  color: var(--muted);
+}
+.pg-owned-card .pg-current-tag {
+  gap: .25rem;
+  background: var(--block);
+  color: var(--on-block);
+}
+.pg-owned-actions { position: relative; }

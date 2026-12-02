@@ -21,7 +21,7 @@ export default function PlanPage() {
 }
 
 function MyPlan({ owner }: { owner: number | null }) {
-  const { mine, info, selectProgram, error, retry } = useCurrentProgram();
+  const { mine, info, pendingProgramId, selectProgram, error, retry } = useCurrentProgram();
   const [showSuggestions, setShowSuggestions] = useState(false);
   const exercises = useExerciseLibrary();
   const [preset, setPreset] = useState<EntryPreset | null>(null);
@@ -35,7 +35,7 @@ function MyPlan({ owner }: { owner: number | null }) {
       <TrainingViews active="plan" recordsDate={savedDate} />
       {error ? <div role="alert"><ErrorBlock message={error} /><button className="mini-action" onClick={retry}>重新加载计划</button></div> : null}
       {!error && mine === null ? <p className="empty-text" role="status">正在加载当前计划…</p> : null}
-      {info && mine && <CurrentProgramWeek key={info.program.id} info={info} programs={mine} onSelect={selectProgram}
+      {info && mine && <CurrentProgramWeek info={info} pendingProgramId={pendingProgramId} programs={mine} onSelect={selectProgram}
         exercises={exercises} onRecord={prepareEntry} />}
       <TrainingEntry exercises={exercises} preset={preset} onSaved={setSavedDate} />
       {info && <div>

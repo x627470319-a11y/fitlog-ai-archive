@@ -116,9 +116,31 @@ function load(file){
  assert.equal(plans.userProgramList(user.id).active_program_id, second.id);
  assert.throws(() => plans.updateUserProgram(user.id, second.id,
    {title:'过期修改', base_updated_at:second.updated_at, make_active:true}), error => error.status === 409);
+ const listRoute = load('src/app/api/programs/mine/route.ts');
+ const conditional = (etag, ownerId=user.id) => {
+   const request = req(undefined, ownerId);
+   if (etag) request.headers.set('If-None-Match', etag);
+   return listRoute.GET(request);
+ };
+ let snapshot = conditional();
+ const previousTag = snapshot.headers.get('etag');
+ assert.ok(previousTag);
+ assert.equal(conditional(previousTag).status,304,'unchanged plan list needs no exercise payload');
+ assert.equal(conditional(previousTag,user.id+1).status,409,'owner guard runs before conditional GET');
+ plans.selectUserProgram(user.id, first.id);
+ snapshot = conditional(previousTag);
+ assert.equal(snapshot.status,200);
+ assert.equal((await snapshot.json()).active_program_id,first.id);
+ const selectionTag = snapshot.headers.get('etag');
+ plans.updateUserProgram(user.id, second.id, {title:'已更新的第二份计划'});
+ snapshot = conditional(selectionTag);
+ assert.equal(snapshot.status,200,'inactive plan edits invalidate the list too');
+ const editedTag = snapshot.headers.get('etag');
+ assert.notEqual(editedTag,selectionTag);
  const logCount = db.prepare('SELECT COUNT(*) AS n FROM training_logs WHERE user_id = ?');
  const beforeRemoval = logCount.get(user.id).n;
  assert.equal(plans.deleteUserProgram(user.id, second.id), first.id);
+ assert.equal(conditional(editedTag).status,200,'a removed copy invalidates the plan index');
  assert.equal(plans.deleteUserProgram(user.id, first.id), null);
  assert.equal(logCount.get(user.id).n, beforeRemoval);
  console.log('PASS: account-wide selection, conditional legacy migration, ownership, atomic save, stale revision and history-safe removal');

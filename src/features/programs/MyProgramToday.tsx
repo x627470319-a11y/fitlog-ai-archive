@@ -10,13 +10,6 @@ import { useOwnedPrograms } from "./useOwnedPrograms";
 import { muscleGroups } from "@/lib/shared/types";
 
 function mondayOf(date = new Date()) { const d = new Date(date); d.setDate(d.getDate() - weekdayIndex(d)); d.setHours(0, 0, 0, 0); return d; }
-export function shortLabel(title: string, index: number) {
-  const first = title.split(/[·\s]/)[0]?.trim() ?? "";
-  if (/^(推|拉|腿)$/.test(first)) return first;
-  const m = title.match(/([A-ZＡ-Ｚ])\b/);
-  if (m) return m[1];
-  return first.length <= 2 && first ? first : `D${index}`;
-}
 const doseOf = (e: UserProgramExercise) => doseLabel(e);
 
 export type ProgramToday = {
@@ -74,7 +67,7 @@ export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay
 
 export function useCurrentProgram(logs?: TrainingLog[]) {
   const today = useLocalToday();
-  const { state, ready, error, selectProgram, retry } = useOwnedPrograms();
+  const { state, ready, error, pendingProgramId, selectProgram, retry } = useOwnedPrograms();
   const owner = state?.user_id;
   const [ownWeek, setOwnWeek] = useState<{ owner: number; logs: TrainingLog[] } | null>(null);
   const needLogs = logs === undefined;
@@ -104,6 +97,6 @@ export function useCurrentProgram(logs?: TrainingLog[]) {
     const weekLogs = ownWeek?.owner === state.user_id ? ownWeek.logs : [];
     return programToday(selected, state.programs.length, logs ?? weekLogs, new Date(today + "T12:00:00"));
   }, [state, ownWeek, logs, today]);
-  return { mine: state?.programs ?? (ready && !error ? [] : null), info, selectProgram, error, retry };
+  return { mine: state?.programs ?? (ready && !error ? [] : null), info, pendingProgramId, selectProgram, error, retry };
 
 }

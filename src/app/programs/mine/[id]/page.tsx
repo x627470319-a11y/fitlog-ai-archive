@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
 import { apiPath, appBasePath } from "@/lib/shared/basePath";
+import { useLocalToday } from "@/lib/client/useLocalToday";
 import { useDialogFocus } from "@/lib/client/useDialogFocus";
 import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -19,6 +20,7 @@ type PickerTarget = { day: number; uid?: string } | null;
 export default function MyProgramPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const localDate = useLocalToday();
   const [program, setProgram] = useState<UserProgram | null>(null);
   const [title, setTitle] = useState("");
   const [data, setData] = useState<UserProgramData | null>(null);
@@ -57,16 +59,22 @@ export default function MyProgramPage() {
         const owner = accountOwner();
         const response = await fetch(apiPath(`/programs/mine/${id}`), { cache: "no-store", headers: owner ? { "X-Fitlog-Owner": String(owner) } : {} });
         const detail = await response.json();
+        if (!alive || sequence !== request || owner !== accountOwner()) return;
+        if (response.status === 404 && owner !== null && response.headers.get("X-Fitlog-Cached") !== "1") {
+          editor.current = { id, dirty: false, busy: false, updated: undefined };
+          setProgram(null); setData(null); setBusy(false); setMessage("");
+          setError("当前账号下找不到这份计划。");
+          return;
+        }
         if (!response.ok) throw new Error(detail.error || "计划加载失败");
-        if (owner !== accountOwner() || !Number.isSafeInteger(detail.user_id) || response.headers.get("X-Fitlog-Owner") !== String(detail.user_id)
+        if (!Number.isSafeInteger(detail.user_id) || response.headers.get("X-Fitlog-Owner") !== String(detail.user_id)
           || (owner && detail.user_id !== owner) || response.headers.get("X-Fitlog-Cached") === "1") throw new Error("请联网重新加载个人计划。");
         const program = detail.program as UserProgram;
-        if (!alive || sequence !== request) return;
         const current = editor.current;
         if (initial || (!current.dirty && !current.busy && current.updated !== program.updated_at)) {
           load(program);
-          setError("");
         }
+        if (!current.dirty && !current.busy) setError("");
       } catch (e) {
         if (alive && sequence === request) setError(e instanceof Error ? e.message : "加载失败");
       }
@@ -94,10 +102,10 @@ export default function MyProgramPage() {
   }, [dirty, title, data, program, id]);
   const allExercises = useMemo(() => data?.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_id, name: e.display_name }))) ?? [], [data]);
 
-  if (error && !data) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs?tab=mine">返回</Link></div>;
+  if (error && !data) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs?tab=mine">返回我加入的计划</Link></div>;
   if (!data || !program) return <LoadingBlock label="正在加载我的计划…" />;
   const labelOf = (i: number) => { const d = data.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
-  const today = weekdayIndex();
+  const today = weekdayIndex(new Date(localDate + "T12:00:00"));
   const todayDay = scheduledProgramDay(data, today);
   const openDay = chosenDay?.programId === program.id ? chosenDay.index : todayDay?.day_index;
   const setOpenDay = (index: number) => setChosenDay({ programId: program.id, index });
@@ -153,10 +161,13 @@ export default function MyProgramPage() {
     try {
       if (nextData!.days.some((d) => !d.exercises.length)) throw new Error("每个训练日至少保留 1 个动作。");
       const r = await api<{ program: UserProgram }>(`/programs/mine/${id}`, { method: "PUT", body: JSON.stringify({ title, data: nextData, make_active: true, base_updated_at: program!.updated_at, ...extra }) });
+      if (editor.current.id !== id || !editor.current.updated || accountOwner() !== saveOwner) return false;
       try { localStorage.removeItem(`fitlog:program-draft:v1:${r.program.id}`); } catch { /* ignore */ }
-      if (editor.current.id !== id || accountOwner() !== saveOwner) return false;
       load(r.program, false); setMessage("已保存，正在执行此计划。"); return true;
-    } catch (e) { if (editor.current.id === id) setError(e instanceof Error ? e.message : "保存失败"); return false; }
+    } catch (e) {
+      if (editor.current.id === id && editor.current.updated && accountOwner() === saveOwner) setError(e instanceof Error ? e.message : "保存失败");
+      return false;
+    }
     finally { if (editor.current.id === id) setBusy(false); }
   }
   function leave() {
