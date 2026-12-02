@@ -22,31 +22,54 @@ export function readActiveTheme(): ThemePreference {
   return readLocalTheme() ?? normalizeTheme(null);
 }
 
-export function applyTheme(theme: ThemePreference) {
+let choiceRevision = 0;
+let unsavedChoice: ThemePreference | null = null;
+let saveQueue: Promise<void> = Promise.resolve();
+
+export function applyTheme(theme: ThemePreference, syncToAccount = true) {
+  choiceRevision++;
+  unsavedChoice = syncToAccount ? theme : null;
+  applyLocally(theme);
+}
+
+function applyLocally(theme: ThemePreference) {
   applyThemeToDocument(theme);
   storeThemeLocally(theme);
   window.dispatchEvent(new CustomEvent("fitlog:theme", { detail: theme }));
 }
 
-export async function saveThemeToServer(theme: ThemePreference) {
+export function saveThemeToServer(theme: ThemePreference) {
+  // Keep fast successive selections in order even when the first request is slow.
+  const saved = saveQueue.then(() => putTheme(theme));
+  saveQueue = saved.then(() => undefined, () => undefined);
+  return saved;
+}
+
+async function putTheme(theme: ThemePreference) {
   const response = await fetch(apiPath("/settings/theme"), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(theme)
   });
-  if (!response.ok) throw new Error("主题保存失败");
+  if (!response.ok) {
+    if (response.status === 401 && unsavedChoice === theme) unsavedChoice = null;
+    throw new Error("主题保存失败");
+  }
   const data = await response.json();
+  if (unsavedChoice === theme) unsavedChoice = null;
   return normalizeTheme(data.theme);
 }
 
 /** 登录后与服务器同步：服务器有记录用服务器；没有则把本机选择上传 */
 export async function syncThemeWithServer() {
+  const revision = choiceRevision;
   const response = await fetch(apiPath("/settings/theme"));
   if (!response.ok) return null;
   const data = await response.json();
+  if (revision !== choiceRevision || unsavedChoice) return readLocalTheme();
   if (data.theme?.saved) {
     const theme = normalizeTheme(data.theme);
-    applyTheme(theme);
+    applyLocally(theme);
     return theme;
   }
   const local = readLocalTheme();

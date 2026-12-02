@@ -6,7 +6,8 @@ import { AlertTriangle, CalendarDays, Dumbbell, RefreshCcw, ShieldCheck, Sparkle
 import { TrainingViews } from "@/components/TrainingViews";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock } from "@/components/StatusViews";
-import { MyProgramToday } from "@/features/programs/MyProgramToday";
+import { useCurrentProgram } from "@/features/programs/MyProgramToday";
+import { CurrentProgramWeek } from "@/features/programs/CurrentProgramWeek";
 import { apiPath, appPath } from "@/lib/shared/basePath";
 import { hasSwrCacheInitial, readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
@@ -14,9 +15,31 @@ import { trainingPlanDraftStorageKey } from "@/lib/shared/trainingPlan";
 import type { QuotaSummary, TrainingPlan, TrainingPlanDay, TrainingPlanDraft, TrainingPlanExercise } from "@/lib/shared/types";
 
 export default function PlanPage() {
-  const router = useRouter();
-  const [hasCurrentPlan, setHasCurrentPlan] = useState(false);
+  const { mine, info, selectProgram, error, retry } = useCurrentProgram();
   const [showSuggestions, setShowSuggestions] = useState(false);
+  return (
+    <div className="page-stack">
+      <PageHeader title={info?.program.title ?? "我的训练计划"} />
+      <TrainingViews active="plan" />
+      {error ? <div role="alert"><ErrorBlock message={error} /><button className="mini-action" onClick={retry}>重新加载计划</button></div> : null}
+      {!error && mine === null ? <p className="empty-text" role="status">正在加载当前计划…</p> : null}
+      {info && mine ? (
+        <>
+          <CurrentProgramWeek key={info.program.id} info={info} programs={mine} onSelect={selectProgram} />
+          <div>
+            <button className="mini-action" type="button" aria-expanded={showSuggestions} onClick={() => setShowSuggestions(v => !v)}>
+              {showSuggestions ? "收起备选建议" : "查看备选训练建议"}
+            </button>
+          </div>
+        </>
+      ) : null}
+      {mine !== null && (!info || showSuggestions) ? <TrainingSuggestions /> : null}
+    </div>
+  );
+}
+
+function TrainingSuggestions() {
+  const router = useRouter();
   const [plan, setPlan] = useState<TrainingPlan | null>(() => readSwrCacheInitial<TrainingPlan | null>("training:plan", null));
   const [quota, setQuota] = useState<QuotaSummary | null>(() => readSwrCacheInitial<QuotaSummary | null>("food:quota", null));
   const [loading, setLoading] = useState(() => !hasSwrCacheInitial("training:plan"));
@@ -125,14 +148,7 @@ export default function PlanPage() {
   }
 
   return (
-    <div className="page-stack">
-      <PageHeader title="智能训练计划" />
-      <TrainingViews active="plan" />
-
-      {/* 燃记教练计划（内测）：只对内测名单显示，加入过计划才出现 */}
-      <MyProgramToday variant="plan" onPlanAvailable={setHasCurrentPlan} />
-      {hasCurrentPlan ? <section className="panel"><p>上方是当前执行的计划。下方规则建议仅作备选，不会自动替换当前计划。</p><button className="mini-action" type="button" aria-expanded={showSuggestions} onClick={() => setShowSuggestions(v => !v)}>{showSuggestions ? "收起备选建议" : "查看备选训练建议"}</button></section> : null}
-
+    <>
       {loading ? (
         <section className="panel">
           <p className="empty-text">正在生成训练计划...</p>
@@ -142,7 +158,7 @@ export default function PlanPage() {
       {error ? <ErrorBlock message={error} /> : null}
       {message ? <div className="inline-message">{message}</div> : null}
 
-      {plan && (!hasCurrentPlan || showSuggestions) ? (
+      {plan ? (
         <>
           <section className="plan-hero is-compact" data-testid="plan-hero-card">
             <div className="plan-hero-top">
@@ -233,7 +249,7 @@ export default function PlanPage() {
           </details>
         </>
       ) : null}
-    </div>
+    </>
   );
 }
 

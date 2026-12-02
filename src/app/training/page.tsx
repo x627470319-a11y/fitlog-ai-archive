@@ -2,10 +2,11 @@
 import { Icon } from "@/components/ui/Icon";
 import { BookOpen as LuBookOpen, CircleHelp as LuCircleHelp, Hand as LuHand, Lightbulb as LuLightbulb, Plus as LuPlus, Timer as LuTimer, Trophy as LuTrophy } from "lucide-react";
 
+import { TrainingHistoryCalendar } from "./TrainingHistoryCalendar";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ClipboardList, Clock3, Pause, Play, RotateCcw, Save, TimerReset, Trash2, Trophy } from "lucide-react";
+import { Bell, ClipboardList, Pause, Play, Save, TimerReset, Trash2, Trophy } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { PageHeader } from "@/components/PageHeader";
@@ -62,6 +63,7 @@ export default function TrainingPage() {
   const [form, setForm] = useState<FormState>(defaultForm);
   const [exercises, setExercises] = useState<Exercise[]>(() => readSwrCacheInitial<Exercise[]>("exercises:all", []));
   const [logs, setLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [weekLogs, setWeekLogs] = useState<TrainingLog[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [weekSessions, setWeekSessions] = useState<WorkoutSession[]>([]);
@@ -280,6 +282,7 @@ export default function TrainingPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败");
 
+      setHistoryRevision((revision) => revision + 1);
       setMessage("训练记录已保存。");
       setForm((current) => ({ ...current, note: "", save_template: false, template_name: "" }));
       await loadData();
@@ -358,6 +361,7 @@ export default function TrainingPage() {
       const response = await fetch(apiPath(`/training/logs/${log.id}`), { method: "DELETE" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "删除失败");
+      setHistoryRevision((revision) => revision + 1);
       setMessage("训练记录已删除，首页热量差会同步更新。");
       await loadData();
     } catch (deleteError) {
@@ -714,41 +718,14 @@ export default function TrainingPage() {
         </div>
       </details>
 
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <h2>训练历史</h2>
-            <p>最近 60 条记录</p>
-          </div>
-        </div>
-        <div className="list-stack">
-          {logs.length ? (
-            logs.map((log) => (
-              <div className="list-row tall" key={log.id}>
-                <div>
-                  <strong className="ranji-log-title"><span>{log.exercise_name}</span>{(log as { pending_sync?: boolean }).pending_sync ? <em className="ranji-sync-tag" data-testid="log-pending-sync"><Clock3 aria-hidden />待同步</em> : null}</strong>
-                  <span>{[log.date, log.training_type, log.muscle_group].filter(Boolean).join(" · ")}</span>
-                  <small>
-                    {formatTrainingAmount(modeFor(log), log)}
-                  </small>
-                </div>
-                <div className="history-actions">
-                  <button className="mini-action primary" type="button" onClick={() => reuseLog(log)}>
-                    <RotateCcw size={14} />
-                    再练一次
-                  </button>
-                  <button className="mini-action danger" type="button" onClick={() => deleteTraining(log)} disabled={deletingId === log.id}>
-                    <Trash2 size={14} />
-                    {deletingId === log.id ? "删除中" : "删除"}
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="empty-text">还没有训练记录</p>
-          )}
-        </div>
-      </section>
+      <TrainingHistoryCalendar
+        latestDate={logs.reduce((latest, log) => log.date > latest ? log.date : latest, "")}
+        revision={historyRevision}
+        formatAmount={(log) => formatTrainingAmount(modeFor(log), log)}
+        onReuse={reuseLog}
+        onDelete={deleteTraining}
+        deletingId={deletingId}
+      />
     </div>
   );
 }

@@ -1,0 +1,248 @@
+.calendar {
+  --history-theme-ink: color-mix(in srgb, var(--accent-ink) 72%, var(--text));
+  --history-chest: #a43f24;
+  --history-back: #345393;
+  --history-legs: #1e6546;
+  --history-arms: #754688;
+  --history-shoulders: #805816;
+  --history-core: #17676c;
+  container-type: inline-size;
+  scroll-margin-top: 90px;
+  min-width: 0;
+}
+
+.toolbar,
+.controls,
+.detailTitle,
+.legend,
+.title {
+  display: flex;
+  align-items: center;
+}
+
+.toolbar,
+.detailTitle {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.toolbar {
+  margin: 14px 0 10px;
+}
+
+.title,
+.legend {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.title strong {
+  font-size: var(--fs-h3);
+}
+
+.title > span,
+.detailTitle > span,
+.status {
+  color: var(--muted);
+  font-size: var(--fs-sub);
+}
+
+.controls {
+  gap: 4px;
+}
+
+.controls button,
+.status button {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-grid;
+  place-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--fs-cap);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weekday {
+  padding-block: 4px;
+  text-align: center;
+  font-size: var(--fs-cap);
+  color: var(--muted);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
+  line-height: 1.15;
+  text-align: start;
+}
+
+.day::before {
+  content: none;
+}
+
+.day time {
+  margin-bottom: 1px;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sub);
+}
+
+.day[data-trained="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 15%, var(--card));
+}
+
+.day[aria-pressed="true"] {
+  border-color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+
+.day[aria-current="date"] time {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.calendar button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 2px;
+  font-size: var(--fs-cap);
+  font-weight: var(--fw-semibold);
+  line-height: 1.15;
+  color: var(--text);
+  color: color-mix(in srgb, var(--muscle-ink, var(--history-theme-ink)) 78%, var(--history-theme-ink));
+}
+
+/* Keep muscle families recognizable across palettes and lift their ink on dark cards. */
+:global([data-palette="charcoal"]) .calendar {
+  --history-chest: #ffae89;
+  --history-back: #a9c2ff;
+  --history-legs: #8cdfb0;
+  --history-arms: #dfb2ef;
+  --history-shoulders: #f1ce83;
+  --history-core: #8ddcdb;
+}
+
+.mark[data-muscle="胸"] { --muscle-ink: var(--history-chest); }
+.mark[data-muscle="背"] { --muscle-ink: var(--history-back); }
+.mark[data-muscle="腿"],
+.mark[data-muscle="臀"],
+.mark[data-muscle="臀腿"] { --muscle-ink: var(--history-legs); }
+.mark[data-muscle="肩"] { --muscle-ink: var(--history-shoulders); }
+.mark[data-muscle="核心"],
+.mark[data-muscle="腹肌"],
+.mark[data-muscle="腹"],
+.mark[data-muscle="腹部"] { --muscle-ink: var(--history-core); }
+.mark[data-muscle="手臂"],
+.mark[data-muscle="前臂"],
+.mark[data-muscle="二头"],
+.mark[data-muscle="三头"] { --muscle-ink: var(--history-arms); }
+
+:global([data-muscle-style="theme"]) .mark {
+  color: var(--history-theme-ink);
+}
+
+:global([data-muscle-style="contrast"]) .day[data-trained="true"],
+:global([data-muscle-style="contrast"]) .legend .mark {
+  background: var(--block);
+  color: var(--on-block);
+}
+
+:global([data-muscle-style="contrast"]) .day[data-trained="true"] .mark {
+  color: inherit;
+}
+
+:global([data-muscle-style="contrast"]) .day[data-trained="true"][aria-pressed="true"] {
+  border-color: var(--block);
+  box-shadow: inset 0 0 0 2px var(--on-block);
+}
+
+.glyph {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.dayMarks {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.dayMarks .mark {
+  display: grid;
+  place-items: center;
+  width: min(22px, calc((100% - 2px) / 2));
+  aspect-ratio: 1;
+}
+
+.dayMarks .mark:only-child {
+  width: min(100%, 28px);
+}
+
+.dayMarks .glyph {
+  width: 100%;
+  height: 100%;
+}
+
+.details {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.detailTitle h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-h3);
+}
+
+.legend {
+  margin: 6px 0 12px;
+}
+
+.legend .mark {
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: color-mix(in srgb, currentColor 9%, var(--card));
+}
+
+@container (max-width: 420px) {
+  .grid { gap: 2px; }
+  .day { padding: 4px 1px; min-height: 54px; }
+  .dayMarks .mark:only-child { width: min(100%, 25px); }
+  .controls button { min-width: 32px; }
+}
+
+@container (max-width: 300px) {
+  .toolbar { align-items: flex-end; }
+  .title { flex-direction: column; align-items: flex-start; }
+}

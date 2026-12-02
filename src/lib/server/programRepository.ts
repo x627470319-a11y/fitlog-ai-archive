@@ -256,7 +256,7 @@ function toUserProgram(r: UserProgramRow): UserProgram {
 }
 
 export function listUserPrograms(userId: number) {
-  return (getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC").all(userId) as UserProgramRow[]).map(toUserProgram);
+  return (getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC, id DESC").all(userId) as UserProgramRow[]).map(toUserProgram);
 }
 export function getUserProgram(userId: number, id: number) {
   const row = getDb().prepare("SELECT * FROM user_programs WHERE id = ? AND user_id = ?").get(id, userId) as UserProgramRow | undefined;
@@ -322,8 +322,11 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
   return getUserProgram(userId, id)!;
 }
 export function deleteUserProgram(userId: number, id: number) {
-  const r = getDb().prepare("DELETE FROM user_programs WHERE id = ? AND user_id = ?").run(id, userId);
+  const db = getDb();
+  const r = db.prepare("DELETE FROM user_programs WHERE id = ? AND user_id = ?").run(id, userId);
   if (!r.changes) throw new AuthError("Not found", 404);
+  const next = db.prepare("SELECT id FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1").get(userId) as { id: number } | undefined;
+  return next?.id ?? null;
 }
 
 // ---------------------------------------------------------------------------

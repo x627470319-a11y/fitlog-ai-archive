@@ -32,8 +32,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const user = requireProgramsAccess(request);
-    deleteUserProgram(user.id, await idOf(context));
-    return NextResponse.json({ ok: true });
+    const fallbackId = deleteUserProgram(user.id, await idOf(context));
+    return NextResponse.json({ ok: true, user_id: user.id, fallback_program_id: fallbackId });
   } catch (error) {
     return jsonFromError(error, "删除失败");
   }

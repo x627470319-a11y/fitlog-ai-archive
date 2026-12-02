@@ -10,6 +10,7 @@ import {
   contrastRatio,
   deriveCustomPalette,
   normalizeHex,
+  MUSCLE_STYLES,
   PALETTES,
   PRESET_IDS,
   SKINS,
@@ -27,6 +28,7 @@ export default function ThemeSettingsPage() {
   const [status, setStatus] = useState("");
   const [hexDraft, setHexDraft] = useState("");
   const saveTimer = useRef<number | null>(null);
+  const latestChoice = useRef<ThemePreference | null>(null);
 
   useEffect(() => {
     const current = readActiveTheme();
@@ -46,8 +48,9 @@ export default function ThemeSettingsPage() {
   }, []);
 
   function choose(next: ThemePreference, delay = 0) {
+    latestChoice.current = next;
     setTheme(next);
-    applyTheme(next);
+    applyTheme(next, loggedIn !== false);
     if (loggedIn === false) {
       setStatus("已保存在本机（登录后会同步到账号）");
       return;
@@ -57,8 +60,10 @@ export default function ThemeSettingsPage() {
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       saveThemeToServer(next)
-        .then(() => setStatus("已保存到账号，换手机登录也会保持"))
-        .catch(() => setStatus(loggedIn ? "同步失败，已先保存在本机" : "已保存在本机（登录后会同步到账号）"));
+        .then(() => { if (latestChoice.current === next) setStatus("已保存到账号，换手机登录也会保持"); })
+        .catch(() => {
+          if (latestChoice.current === next) setStatus(loggedIn ? "同步失败，已先保存在本机" : "已保存在本机（登录后会同步到账号）");
+        });
     }, delay);
   }
 
@@ -180,6 +185,18 @@ export default function ThemeSettingsPage() {
       </section>
 
       <section className="panel">
+        <div className="section-head"><h2 id="muscle-style-title">训练部位图标</h2></div>
+        <div className="theme-muscle-options" role="group" aria-labelledby="muscle-style-title">
+          {MUSCLE_STYLES.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={theme.muscleStyle === value}
+              onClick={() => choose({ ...theme, muscleStyle: value })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
         <div className="section-head">
           <div>
             <h2>实时预览</h2>
@@ -189,7 +206,7 @@ export default function ThemeSettingsPage() {
         <ThemePreviewCard />
       </section>
 
-      {status ? <p className="theme-status">{status}</p> : null}
+      {status ? <p className="theme-status" role="status">{status}</p> : null}
     </div>
   );
 }

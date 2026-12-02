@@ -371,6 +371,7 @@ function initializeDb(db: Database.Database) {
       palette TEXT NOT NULL DEFAULT 'dawn',
       skin TEXT NOT NULL DEFAULT 'soft',
       custom_color TEXT NOT NULL DEFAULT '',
+      muscle_style TEXT NOT NULL DEFAULT 'group',
       updated_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
@@ -421,6 +422,7 @@ function initializeDb(db: Database.Database) {
   ensureColumn(db, "ai_settings", "text_model", "TEXT NOT NULL DEFAULT 'deepseek-chat'");
   ensureColumn(db, "ai_settings", "text_updated_at", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "ai_usage_logs", "task_type", "TEXT NOT NULL DEFAULT 'image'");
+  ensureColumn(db, "user_theme_preferences", "muscle_style", "TEXT NOT NULL DEFAULT 'group'");
   ensureColumn(db, "user_settings", "goal_detail", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "user_settings", "target_weight_kg", "REAL NOT NULL DEFAULT 0");
   ensureColumn(db, "user_settings", "training_experience", "TEXT NOT NULL DEFAULT '新手'");

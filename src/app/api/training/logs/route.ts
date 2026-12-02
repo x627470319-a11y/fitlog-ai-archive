@@ -17,8 +17,20 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
+    const month = request.nextUrl.searchParams.get("month");
+    if (month !== null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return NextResponse.json({ error: "请选择有效的年份和月份。" }, { status: 400 });
+    }
+    const rangeQuery = getDb().prepare(
+      "SELECT * FROM training_logs WHERE user_id = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC"
+    );
+    if (month !== null) {
+      // Stored dates are YYYY-MM-DD. The lexical upper bound also covers leap February.
+      const logs = rangeQuery.all(user.id, `${month}-01`, `${month}-31`);
+      return NextResponse.json({ user_id: user.id, logs });
+    }
     const days = lastNDays(7, validatedTimeZone(request.nextUrl.searchParams.get("timeZone")));
-    const weekLogs = getDb().prepare("SELECT * FROM training_logs WHERE user_id=? AND date BETWEEN ? AND ? ORDER BY date DESC,id DESC").all(user.id,days[0],days[6]);
+    const weekLogs = rangeQuery.all(user.id, days[0], days[6]);
     return NextResponse.json({ user_id: user.id, logs: getTrainingLogs(user.id, 60), week_logs: weekLogs, week_start: days[0], week_end: days[6], sessions: getWorkoutSessions(user.id), week_sessions: getWorkoutSessions(user.id,days[0],days[6]) });
   } catch (error) {
     return jsonFromError(error, "训练记录加载失败");

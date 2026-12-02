@@ -10,6 +10,7 @@ import { ErrorBlock } from "@/components/StatusViews";
 import { programGoals, programLevels, programGymHref, scheduledProgramDay, type CoachPublic, type ProgramSummary, type UserProgram } from "@/lib/shared/programs";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
+import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
 import { Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
 import { gymAsset } from "@/features/gym/assets";
@@ -42,6 +43,7 @@ function ProgramsList() {
   const [equip, setEquip] = useState<(typeof EQUIP)[number]["k"]>("all");
   const [adding, setAdding] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
+  const activeId = mine?.find(program => program.id === preferredId)?.id ?? mine?.[0]?.id;
   useEffect(() => {
     const cachedList = readSwrCache<ListData>("programs:list");
     const cachedMine = readSwrCache<UserProgram[]>("programs:mine");
@@ -92,9 +94,9 @@ function ProgramsList() {
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /></div>
     <div className="pg-head">
       <div>
-        <span className="pg-eyebrow">计划库</span>
-        <h1>燃记教练计划</h1>
-        <p>挑计划，加入训练，一键摆进场馆。</p>
+        {tab === "library" && <span className="pg-eyebrow">计划库</span>}
+        <h1>{tab === "mine" ? "我加入的计划" : "燃记教练计划"}</h1>
+        {tab === "library" && <p>挑计划，加入训练，一键摆进场馆。</p>}
       </div>
       {canViewCoachRealVideo ? <span className="pg-badge-test" data-testid="programs-tier-badge">教练实拍</span> : null}
     </div>
@@ -111,6 +113,7 @@ function ProgramsList() {
           <h3 className="pg-title-1line">{splitTitle(m.title)[0]}</h3>
           <p>{splitTitle(m.title)[1] ? `${splitTitle(m.title)[1]} · ` : ""}{m.coach_display_name || "燃记编辑部"}{m.title !== m.source_title ? ` · 来自「${m.source_title}」` : ""}</p>
           <div className="pg-tags">
+            {m.id === activeId ? <span className="pg-tag is-goal">当前执行</span> : null}
             {m.customized ? <span className="pg-tag is-goal">已个性化</span> : <span className="pg-tag">原版</span>}
             <span className="pg-tag">{freqLabel(m.data.schedule.filter((v) => v !== null).length)}</span>
             {m.gym_imported_at ? <span className="pg-tag">已加入场馆</span> : null}
@@ -119,6 +122,7 @@ function ProgramsList() {
         <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
           <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
           {scheduledProgramDay(m.data) ? <Link className="pg-btn accent small" href={programGymHref(m.id)} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link> : <strong>今日休息</strong>}
+          <RemoveProgramButton program={m} onRemoved={() => setMine(items => items?.filter(item => item.id !== m.id) ?? null)} />
         </div>
       </article>)}
     </section> : <div className="pg-library-stack">

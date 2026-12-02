@@ -10,7 +10,7 @@ export function TrainingViews({ active }: { active: "plan" | "records" | "progra
   const [programs, setPrograms] = useState(false);
   useEffect(() => { let alive = true; checkProgramsAccess().then((ok) => { if (alive) setPrograms(ok); }); return () => { alive = false; }; }, []);
   return <nav className="training-views" aria-label="计划栏目">
-    <Link href="/plan" aria-current={active === "plan" ? "page" : undefined} data-testid="entry-plan">智能计划</Link>
+    <Link href="/plan" aria-current={active === "plan" ? "page" : undefined} data-testid="entry-plan">我的计划</Link>
     {programs ? <Link href="/programs" aria-current={active === "programs" ? "page" : undefined} data-testid="entry-programs">燃记教练计划</Link> : null}
     <Link href="/training" aria-current={active === "records" ? "page" : undefined} data-testid="entry-records">训练记录</Link>
   </nav>;

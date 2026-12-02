@@ -10,6 +10,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
 import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
 import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
+import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
 
 type PickerTarget = { day: number; uid?: string } | null;
 
@@ -139,12 +140,6 @@ export default function MyProgramPage() {
     router.push(pathname + next.search + next.hash);
   }
 
-  async function removeCopy() {
-    if (!window.confirm("删除这份计划？原计划库不受影响。")) return;
-    try { await api(`/programs/mine/${id}`, { method: "DELETE" }); router.push("/programs?tab=mine"); }
-    catch (e) { setError(e instanceof Error ? e.message : "删除失败"); }
-  }
-
   return <div className="pg-page" data-testid="my-program">
     <div className="pg-row"><Link className="pg-icon-btn" href="/programs?tab=mine" aria-label="返回"><ArrowLeft size={16} /></Link>
       <span className="pg-eyebrow">我的训练 · 来自燃记教练计划</span><span className="pg-spacer" /></div>
@@ -224,7 +219,7 @@ export default function MyProgramPage() {
       <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={16} /> 一键加入场馆</button>
       <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={16} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
     </div>
-    <button className="pg-btn ghost small" style={{ justifySelf: "start" }} onClick={removeCopy}><Trash2 size={14} /> 删除这份计划</button>
+    <RemoveProgramButton program={program} disabled={busy} onRemoved={() => { allowLeave(); router.replace("/programs?tab=mine"); }} />
 
     {undo ? <div className="pg-undo-toast" role="status" data-testid="undo-toast">
       <span>已删除「{undo.exercise.display_name}」</span>

@@ -1,0 +1,125 @@
+.panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.head,
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.panel h2,
+.panel h3,
+.panel p {
+  margin: 0;
+}
+
+.head p,
+.day p,
+.dayHead > span,
+.switcher span,
+.exercises li > span,
+.exercises small {
+  color: var(--muted);
+  font-size: var(--fs-sub);
+}
+
+.switcher {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.switcher select {
+  width: 100%;
+  max-width: 18rem;
+  text-overflow: ellipsis;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .25rem;
+}
+
+.week .weekday {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .2rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: .2rem 0;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--fs-sub);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.weekday > span {
+  color: var(--muted);
+  font-size: var(--fs-cap);
+}
+
+.week .weekday[aria-current="date"] {
+  border-color: var(--accent-ink);
+}
+
+.week .weekday[aria-pressed="true"] {
+  color: var(--on-block);
+  background: var(--block);
+  border-color: var(--block);
+}
+
+.weekday[aria-pressed="true"] > span {
+  color: inherit;
+}
+
+.day {
+  display: grid;
+  gap: .4rem;
+}
+
+.exercises {
+  margin: 0;
+  padding-inline-start: 1.6rem;
+}
+
+.exercises li {
+  padding: .65rem 0 .65rem .2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.exercises li::marker {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.exercises li > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.exercises li svg {
+  margin-inline-start: .4rem;
+  color: var(--accent-ink);
+  vertical-align: middle;
+}
+
+.exercises li:last-child {
+  border: none;
+  padding-bottom: 0;
+}
+
+.unscheduled summary {
+  cursor: pointer;
+  font-weight: 700;
+}

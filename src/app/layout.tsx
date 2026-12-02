@@ -47,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" data-palette="dawn" data-skin="soft" suppressHydrationWarning>
+    <html lang="zh-CN" data-palette="dawn" data-skin="soft" data-muscle-style="group" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#FAF3EB" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
