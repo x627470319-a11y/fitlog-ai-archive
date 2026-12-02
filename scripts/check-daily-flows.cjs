@@ -35,9 +35,9 @@ function load(file, append='') {
  food.saveMealContext(1,breakfast);assert.equal(food.readMealContext(1).mealType,'早餐');
  assert.equal(await food.resolveAccountId(),7);
  const active=load('src/lib/client/activeProgram.ts');active.writeActiveProgram(1,11);active.writeActiveProgram(2,22);assert.equal(active.readActiveProgram(1),11);assert.equal(active.readActiveProgram(2),22);
- const program=load('src/features/programs/MyProgramToday.tsx','\nexports.testDraftFor = draftFor;');
+ const program=load('src/features/programs/MyProgramToday.tsx');
  const e={exercise_id:1,exercise_name:'腿举',display_name:'腿举',sets:3,reps:12,reps_label:'',weight_kg:20,note:''};
- const d=program.testDraftFor(e,{title:'全身A'},{title:'QA计划'},[{id:1,name:'腿举',training_type:'力量训练',muscle_group:'腿'}]);
+ const d=program.programExerciseDraft(e,{title:'全身A'},{title:'QA计划'},[{id:1,name:'腿举',training_type:'力量训练',muscle_group:'腿'}]);
  assert.equal(d.sets,1,'single set button must create one set');assert.equal(d.reps,12);
  const ics=load('src/app/api/reminders/ics/route.ts');
  for(const [date,expected] of [['2026-11-12','20261113'],['2026-11-30','20261201'],['2026-12-31','20270101']]) {

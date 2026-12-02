@@ -3,13 +3,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
-import { appBasePath } from "@/lib/shared/basePath";
+import { apiPath, appBasePath } from "@/lib/shared/basePath";
 import { useDialogFocus } from "@/lib/client/useDialogFocus";
 import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
 import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
 import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
+import { accountOwner } from "@/lib/client/accountOwner";
+import { subscribeProgramChanges } from "@/lib/client/programSelection";
 import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
 
 type PickerTarget = { day: number; uid?: string } | null;
@@ -43,15 +45,39 @@ export default function MyProgramPage() {
       }
     } catch { /* ignore invalid local drafts */ }
   }
-  useEffect(() => {
-    let alive = true;
-    setProgram(null); setData(null); setError(""); setChosenDay(null);
-    api<{ program: UserProgram }>(`/programs/mine/${id}`)
-      .then((r) => { if (alive) load(r.program); })
-      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "加载失败"); });
-    return () => { alive = false; };
-  }, [id]);
   const dirty = data !== null && JSON.stringify({ t: title, d: data }) !== saved;
+  const editor = useRef({ id, dirty, busy, updated: program?.updated_at });
+  editor.current = { id, dirty, busy, updated: program?.updated_at };
+  useEffect(() => {
+    let alive = true, request = 0;
+    setProgram(null); setData(null); setError(""); setMessage(""); setBusy(false); setChosenDay(null);
+    const refresh = async (initial = false) => {
+      const sequence = ++request;
+      try {
+        const owner = accountOwner();
+        const response = await fetch(apiPath(`/programs/mine/${id}`), { cache: "no-store", headers: owner ? { "X-Fitlog-Owner": String(owner) } : {} });
+        const detail = await response.json();
+        if (!response.ok) throw new Error(detail.error || "计划加载失败");
+        if (owner !== accountOwner() || !Number.isSafeInteger(detail.user_id) || response.headers.get("X-Fitlog-Owner") !== String(detail.user_id)
+          || (owner && detail.user_id !== owner) || response.headers.get("X-Fitlog-Cached") === "1") throw new Error("请联网重新加载个人计划。");
+        const program = detail.program as UserProgram;
+        if (!alive || sequence !== request) return;
+        const current = editor.current;
+        if (initial || (!current.dirty && !current.busy && current.updated !== program.updated_at)) {
+          load(program);
+          setError("");
+        }
+      } catch (e) {
+        if (alive && sequence === request) setError(e instanceof Error ? e.message : "加载失败");
+      }
+    };
+    void refresh(true);
+    const stop = subscribeProgramChanges(() => void refresh(), () => {
+      editor.current = { id, dirty: false, busy: false, updated: undefined };
+      setProgram(null); setData(null); setTitle(""); setSaved(""); setError(""); setMessage("");
+    });
+    return () => { alive = false; stop(); };
+  }, [id]);
   const { pendingHref, cancelLeave, allowLeave } = useUnsavedChanges(dirty);
   const leaveDialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(leaveDialogRef, !!pendingHref);
@@ -122,14 +148,16 @@ export default function MyProgramPage() {
     setPicker(null);
   }
   async function save(extra: Record<string, unknown> = {}, nextData = data) {
+    const saveOwner = accountOwner();
     setBusy(true); setError(""); setMessage("");
     try {
       if (nextData!.days.some((d) => !d.exercises.length)) throw new Error("每个训练日至少保留 1 个动作。");
-      const r = await api<{ program: UserProgram }>(`/programs/mine/${id}`, { method: "PUT", body: JSON.stringify({ title, data: nextData, ...extra }) });
+      const r = await api<{ program: UserProgram }>(`/programs/mine/${id}`, { method: "PUT", body: JSON.stringify({ title, data: nextData, make_active: true, base_updated_at: program!.updated_at, ...extra }) });
       try { localStorage.removeItem(`fitlog:program-draft:v1:${r.program.id}`); } catch { /* ignore */ }
-      load(r.program, false); setMessage("已保存。"); return true;
-    } catch (e) { setError(e instanceof Error ? e.message : "保存失败"); return false; }
-    finally { setBusy(false); }
+      if (editor.current.id !== id || accountOwner() !== saveOwner) return false;
+      load(r.program, false); setMessage("已保存，正在执行此计划。"); return true;
+    } catch (e) { if (editor.current.id === id) setError(e instanceof Error ? e.message : "保存失败"); return false; }
+    finally { if (editor.current.id === id) setBusy(false); }
   }
   function leave() {
     if (!pendingHref) return;

@@ -17,18 +17,17 @@ import { newClientId } from "@/lib/client/offlineQueue";
 import { WORKOUT_MAX_SEC, formatWorkoutClock } from "./workoutClock";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
-import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
 import { doseLabel, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
-import { checkProgramsAccess } from "@/features/programs/access";
+import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
 import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
 import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
-import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
+import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { MinimalGymView, type MinimalStepItem } from "./MinimalGymView";
 import { autoPlace, baseId, catalogMap, footprintCells, instanceNumber, MIN_LENGTH_CELLS, nextInstanceId, placeLayout, placementProblem, PROBLEM_TEXT, tidyLayout, type GymLayout, type LayoutItem, type Rot } from "./layout";
 import { coachTarget, planWalk, sampleWalk, type CoachWalk } from "./nav";
@@ -203,11 +202,10 @@ export function GymPrototype() {
   const viewportRef = useRef<HTMLDivElement>(null);
 
   // 燃记教练计划跟练 state
-  const [userPrograms, setUserPrograms] = useState<UserProgram[]>(() => readSwrCacheInitial<UserProgram[]>("programs:mine", []));
-  const [programOwnerId, setProgramOwnerId] = useState<number | null>(null);
-  const [activeProgramId, setActiveProgramId] = useState<number | null>(null);
+  const owned = useOwnedPrograms();
+  const userPrograms = owned.state?.programs ?? [];
+  const activeProgramId = owned.state?.active_program_id ?? null;
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
-  const [programsReady, setProgramsReady] = useState(false);
   const [freeTraining, setFreeTraining] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "program" | "steps">("all");
   const [selectedMuscle, setSelectedMuscle] = useState<GymMuscleFilterId>("all");
@@ -245,7 +243,7 @@ export function GymPrototype() {
   const timerKey = () => `fitlog_active_workout_v2:${timerOwner.current}`;
   const [workoutElapsedSec, setWorkoutElapsedSec] = useState<number>(0);
   const deepLinkTargetRef = useRef<{ machine?: string | null; action?: string | null; muscle?: string | null } | null>(null);
-  const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
+  const [trainingLogs, setTrainingLogs] = useState<TrainingLog[]>([]);
   const [upgradeNotice, setUpgradeNotice] = useState<string | null>(null);
   const [restTimer, setRestTimer] = useState<{
     until: number;
@@ -306,46 +304,59 @@ export function GymPrototype() {
     } catch { /* ignore */ }
   }, []);
 
+  const [openingLinkedPlan, setOpeningLinkedPlan] = useState(false);
   useEffect(() => {
-    let alive = true;
-    const cachedProgs = readSwrCache<UserProgram[]>("programs:mine");
-    const cachedLogs = readSwrCache<TrainingLog[]>("training:logs");
-    if (cachedLogs) setTrainingLogs(cachedLogs);
-    if (cachedProgs) {
-      setUserPrograms(cachedProgs);
-    }
+    const id = requestedProgramIdRef.current;
+    if (!owned.ready || !id) return;
+    requestedProgramIdRef.current = null;
+    // The deep link is a one-time choice. Refreshing this tab later must respect the account's new choice.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("programId");
+    window.history.replaceState(window.history.state, "", url);
+    if (id === activeProgramId || !owned.state?.programs.some(p => p.id === id)) return;
+    setOpeningLinkedPlan(true);
+    void owned.selectProgram(id).finally(() => setOpeningLinkedPlan(false));
+  }, [owned.ready, owned.state, owned.selectProgram, activeProgramId]);
+  const programsReady = owned.ready && !openingLinkedPlan;
+  useEffect(() => {
+    setSelectedDayIndex(null);
+    setFreeTraining(false);
+    setMinimalStepIdx(0);
+    setCustomMinimalSteps([]);
+  }, [activeProgramId]);
 
-    checkProgramsAccess().then(async (ok) => {
-      if (!ok) {
-        // 无计划权限也要拉今日训练记录：「今日已完成组数」以数据库为准，刷新不清零。
-        const lRes = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : null).catch(() => null);
-        if (!alive || !lRes) return;
-        const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
-        setTrainingLogs(nextLogs);
-        writeSwrCache("training:logs", nextLogs);
-        return;
-      }
-      const [mRes, lRes] = await Promise.all([
-        fetch(apiPath("/programs/mine")).then(r => r.ok ? r.json() : { programs: [] }).catch(() => ({ programs: [] })),
-        fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)).then(r => r.ok ? r.json() : { logs: [] }).catch(() => ({ logs: [] }))
-      ]);
-      if (!alive) return;
-      const progs = (mRes.programs ?? []) as UserProgram[];
-      const nextLogs = [...(lRes.week_logs ?? []), ...(lRes.logs ?? []).filter((l: TrainingLog) => !(lRes.week_logs ?? []).some((w: TrainingLog) => w.id === l.id))] as TrainingLog[];
-      setUserPrograms(progs);
-      setTrainingLogs(nextLogs);
-      writeSwrCache("programs:mine", progs);
-      writeSwrCache("training:logs", nextLogs);
-      if (progs.length) {
-        const owner = Number(mRes.user_id);
-        if (Number.isSafeInteger(owner)) setProgramOwnerId(owner);
-        const preferred = requestedProgramIdRef.current ?? readActiveProgram(owner);
-        const firstProg = progs.find(p => p.id === preferred) ?? progs[0];
-        if (Number.isSafeInteger(owner)) writeActiveProgram(owner, firstProg.id);
-        setActiveProgramId(firstProg.id);
-      }
-    }).catch(() => null).finally(() => { if (alive) setProgramsReady(true); });
-    return () => { alive = false; };
+  useEffect(() => {
+    let controller: AbortController | undefined;
+    const refresh = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      try {
+        const response = await fetch(apiPath(`/training/logs?timeZone=${zone}`), { signal, cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (signal.aborted || (accountOwner() && accountOwner() !== result.user_id)) return;
+        const week: TrainingLog[] = result.week_logs ?? [];
+        const ids = new Set(week.map(log => log.id));
+        const next: TrainingLog[] = [...week, ...(result.logs ?? []).filter((log: TrainingLog) => !ids.has(log.id))];
+        setTrainingLogs(next);
+      } catch { /* keep the last available logs while offline */ }
+    };
+    void refresh();
+    const stop = subscribeTrainingChanges(refresh);
+    const clearPreviousAccount = () => {
+      controller?.abort();
+      setTrainingLogs([]);
+      setRecords([]);
+      setRestTimer(null);
+    };
+    window.addEventListener("ranji:account-owner", clearPreviousAccount);
+    return () => {
+      controller?.abort();
+      stop();
+      window.removeEventListener("ranji:account-owner", clearPreviousAccount);
+    };
   }, []);
 
   const [showBeginnerGuide, setShowBeginnerGuide] = useState(false);
@@ -432,9 +443,9 @@ export function GymPrototype() {
   }, [trainingLogs, todayStr]);
 
   const getLastWeightForAction = useCallback((actionName: string, fallbackWeight?: number | null) => {
+    if (fallbackWeight != null) return fallbackWeight;
     const prev = trainingLogs.find(l => l.exercise_name === actionName && l.weight_kg > 0);
     if (prev) return prev.weight_kg;
-    if (fallbackWeight && fallbackWeight > 0) return fallbackWeight;
     return 20;
   }, [trainingLogs]);
 
@@ -1055,18 +1066,7 @@ export function GymPrototype() {
       ?? machine.actions.find(a => a.name === actionName || (progEx && a.name === progEx.exercise_name));
     const muscleGroup = payload.muscleGroup || machineAction?.muscleGroup || ZONE_LABELS[gymAsset(machine.kind).zone] || "全身";
     ensureWorkoutSessionStarted();
-    addRecord({
-      machineId: machine.id,
-      machineName: machine.name,
-      timed: mode === "timed",
-      mode,
-      actionId,
-      actionName,
-      weight: mode === "load" ? weight : 0,
-      reps: mode === "load" || mode === "reps" ? reps : 0,
-      minutes: mode === "timed" ? minutes : 0,
-      seconds: mode === "hold" ? seconds : 0
-    });
+    const owner = accountOwner();
     const res = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1086,9 +1086,21 @@ export function GymPrototype() {
     });
     if (res.ok) {
       const data = await res.json().catch(() => null);
-      if (data?.log) {
-        setTrainingLogs(prev => [data.log as TrainingLog, ...prev]);
-      }
+      if (!data?.log || owner !== accountOwner()) return false;
+      const saved = data.log as TrainingLog;
+      setTrainingLogs(prev => [saved, ...prev.filter(row => row.id !== saved.id)]);
+      addRecord({
+        machineId: machine.id,
+        machineName: machine.name,
+        timed: mode === "timed",
+        mode,
+        actionId,
+        actionName,
+        weight: mode === "load" ? weight : 0,
+        reps: mode === "load" || mode === "reps" ? reps : 0,
+        minutes: mode === "timed" ? minutes : 0,
+        seconds: mode === "hold" ? seconds : 0
+      });
       // 自重进阶：今天这一级的组数达标后提示下次换下一级。
       const exName = progEx?.exercise_name || actionName;
       const today = todayLocalDate();
@@ -1217,7 +1229,9 @@ export function GymPrototype() {
   // (initial load, program/day switch, auto-advance). Before this, the dials kept their
   // useState(10) initial value until the user tapped a step, so a 30 秒 hold showed 10 秒.
   const currentMinimalStep = minimalSteps[minimalStepIdx] ?? null;
-  const minimalStepKey = currentMinimalStep ? `${activeProgramId ?? "free"}:${activeDay?.day_index ?? "free"}:${currentMinimalStep.id}:${currentMinimalStep.mode ?? "load"}` : "";
+  const prescription = activeDay?.exercises[minimalStepIdx];
+  const minimalStepKey = currentMinimalStep ? JSON.stringify([activeProgramId, activeDay?.day_index,
+    currentMinimalStep.id, currentMinimalStep.name, currentMinimalStep.mode, prescription?.reps, prescription?.weight_kg]) : "";
   useEffect(() => {
     if (!currentMinimalStep) return;
     setMinimalWeight(currentMinimalStep.defaultWeight);
@@ -1262,8 +1276,7 @@ export function GymPrototype() {
     <select className="gym-prog-select" aria-label="切换燃记教练计划" value={activeProgram.id}
       onChange={event => {
         const next = Number(event.target.value);
-        if (programOwnerId) writeActiveProgram(programOwnerId, next);
-        setActiveProgramId(next); selectTrainingDay(null);
+        void owned.selectProgram(next);
       }}>
       {userPrograms.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
     </select>
@@ -1277,6 +1290,7 @@ export function GymPrototype() {
       }}>自由训练</button>
     </section>
   ) : null;
+  if (owned.error && !owned.state) return <div className="page-stack gym-page"><p role="alert">{owned.error}</p><button type="button" onClick={owned.retry}>重试</button></div>;
   if (minimalMode && (!programsReady || (restCard && !freeTraining))) {
     return <div className="page-stack gym-page is-minimal-mode">
       <GymHeaderNav minimal onSetMinimal={setLayoutModePersisted} todaySets={todayCompletedSetsLog.length} />
@@ -2127,6 +2141,7 @@ function MachinePanel({
 
   const action = machine.actions.find(item => item.id === actionId) ?? sortedActions[0] ?? machine.actions[0];
   const progEx = stepContext?.ex ?? null;
+  const doseMode = action?.mode ?? (action?.timed ? "timed" : "load");
   const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg)));
   const [reps, setReps] = useState(() => String(progEx?.reps || 10));
   const [minutes, setMinutes] = useState("5");
@@ -2143,8 +2158,13 @@ function MachinePanel({
   useEffect(() => {
     if (!action) return;
     setWeight(String(getLastWeight(action.name, progEx?.weight_kg)));
-    if (progEx?.reps) setReps(String(progEx.reps));
-  }, [action?.id, progEx?.uid, getLastWeight, action, progEx?.weight_kg, progEx?.reps]);
+    const amount = String(defaultAmountForMode(doseMode, progEx?.reps));
+    if (doseMode === "timed") setMinutes(amount);
+    else if (doseMode === "hold") setSeconds(amount);
+    else setReps(amount);
+    // Preserve the lifter's input when a focus refresh returns the same prescription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action?.id, stepContext?.program.id, progEx?.uid, doseMode, progEx?.weight_kg, progEx?.reps]);
 
   const availableCoachVideos = useMemo(() => {
     const names: string[] = [];

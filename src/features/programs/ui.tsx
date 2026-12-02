@@ -12,19 +12,25 @@ import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, programGymHref, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
+import { queueProgramWrite, notifyProgramChanges } from "@/lib/client/programSelection";
 import { invalidateSwrCache } from "@/lib/client/swrCache";
 import { useBackToClose } from "@/lib/client/sheetHistory";
 import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportMode, type GymImportPlan } from "./gymImport";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(apiPath(path), { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`);
-  if (path.startsWith("/programs/mine") && init?.method && init.method.toUpperCase() !== "GET") {
+  const send = async () => {
+    const res = await fetch(apiPath(path), { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`);
+    return data as T;
+  };
+  if (!path.startsWith("/programs/mine") || !init?.method || init.method.toUpperCase() === "GET") return send();
+  return queueProgramWrite(async () => {
+    const result = await send();
     invalidateSwrCache("programs:mine");
-    if (typeof window !== "undefined") window.dispatchEvent(new Event("fitlog:programs-updated"));
-  }
-  return data as T;
+    notifyProgramChanges();
+    return result;
+  });
 }
 
 export function CoachAvatar({ coach, size = 46 }: { coach: Pick<CoachPublic, "display_name" | "avatar_url" | "slug"> | null; size?: number }) {

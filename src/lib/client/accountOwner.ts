@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 const KEY = "ranji.verified-owner";
 let owner: number | null | undefined;
 export function accountOwner(): number | null {
@@ -12,17 +14,28 @@ export function accountOwner(): number | null {
   }
   return owner ?? null;
 }
+function subscribeOwner(listener: () => void) {
+  window.addEventListener("ranji:account-owner", listener);
+  return () => window.removeEventListener("ranji:account-owner", listener);
+}
+
+export function useAccountOwner() {
+  return useSyncExternalStore(subscribeOwner, accountOwner, () => null);
+}
+
 export function setAccountOwner(id: number | null) {
+  const changed = accountOwner() !== id;
   owner = id;
   try {
     if (id) { sessionStorage.setItem(KEY, String(id)); localStorage.setItem(KEY, String(id)); }
     else { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); }
   } catch { /* unavailable storage: retain the verified identity in memory */ }
-  window.dispatchEvent(new Event("ranji:account-owner"));
+  if (changed) window.dispatchEvent(new Event("ranji:account-owner"));
 }
 export function invalidateOtherTabOwner(event: StorageEvent) {
-  if (event.key !== KEY) return;
+  if (event.key !== KEY) return false;
   owner = null;
   try { sessionStorage.removeItem(KEY); } catch {}
   window.dispatchEvent(new Event("ranji:account-owner"));
+  return true;
 }

@@ -1,14 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { Check, ChevronDown, ChevronRight, ChevronUp, Dumbbell } from "lucide-react";
 import { apiPath } from "@/lib/shared/basePath";
-import { writeSwrCache } from "@/lib/client/swrCache";
+import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
-import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { doseLabel, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
-import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
-import { checkProgramsAccess } from "./access";
+import { useOwnedPrograms } from "./useOwnedPrograms";
+import { muscleGroups } from "@/lib/shared/types";
 
 function mondayOf(date = new Date()) { const d = new Date(date); d.setDate(d.getDate() - weekdayIndex(d)); d.setHours(0, 0, 0, 0); return d; }
 export function shortLabel(title: string, index: number) {
@@ -47,189 +45,51 @@ export function programToday(program: UserProgram, count: number, logs: Training
   return { program, count, weekday, day, nextDay, weekNo, plannedThisWeek: program.data.schedule.filter((v) => v !== null).length, doneThisWeek, doneToday };
 }
 
-function draftFor(e: UserProgramExercise, day: UserProgramDay, program: UserProgram, library: Exercise[]): TrainingPlanDraft | null {
+export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay, program: UserProgram, library: Exercise[]): TrainingPlanDraft | null {
   const lib = library.find((x) => x.id === e.exercise_id) ?? library.find((x) => x.name === e.exercise_name);
-  if (!lib) return null;
-  const timed = ["有氧运动", "拉伸"].includes(lib.training_type) && /分钟/.test(e.reps_label);
+  const name = lib?.name || e.display_name || e.exercise_name;
+  if (!name) return null;
+  const type = lib?.training_type ?? (/分钟/.test(e.reps_label) ? "有氧运动" : "力量训练");
+  const muscle = lib?.muscle_group ?? (muscleGroups.includes(day.focus) ? day.focus : "全身");
+  const timed = ["有氧运动", "拉伸"].includes(type) && /分钟/.test(e.reps_label);
   return {
-    date: todayLocalDate(), training_type: lib.training_type as TrainingType, muscle_group: lib.muscle_group, exercise_name: lib.name,
+    date: todayLocalDate(), training_type: type as TrainingType, muscle_group: muscle, exercise_name: name,
     sets: 1, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
     note: `来自燃记教练计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
   };
 }
 
 export function useCurrentProgram(logs?: TrainingLog[]) {
-  const [ownerId, setOwnerId] = useState<number | null>(null);
-  const [preferredId, setPreferredId] = useState<number | null>(null);
-  const [mine, setMine] = useState<UserProgram[] | null>(null);
+  const { state, ready, error, selectProgram, retry } = useOwnedPrograms();
+  const owner = state?.user_id;
   const [ownWeek, setOwnWeek] = useState<{ owner: number; logs: TrainingLog[] } | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const needLogs = logs === undefined;
-
   useEffect(() => {
-    let alive = true;
-    let sequence = 0;
+    if (!owner || !needLogs) return;
+    const ownerId = owner;
+    let controller: AbortController | undefined;
     async function refresh() {
-      const request = ++sequence;
-      const current = () => alive && request === sequence;
-      const enabled = await checkProgramsAccess();
-      if (!current()) return;
-      if (!enabled) { setMine([]); setError(""); return; }
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
       try {
-        const response = await fetch(apiPath("/programs/mine"));
-        if (!current()) return;
-        if (response.status === 401 || response.status === 404) { setMine([]); setError(""); return; }
-        if (!response.ok) throw new Error("无法加载当前计划");
-        const data: { programs: UserProgram[]; user_id: number } = await response.json();
-        if (!current()) return;
-        const preferred = readActiveProgram(data.user_id);
-        const selected = data.programs.find(p => p.id === preferred) ?? data.programs[0];
-        setMine(data.programs);
-        setOwnerId(data.user_id);
-        setPreferredId(selected?.id ?? null);
-        if (selected) writeActiveProgram(data.user_id, selected.id);
-        setError("");
-        writeSwrCache("programs:mine", data.programs);
-        if (selected && needLogs) {
-          const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
-          const response = await fetch(apiPath(`/training/logs?timeZone=${zone}`)).catch(() => null);
-          const week = response?.ok ? await response.json().catch(() => null) : null;
-          if (current() && week?.user_id === data.user_id) setOwnWeek({ owner: data.user_id, logs: week.week_logs ?? week.logs });
-        }
-      } catch {
-        if (current()) setError("当前计划加载失败，请重试。");
-      }
+        const response = await fetch(apiPath(`/training/logs?timeZone=${zone}`), { signal, cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!signal.aborted && result.user_id === ownerId) setOwnWeek({ owner: ownerId, logs: result.week_logs ?? result.logs });
+      } catch { /* retain the last known weekly progress */ }
     }
     void refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("fitlog:programs-updated", refresh);
-    return () => {
-      alive = false;
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("fitlog:programs-updated", refresh);
-    };
-  }, [needLogs, attempt]);
+    const stop = subscribeTrainingChanges(refresh);
+    return () => { controller?.abort(); stop(); };
+  }, [owner, needLogs]);
   const info = useMemo(() => {
-    if (!mine) return null;
-    const selected = mine.find(p => p.id === preferredId);
-    const weekLogs = ownWeek && ownWeek.owner === ownerId ? ownWeek.logs : [];
-    return selected ? programToday(selected, mine.length, logs ?? weekLogs) : null;
-  }, [mine, preferredId, logs, ownWeek, ownerId]);
-  function selectProgram(id: number) {
-    if (ownerId === null || !mine?.some(p => p.id === id)) return;
-    setPreferredId(id);
-    writeActiveProgram(ownerId, id);
-  }
-  return { mine, info, selectProgram, error, retry: () => setAttempt(v => v + 1) };
-}
+    const selected = state?.programs.find(program => program.id === state.active_program_id);
+    if (!selected || !state) return null;
+    const weekLogs = ownWeek?.owner === state.user_id ? ownWeek.logs : [];
+    return programToday(selected, state.programs.length, logs ?? weekLogs);
+  }, [state, ownWeek, logs]);
+  return { mine: state?.programs ?? (ready && !error ? [] : null), info, selectProgram, error, retry };
 
-export function MyProgramToday({ logs, exercises, onRecord }: {
-  variant: "training"; logs?: TrainingLog[]; exercises?: Exercise[]; onRecord?: (draft: TrainingPlanDraft, label: string) => void;
-}) {
-  const [collapsed, setCollapsed] = useState(false);
-  const { info, mine, selectProgram } = useCurrentProgram(logs);
-  if (!info) return null;
-  const { program, day, nextDay, doneToday } = info;
-  const labelOf = (idx: number) => { const d = program.data.days.find((x) => x.day_index === idx); return d ? shortLabel(d.title, idx) : `D${idx}`; };
-  const todayDone = day ? day.exercises.filter((e) => doneToday.has(e.exercise_name) || doneToday.has(e.display_name)).length : 0;
-  const pct = info.plannedThisWeek ? Math.min(100, Math.round((info.doneThisWeek / info.plannedThisWeek) * 100)) : 0;
-
-  return (
-    <section className={`panel my-program-today is-compact${collapsed ? " is-collapsed" : ""}`} data-testid="my-program-today" aria-label="燃记教练计划 · 今日训练">
-      <label>当前执行计划
-        <select aria-label="当前执行计划" value={program.id} onChange={event => selectProgram(Number(event.target.value))}>{mine?.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
-      </label>
-      <div className="my-program-today-head">
-        <div className="my-program-today-title">
-          <div className="my-program-today-badges">
-            <span className="plan-eyebrow">第 {info.weekNo} 周</span>
-            <span className="my-program-mini-stat">
-              本周 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天
-            </span>
-            {day ? (
-              <span className="my-program-mini-stat is-accent">
-                今日 <b data-testid="today-progress">{todayDone}/{day.exercises.length}</b> 项
-              </span>
-            ) : null}
-          </div>
-          <h2>{day ? `今天 · ${day.title}` : "今日休息"}</h2>
-        </div>
-        <button
-          type="button"
-          className="mini-action"
-          data-testid="my-program-collapse-btn"
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((v) => !v)}
-        >
-          {collapsed ? <>展开 <ChevronDown size={14} /></> : <>收起 <ChevronUp size={14} /></>}
-        </button>
-      </div>
-
-      <div className="my-program-today-body" hidden={collapsed}>
-        <div className="my-program-week-strip" role="list" aria-label="本周安排">
-          {WEEKDAY_LABELS.map((wd, i) => {
-            const idx = program.data.schedule[i];
-            const isToday = i === info.weekday;
-            return (
-              <div
-                key={wd}
-                role="listitem"
-                aria-label={`周${wd}${idx ? `：${labelOf(idx)}` : "：休息"}${isToday ? "（今天）" : ""}`}
-                className={`my-program-wd-pill${isToday ? " is-today" : idx ? " is-scheduled" : ""}`}
-              >
-                <span>{wd}</span>
-                <b>{idx ? labelOf(idx) : "休"}</b>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="my-program-progress-track" aria-hidden="true">
-          <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }} />
-        </div>
-
-        {day ? (
-          <div className="plan-exercise-list is-compact-rows">
-            {day.exercises.map((e, i) => {
-              const done = doneToday.has(e.exercise_name) || doneToday.has(e.display_name);
-              const draft = exercises ? draftFor(e, day, program, exercises) : null;
-              return (
-                <div className={`plan-exercise-row is-single-line${done ? " is-done" : ""}`} key={e.uid} data-testid="today-exercise">
-                  <div className="plan-exercise-inline-info">
-                    <strong>
-                      <span className="plan-ex-idx">{i + 1}.</span> {e.display_name}
-                      {done ? <Check size={14} aria-label="今天已记录" style={{ marginLeft: 4, verticalAlign: -2, color: "var(--accent-ink, var(--accent))" }} /> : null}
-                    </strong>
-                    <span className="plan-ex-dose-inline">
-                      {doseOf(e)}{e.rest_seconds ? ` · 休${e.rest_seconds}s` : ""}
-                    </span>
-                  </div>
-                  {draft && onRecord ? (
-                    <button className="mini-action primary is-compact-btn" type="button" onClick={() => onRecord(draft, e.display_name)}>
-                      <Dumbbell size={14} />
-                      {done ? "再记" : draft.duration_minutes > 0 ? "记录时长" : "记1组"}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="empty-text" style={{ margin: 0, fontSize: "var(--fs-sub)" }}>
-            {nextDay ? `下次训练：周${WEEKDAY_LABELS[nextDay.weekday]} · ${nextDay.day.title}` : "这份计划还没有安排训练日。"}
-          </p>
-        )}
-
-        <div className="my-program-footer-actions">
-          {day ? <Link className="button secondary small-btn" href={programGymHref(program.id)} data-testid="today-go-gym">
-            去 3D 场馆跟练 →
-          </Link> : null}
-          <Link className="button secondary small-btn" href={`/programs/mine/${program.id}`}>
-            调整计划 <ChevronRight size={14} />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
 }

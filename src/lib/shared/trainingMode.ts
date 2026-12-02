@@ -39,9 +39,10 @@ export function formatSetLoad(weightKg: number, amount: number, mode: TrainingLo
   }
 }
 
-/** Starting dial amount for a set: hold → plan seconds (fallback 30), timed → plan minutes (fallback 5), else 10 reps. */
+/** Use the exercise prescription; a free set starts at 30 seconds, 5 minutes, or 10 reps. */
 export function defaultAmountForMode(mode: string, programReps?: number | null): number {
-  if (mode === "hold") return programReps && programReps >= 5 ? programReps : 30;
-  if (mode === "timed") return programReps && programReps > 0 ? programReps : 5;
+  if (programReps && Number.isFinite(programReps) && programReps > 0) return programReps;
+  if (mode === "hold") return 30;
+  if (mode === "timed") return 5;
   return 10;
 }

@@ -3,14 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
-import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, type UserProgram, type UserProgramDay } from "@/lib/shared/programs";
-import { shortLabel, type ProgramToday } from "./MyProgramToday";
+import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { programExerciseDraft, shortLabel, type ProgramToday } from "./MyProgramToday";
+import type { Exercise, TrainingPlanDraft } from "@/lib/shared/types";
 import styles from "./CurrentProgramWeek.module.css";
 
-function ExerciseList({ day, completed }: { day: UserProgramDay; completed?: Set<string> }) {
+function ExerciseList({ day, completed, prepare, onRecord }: {
+  day: UserProgramDay;
+  completed?: Set<string>;
+  onRecord: (draft: TrainingPlanDraft) => void;
+  prepare: (exercise: UserProgramExercise, day: UserProgramDay) => TrainingPlanDraft | null;
+}) {
   return (
     <ol className={styles.exercises}>
       {day.exercises.map((exercise) => {
+        const draft = prepare(exercise, day);
         const done = completed?.has(exercise.display_name) || completed?.has(exercise.exercise_name);
         return (
           <li key={exercise.uid}>
@@ -23,6 +30,9 @@ function ExerciseList({ day, completed }: { day: UserProgramDay; completed?: Set
               {exercise.weight_kg != null && exercise.weight_kg > 0 ? ` · ${exercise.weight_kg} kg` : ""}
               {exercise.rest_seconds > 0 ? ` · 休息 ${exercise.rest_seconds} 秒` : ""}
             </span>
+            {draft && <button type="button" className="mini-action primary" onClick={() => onRecord(draft)}>
+              {draft.duration_minutes ? "记录时长" : "记1组"}
+            </button>}
             {exercise.note ? <small>{exercise.note}</small> : null}
           </li>
         );
@@ -31,12 +41,15 @@ function ExerciseList({ day, completed }: { day: UserProgramDay; completed?: Set
   );
 }
 
-export function CurrentProgramWeek({ info, programs, onSelect }: {
+export function CurrentProgramWeek({ info, programs, onSelect, exercises, onRecord }: {
   info: ProgramToday;
   programs: UserProgram[];
   onSelect: (id: number) => void;
+  exercises: Exercise[];
+  onRecord: (draft: TrainingPlanDraft) => void;
 }) {
   const { program } = info;
+  const prepare = (exercise: UserProgramExercise, day: UserProgramDay) => programExerciseDraft(exercise, day, program, exercises);
   const [pickedWeekday, setPickedWeekday] = useState<number | null>(null);
   const weekday = pickedWeekday ?? info.weekday;
   const isToday = weekday === info.weekday;
@@ -86,7 +99,7 @@ export function CurrentProgramWeek({ info, programs, onSelect }: {
         {day ? (
           <>
             {day.focus && day.focus !== day.title ? <p>{day.focus}</p> : null}
-            <ExerciseList day={day} completed={isToday ? info.doneToday : undefined} />
+            <ExerciseList day={day} prepare={prepare} onRecord={onRecord} completed={isToday ? info.doneToday : undefined} />
           </>
         ) : isToday && info.nextDay ? <p>下次训练是周{WEEKDAY_LABELS[info.nextDay.weekday]} · {info.nextDay.day.title}</p> : null}
       </div>
@@ -94,7 +107,7 @@ export function CurrentProgramWeek({ info, programs, onSelect }: {
       <div className="my-program-footer-actions">
         {isToday && day ? (
           <>
-            <Link className="button primary small-btn" href="/training" data-testid="today-go-log">记录今天的训练</Link>
+            <a className="button primary small-btn" href="#training-form" data-testid="today-go-log">记录今天的训练</a>
             <Link className="button secondary small-btn" href={programGymHref(program.id)} data-testid="today-go-gym">去 3D 场馆跟练</Link>
           </>
         ) : null}
@@ -104,7 +117,7 @@ export function CurrentProgramWeek({ info, programs, onSelect }: {
       {unscheduled.map(d => (
         <details key={d.day_index} className={styles.unscheduled}>
           <summary>{d.title} · 未排期</summary>
-          <ExerciseList day={d} />
+          <ExerciseList day={d} prepare={prepare} onRecord={onRecord} />
         </details>
       ))}
     </section>

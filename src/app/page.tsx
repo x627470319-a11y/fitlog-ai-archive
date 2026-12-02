@@ -10,11 +10,13 @@ import { WorkoutReminderTrigger } from "@/components/WorkoutReminder";
 import { ErrorBlock } from "@/components/StatusViews";
 import { MiniBarChart, MiniLineChart } from "@/components/TrendChart";
 import { apiPath, appPath } from "@/lib/shared/basePath";
-import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/swrCache";
+import { accountOwner } from "@/lib/client/accountOwner";
+import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
+import { readSwrCache, writeSwrCache } from "@/lib/client/swrCache";
 import type { CoachAdvice, DashboardData, QuotaSummary } from "@/lib/shared/types";
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(() => readSwrCacheInitial<DashboardData | null>("dashboard", null));
+  const [data, setData] = useState<DashboardData | null>(null);
   const [advice, setAdvice] = useState<CoachAdvice | null>(null);
   const [heroOpen, setHeroOpen] = useState(false);
   const [adviceBusy, setAdviceBusy] = useState(false);
@@ -72,35 +74,47 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    let active = true;
-    const cached = readSwrCache<DashboardData>("dashboard");
-    if (cached) {
-      setData(cached);
-    }
-
-    fetch(apiPath("/dashboard?timeZone=" + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)))
-      .then((response) => {
+    let controller: AbortController | undefined;
+    let displayedOwner: number | null = null;
+    async function refresh() {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      const owner = accountOwner();
+      if (displayedOwner !== owner) {
+        displayedOwner = owner;
+        setData(owner ? readSwrCache<DashboardData>(`dashboard:${owner}`) : null);
+        setAdvice(null);
+        setError("");
+      }
+      try {
+        const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        const response = await fetch(apiPath(`/dashboard?timeZone=${zone}`), {
+          cache: "no-store", signal: request.signal,
+          headers: owner ? { "X-Fitlog-Owner": String(owner) } : undefined
+        });
+        if (request.signal.aborted || owner !== accountOwner()) return;
         if (response.status === 401) {
+          setData(null);
           window.location.assign(appPath("/login?next=/"));
-          throw new Error("请重新登录");
+          return;
         }
-        if (!response.ok) throw new Error("Dashboard 加载失败");
-        return response.json();
-      })
-      .then((nextData: DashboardData) => {
-        writeSwrCache("dashboard", nextData);
-        if (active) {
-          setData(nextData);
-          setError("");
+        if (!response.ok) throw new Error("首页数据加载失败");
+        const next: DashboardData & { user_id: number } = await response.json();
+        if (request.signal.aborted || owner !== accountOwner() || (owner && next.user_id !== owner)) return;
+        displayedOwner = next.user_id;
+        writeSwrCache(`dashboard:${next.user_id}`, next);
+        setData(next);
+        setError("");
+      } catch (e) {
+        if (!request.signal.aborted && !(owner && readSwrCache(`dashboard:${owner}`))) {
+          setError(e instanceof Error ? e.message : "首页数据加载失败");
         }
-      })
-      .catch((fetchError: Error) => {
-        if (active && !cached) setError(fetchError.message);
-      });
-
-    return () => {
-      active = false;
-    };
+      }
+    }
+    void refresh();
+    const stop = subscribeTrainingChanges(refresh);
+    return () => { stop(); controller?.abort(); };
   }, []);
 
   if (error) return <ErrorBlock message={error} />;
@@ -257,7 +271,7 @@ export default function DashboardPage() {
             <span>估算全天：{assessmentComplete ? <b>{balanceRange.label} {balanceRange.value}</b> : <b>记满 3 顿正餐后评估</b>}</span>
             <span>体重：<b>{data.settings.weight_kg} kg</b></span>
             <div className="hero-details-tools">
-              <Link className="hero-tool-btn" href="/training">
+              <Link className="hero-tool-btn" href="/plan#training-form">
                 <Dumbbell size={16} />
                 记录训练
               </Link>

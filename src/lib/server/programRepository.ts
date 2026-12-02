@@ -258,6 +258,30 @@ function toUserProgram(r: UserProgramRow): UserProgram {
 export function listUserPrograms(userId: number) {
   return (getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC, id DESC").all(userId) as UserProgramRow[]).map(toUserProgram);
 }
+function savedProgramId(userId: number): number | null {
+  const row = getDb().prepare("SELECT program_id FROM user_program_selection WHERE user_id = ?").get(userId) as { program_id: number } | undefined;
+  return row?.program_id ?? null;
+}
+
+export function userProgramList(userId: number) {
+  return getDb().transaction(() => {
+    const programs = listUserPrograms(userId);
+    const saved = savedProgramId(userId);
+    return { user_id: userId, programs, active_program_id: saved ?? programs[0]?.id ?? null, has_active_selection: saved !== null };
+  })();
+}
+
+export function selectUserProgram(userId: number, id: number, onlyIfUnset = false) {
+  const db = getDb();
+  if (!Number.isSafeInteger(id) || id <= 0) throw new AuthError("请选择有效的计划。", 400);
+  return db.transaction(() => {
+    if (!db.prepare("SELECT 1 FROM user_programs WHERE id = ? AND user_id = ?").get(id, userId)) throw new AuthError("计划不存在。", 404);
+    const conflict = onlyIfUnset ? "DO NOTHING" : "DO UPDATE SET program_id = excluded.program_id";
+    db.prepare(`INSERT INTO user_program_selection (user_id, program_id) VALUES (?, ?) ON CONFLICT(user_id) ${conflict}`).run(userId, id);
+    return { user_id: userId, active_program_id: savedProgramId(userId)! };
+  }).immediate();
+}
+
 export function getUserProgram(userId: number, id: number) {
   const row = getDb().prepare("SELECT * FROM user_programs WHERE id = ? AND user_id = ?").get(id, userId) as UserProgramRow | undefined;
   return row ? toUserProgram(row) : null;
@@ -266,20 +290,24 @@ export function copyProgramToUser(user: PublicUser, slug: string, force = false)
   const detail = getProgramDetail(slug, user);
   if (!detail) throw new AuthError("Not found", 404);
   const db = getDb();
-  if (!force) {
-    const existing = db.prepare("SELECT * FROM user_programs WHERE user_id = ? AND program_id = ? ORDER BY id DESC LIMIT 1").get(user.id, detail.id) as UserProgramRow | undefined;
-    if (existing) return { program: toUserProgram(existing), existed: true };
-  }
-  const now = new Date().toISOString();
-  const data = userProgramFromDetail(detail);
-  const id = Number(db.prepare(`INSERT INTO user_programs (user_id, program_id, program_slug, program_version, title, source_title, coach_display_name, data_json, customized, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`).run(user.id, detail.id, detail.slug, detail.version, detail.title, detail.title,
-    detail.coach?.display_name ?? "", JSON.stringify(data), now, now).lastInsertRowid);
-  return { program: getUserProgram(user.id, id)!, existed: false };
+  return db.transaction(() => {
+    if (!force) {
+      const existing = db.prepare("SELECT * FROM user_programs WHERE user_id = ? AND program_id = ? ORDER BY (id = (SELECT program_id FROM user_program_selection WHERE user_id = ?)) DESC, id DESC LIMIT 1").get(user.id, detail.id, user.id) as UserProgramRow | undefined;
+      if (existing) return { program: toUserProgram(existing), existed: true };
+    }
+    const first = !db.prepare("SELECT 1 FROM user_programs WHERE user_id = ? LIMIT 1").get(user.id);
+    const now = new Date().toISOString();
+    const data = userProgramFromDetail(detail);
+    const id = Number(db.prepare(`INSERT INTO user_programs (user_id, program_id, program_slug, program_version, title, source_title, coach_display_name, data_json, customized, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`).run(user.id, detail.id, detail.slug, detail.version, detail.title, detail.title,
+      detail.coach?.display_name ?? "", JSON.stringify(data), now, now).lastInsertRowid);
+    if (first) selectUserProgram(user.id, id);
+    return { program: getUserProgram(user.id, id)!, existed: false };
+  }).immediate();
 }
 
 /** Validates an edited copy. Exercises may be swapped to any library exercise (by id) or kept as free text. */
-export function updateUserProgram(userId: number, id: number, body: { title?: unknown; data?: unknown; gym_imported?: unknown }) {
+export function updateUserProgram(userId: number, id: number, body: { title?: unknown; data?: unknown; gym_imported?: unknown; make_active?: unknown; base_updated_at?: unknown }) {
   const current = getUserProgram(userId, id);
   if (!current) throw new AuthError("Not found", 404);
   const library = exerciseLibrary();
@@ -313,20 +341,29 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
     data = { schedule: normalizeSchedule(raw.schedule, days.map((d) => d.day_index)), days };
   }
   const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 40) : current.title;
-  const now = new Date().toISOString();
+  const now = new Date(Math.max(Date.now(), Date.parse(current.updated_at) + 1)).toISOString();
   const strip = (d: UserProgramData) => JSON.stringify({ ...d, days: d.days.map((x) => ({ ...x, exercises: x.exercises.map(({ gym_equipment_id: _g, demo_media_url: _d, card_media_url: _c, key_points: _k, regression: _r, ...e }) => e) })) });
   const changed = strip(data) !== strip(current.data) || title !== current.title;
-  getDb().prepare(`UPDATE user_programs SET title = ?, data_json = ?, customized = CASE WHEN ? THEN 1 ELSE customized END,
-    gym_imported_at = CASE WHEN ? THEN ? ELSE gym_imported_at END, updated_at = ? WHERE id = ? AND user_id = ?`)
-    .run(title, JSON.stringify(data), changed ? 1 : 0, body.gym_imported ? 1 : 0, now, now, id, userId);
-  return getUserProgram(userId, id)!;
+  return getDb().transaction(() => {
+    const updated = getDb().prepare(`UPDATE user_programs SET title = ?, data_json = ?, customized = CASE WHEN ? THEN 1 ELSE customized END,
+      gym_imported_at = CASE WHEN ? THEN ? ELSE gym_imported_at END, updated_at = ? WHERE id = ? AND user_id = ? AND updated_at = ?`)
+      .run(title, JSON.stringify(data), changed ? 1 : 0, body.gym_imported ? 1 : 0, now, now, id, userId, body.base_updated_at ?? current.updated_at);
+    if (!updated.changes) throw new AuthError("这份计划已在别处修改，请刷新后再保存。", 409);
+    if (body.make_active === true) selectUserProgram(userId, id);
+    return getUserProgram(userId, id)!;
+  }).immediate();
 }
 export function deleteUserProgram(userId: number, id: number) {
   const db = getDb();
-  const r = db.prepare("DELETE FROM user_programs WHERE id = ? AND user_id = ?").run(id, userId);
-  if (!r.changes) throw new AuthError("Not found", 404);
-  const next = db.prepare("SELECT id FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1").get(userId) as { id: number } | undefined;
-  return next?.id ?? null;
+  return db.transaction(() => {
+    const active = savedProgramId(userId);
+    const r = db.prepare("DELETE FROM user_programs WHERE id = ? AND user_id = ?").run(id, userId);
+    if (!r.changes) throw new AuthError("Not found", 404);
+    if (active !== null && active !== id) return active;
+    const next = db.prepare("SELECT id FROM user_programs WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1").get(userId) as { id: number } | undefined;
+    if (active === id && next) selectUserProgram(userId, next.id);
+    return next?.id ?? null;
+  }).immediate();
 }
 
 // ---------------------------------------------------------------------------

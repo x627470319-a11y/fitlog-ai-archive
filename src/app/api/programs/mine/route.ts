@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonFromError } from "@/lib/server/api";
-import { copyProgramToUser, listUserPrograms, requireProgramsAccess } from "@/lib/server/programRepository";
+import { copyProgramToUser, userProgramList, selectUserProgram, requireProgramsAccess } from "@/lib/server/programRepository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireProgramsAccess(request);
-    return NextResponse.json({ programs: listUserPrograms(user.id), user_id: user.id });
+    const owner = request.headers.get("X-Fitlog-Owner");
+    if (owner && owner !== String(user.id)) return NextResponse.json({ error: "账号已切换，请刷新。" }, { status: 409 });
+    return NextResponse.json(userProgramList(user.id), { headers: { "X-Fitlog-Owner": String(user.id), "Cache-Control": "private, no-store" } });
   } catch (error) {
     return jsonFromError(error, "我的计划加载失败");
   }
@@ -24,5 +26,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result, { status: result.existed ? 200 : 201 });
   } catch (error) {
     return jsonFromError(error, "加入失败");
+  }
+}
+
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const user = requireProgramsAccess(request);
+    const body = await request.json();
+    if (body.user_id !== undefined && body.user_id !== user.id) {
+      return NextResponse.json({ error: "账号已切换，请刷新。" }, { status: 409 });
+    }
+    return NextResponse.json(selectUserProgram(user.id, body.program_id, body.only_if_unset === true));
+  } catch (error) {
+    return jsonFromError(error, "切换计划失败");
   }
 }

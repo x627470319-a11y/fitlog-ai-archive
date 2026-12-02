@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
-    return NextResponse.json({ quota: getQuotaSummary(user.id) });
+    return NextResponse.json({ user_id: user.id, quota: getQuotaSummary(user.id) });
   } catch (error) {
     return jsonFromError(error, "额度加载失败");
   }

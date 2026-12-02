@@ -11,9 +11,11 @@ async function idOf(context: RouteContext) { const id = Number((await context.pa
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const user = requireProgramsAccess(request);
+    const owner = request.headers.get("X-Fitlog-Owner");
+    if (owner && owner !== String(user.id)) return NextResponse.json({ error: "账号已切换，请刷新。" }, { status: 409 });
     const program = getUserProgram(user.id, await idOf(context));
     if (!program) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json({ program });
+    return NextResponse.json({ program, user_id: user.id }, { headers: { "X-Fitlog-Owner": String(user.id), "Cache-Control": "private, no-store" } });
   } catch (error) {
     return jsonFromError(error, "计划加载失败");
   }

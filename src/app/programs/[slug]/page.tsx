@@ -1,9 +1,10 @@
 "use client";
+import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { Icon } from "@/components/ui/Icon";
 import { Lightbulb as LuLightbulb } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ownedProgramCopy, readActiveProgram } from "@/lib/client/activeProgram";
+import { ownedProgramCopy } from "@/lib/client/activeProgram";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
@@ -18,15 +19,19 @@ export default function ProgramDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const [program, setProgram] = useState<ProgramDetail | null>(null);
-  const [mine, setMine] = useState<UserProgram | null>(null);
+  const owned = useOwnedPrograms();
+  const mine = owned.state ? ownedProgramCopy(owned.state.programs, slug, owned.state.active_program_id) : null;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [gymOpen, setGymOpen] = useState(false);
   const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
   useEffect(() => {
-    Promise.all([api<{ program: ProgramDetail }>(`/programs/${encodeURIComponent(slug)}`), api<{ programs: UserProgram[]; user_id: number }>("/programs/mine")])
-      .then(([d, m]) => { setProgram(d.program); setMine(ownedProgramCopy(m.programs, slug, readActiveProgram(m.user_id)) ?? null); })
-      .catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
+    let alive = true;
+    setProgram(null);
+    api<{ program: ProgramDetail }>(`/programs/${encodeURIComponent(slug)}`)
+      .then(d => { if (alive) setProgram(d.program); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : "加载失败"); });
+    return () => { alive = false; };
   }, [slug]);
   const exercises = useMemo(() => program?.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_id, name: e.display_name }))) ?? [], [program]);
   const labelOf = (i: number) => { const d = program?.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
@@ -50,7 +55,7 @@ export default function ProgramDetailPage() {
   }
 
   if (error && !program) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs">返回燃记教练计划</Link></div>;
-  if (!program) return <LoadingBlock label="正在加载计划…" />;
+  if (!program || !owned.ready) return <LoadingBlock label="正在加载计划…" />;
   const missing = program.days.flatMap((d) => d.exercises.filter((e) => !e.exercise_id).map((e) => e.display_name));
 
   return <div className="pg-page" data-testid="program-detail">

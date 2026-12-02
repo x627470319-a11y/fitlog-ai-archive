@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ChevronLeft, ChevronRight, Clock3, Dumbbell, PersonStanding, RotateCcw, Trash2 } from "lucide-react";
 import { BODY_BACK } from "@/features/gym/bodyMapData";
+import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
+import { accountOwner } from "@/lib/client/accountOwner";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { WEEKDAY_LABELS, weekdayIndex } from "@/lib/shared/programs";
@@ -12,7 +14,7 @@ import iconStyles from "./trainingHistoryIcons.module.css";
 
 type HistoryLog = TrainingLog & { pending_sync?: boolean };
 type DayHistory = { logs: HistoryLog[]; setsByMuscle: Map<string, number> };
-type HistoryMonth = { month: string; logs: HistoryLog[]; offline?: boolean; error?: string };
+type HistoryMonth = { month: string; logs: HistoryLog[]; offline?: boolean; cached?: boolean; error?: string };
 
 // Unmodified 100px Icons8 iOS Filled PNGs. File names match the original CDN slugs.
 const muscleIcons = new Map([
@@ -62,9 +64,10 @@ function adjacentMonth(month: string, offset: number) {
   return formatLocalDate(date).slice(0, 7);
 }
 
-export function TrainingHistoryCalendar({ latestDate, revision, formatAmount, onReuse, onDelete, deletingId }: {
+export function TrainingHistoryCalendar({ latestDate, revision, focusDate, formatAmount, onReuse, onDelete, deletingId }: {
   latestDate: string;
   revision: number;
+  focusDate?: { date: string; sequence: number } | null;
   formatAmount: (log: TrainingLog) => string;
   onReuse: (log: TrainingLog) => void;
   onDelete: (log: TrainingLog) => void;
@@ -80,14 +83,31 @@ export function TrainingHistoryCalendar({ latestDate, revision, formatAmount, on
 
   useEffect(() => {
     setToday(todayLocalDate());
-    const refresh = () => setAttempt((n) => n + 1);
-    window.addEventListener("ranji:offline-synced", refresh);
-    window.addEventListener("online", refresh);
+    let owner = accountOwner();
+    const refresh = () => { setToday(todayLocalDate()); setAttempt((n) => n + 1); };
+    const unsubscribe = subscribeTrainingChanges(refresh);
+    const changeAccount = () => {
+      if (owner === accountOwner()) return;
+      owner = accountOwner();
+      setResult(null);
+      setPickedDate("");
+      setPickedMonth("");
+      refresh();
+    };
+    window.addEventListener("ranji:account-owner", changeAccount);
     return () => {
-      window.removeEventListener("ranji:offline-synced", refresh);
-      window.removeEventListener("online", refresh);
+      unsubscribe();
+      window.removeEventListener("ranji:account-owner", changeAccount);
     };
   }, []);
+
+  const requestedDate = focusDate?.date;
+  const submission = focusDate?.sequence;
+  useEffect(() => {
+    if (!requestedDate) return;
+    setPickedMonth(requestedDate.slice(0, 7));
+    setPickedDate(requestedDate);
+  }, [requestedDate, submission]);
 
   useEffect(() => {
     if (!month) return;
@@ -98,9 +118,11 @@ export function TrainingHistoryCalendar({ latestDate, revision, formatAmount, on
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.logs)) throw new Error(data.error || "训练日历加载失败。");
         if (controller.signal.aborted) return;
+        const owner = accountOwner();
+        if (owner && owner !== data.user_id) throw new Error("账号已切换，请重新加载训练记录。");
         // The offline queue can also supply rows from other months.
         const logs = (data.logs as HistoryLog[]).filter((row) => row.date.slice(0, 7) === month);
-        setResult({ month, logs, offline: data.offline === true });
+        setResult({ month, logs, offline: data.offline === true, cached: data.cached === true });
       } catch (error) {
         if (!controller.signal.aborted) {
           setResult({ month, logs: [], error: error instanceof Error ? error.message : "训练日历加载失败。" });
@@ -167,7 +189,7 @@ export function TrainingHistoryCalendar({ latestDate, revision, formatAmount, on
             {monthData.error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>重新加载</button>
           </div>
         ) : <>
-          {monthData?.offline && <p className={styles.status}>离线中，仅显示此设备待同步的记录。</p>}
+          {monthData?.offline && <p className={styles.status}>{monthData.cached ? "离线中，显示上次加载的训练记录和待同步记录。" : "离线中，仅显示此设备待同步的记录。"}</p>}
           <div className={styles.grid} aria-label="训练月历" aria-busy={!monthData}>
             {WEEKDAY_LABELS.map((label) => <span className={styles.weekday} key={label}>周{label}</span>)}
             {Array.from({ length: weekdayIndex(first) }, (_, index) => <span key={`blank-${index}`} aria-hidden="true" />)}
@@ -213,12 +235,12 @@ export function TrainingHistoryCalendar({ latestDate, revision, formatAmount, on
                       </div>
                       <div className="history-actions">
                         <button className="mini-action primary" type="button" onClick={() => onReuse(log)}><RotateCcw size={14} />再练一次</button>
-                        <button className="mini-action danger" type="button" onClick={() => onDelete(log)} disabled={deletingId === log.id}><Trash2 size={14} />{deletingId === log.id ? "删除中" : "删除"}</button>
+                        <button className="mini-action danger" type="button" onClick={() => { setPickedMonth(month); setPickedDate(log.date); onDelete(log); }} title={log.pending_sync ? "同步后可删除" : undefined} disabled={log.pending_sync || deletingId === log.id}><Trash2 size={14} />{deletingId === log.id ? "删除中" : "删除"}</button>
                       </div>
                     </div>
                   ))}
                 </div>
-              </> : <p className="empty-text">{monthData.offline ? "这一天没有待同步记录" : "这一天没有训练记录"}</p>}
+              </> : <p className="empty-text">{monthData.offline && !monthData.cached ? "这一天没有待同步记录" : "这一天没有训练记录"}</p>}
             </> : <p className="empty-text">正在加载训练记录…</p>}
           </div>
         </>}

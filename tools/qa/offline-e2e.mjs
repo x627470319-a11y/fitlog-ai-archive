@@ -20,7 +20,7 @@ const userId = guest?.user?.id;
 ok(Boolean(userId), `guest login (#${userId})`);
 await page.evaluate(() => localStorage.setItem('fitlog.training-guide-dismissed', '1'));
 
-const core = ['/', '/training', '/programs', '/exercises', '/settings'];
+const core = ['/', '/training', '/plan', '/programs', '/exercises', '/settings'];
 for (const r of core) { await page.goto(`${BASE}${r}`, { waitUntil: 'networkidle' }); }
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 });
 for (const r of core) { await page.goto(`${BASE}${r}`, { waitUntil: 'networkidle' }); } // controlled pass → pages + API cached
@@ -34,10 +34,10 @@ for (const r of core) {
   const pill = await page.locator('[data-testid=offline-status]').count();
   ok(!isOfflinePage && pill === 1, `offline reload ${r}: cached page + status pill`);
 }
-await page.goto(`${BASE}/training`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500);
+await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500);
 await page.screenshot({ path: `${SHOTS}/offline-status-bar-390.png` });
 
-// 3 sets offline: one through the /training 记一笔 form, two via the same endpoint the gym focus / minimal views call.
+// 3 sets offline: one through the /plan 记一笔 form, two via the same endpoint the gym focus / minimal views call.
 const form = page.locator('#training-form');
 const custom = form.locator('input[placeholder^="例如：壶铃"]');
 if (await custom.count()) await custom.fill('离线测试卧推');
@@ -61,7 +61,7 @@ await page.locator('[data-testid=training-stats-fold] > summary').click().catch(
 await hist.evaluate((el) => el.closest('.list-row')?.scrollIntoView({ block: 'center' })).catch(() => null);
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${SHOTS}/pending-sync-tag-390.png` });
-await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded' }).catch(() => null);
+await page.goto(`${BASE}/account-deletion`, { waitUntil: 'domcontentloaded' }).catch(() => null);
 await page.waitForTimeout(1200);
 ok(await page.locator('#retry').count() === 1, 'uncached page → offline page');
 await page.screenshot({ path: `${SHOTS}/offline-page-390.png`, fullPage: true });

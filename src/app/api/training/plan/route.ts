@@ -23,12 +23,12 @@ export function GET(request: NextRequest) {
     const savedPlan = getSavedTrainingPlan(user.id);
     const settings = getSettings(user.id);
     if (savedPlan && savedPlan.settings_signature === buildTrainingPlanSettingsSignature(settings)) {
-      return NextResponse.json({ plan: withLiveRecentTraining(savedPlan, getTrainingLogs(user.id, 90)), quota: getQuotaSummary(user.id) });
+      return NextResponse.json({ user_id: user.id, plan: withLiveRecentTraining(savedPlan, getTrainingLogs(user.id, 90)), quota: getQuotaSummary(user.id) });
     }
 
     const plan = saveTrainingPlan(user.id, buildRulePlan(user.id));
     return NextResponse.json({
-      plan,
+      user_id: user.id, plan,
       quota: getQuotaSummary(user.id),
       refreshed_due_to_settings_change: Boolean(savedPlan)
     });
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       });
       // QA2 #8: the plan itself is rule-based, so regenerate locally instead of refusing with 429.
       const plan = saveTrainingPlan(user.id, buildRulePlan(user.id));
-      return NextResponse.json({ plan, quota, ai_skipped: true, notice: "今日 AI 试用次数已用完，已按本地规则重新生成计划（不消耗额度）。" });
+      return NextResponse.json({ user_id: user.id, plan, quota, ai_skipped: true, notice: "今日 AI 试用次数已用完，已按本地规则重新生成计划（不消耗额度）。" });
     }
 
     const settings = getSettings(user.id);
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       error_message: result.errorMessage
     });
 
-    return NextResponse.json({ plan, quota: getQuotaSummary(user.id) });
+    return NextResponse.json({ user_id: user.id, plan, quota: getQuotaSummary(user.id) });
   } catch (error) {
     return jsonFromError(error, "训练计划生成失败");
   }

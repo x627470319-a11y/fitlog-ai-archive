@@ -89,5 +89,24 @@ function load(file){
  data=await (await logsRoute.GET(req())).json();assert.equal(data.week_sessions.length,1);assert.equal(data.sessions[0].duration_seconds,65);
  const dashboard=repo.getDashboardData(user.id,'America/Los_Angeles');assert.equal(dashboard.today.workout_seconds,65);assert.equal(dashboard.today.training_minutes,12,'whole-session duration must not inflate action minutes/energy');
  console.log('PASS R06: session persists, duplicate retry deduped, account guard and 4h limit enforced, history/dashboard readback, action duration unchanged');
+ // Recreate a pre-upgrade account with two copies but no server-side choice.
+ const plans = load('src/lib/server/programRepository.ts');
+ const first = plans.copyProgramToUser(user, 'coach-a-3split-beginner').program;
+ const second = plans.copyProgramToUser(user, 'ranji-fullbody-3x').program;
+ db.prepare('DELETE FROM user_program_selection WHERE user_id = ?').run(user.id);
+ assert.equal(plans.userProgramList(user.id).has_active_selection, false);
+ assert.equal(plans.selectUserProgram(user.id, first.id, true).active_program_id, first.id);
+ assert.equal(plans.selectUserProgram(user.id, second.id, true).active_program_id, first.id);
+ assert.throws(() => plans.selectUserProgram(user.id + 1, first.id), error => error.status === 404);
+ plans.updateUserProgram(user.id, second.id, {title:'保存并执行', base_updated_at:second.updated_at, make_active:true});
+ assert.equal(plans.userProgramList(user.id).active_program_id, second.id);
+ assert.throws(() => plans.updateUserProgram(user.id, second.id,
+   {title:'过期修改', base_updated_at:second.updated_at, make_active:true}), error => error.status === 409);
+ const logCount = db.prepare('SELECT COUNT(*) AS n FROM training_logs WHERE user_id = ?');
+ const beforeRemoval = logCount.get(user.id).n;
+ assert.equal(plans.deleteUserProgram(user.id, second.id), first.id);
+ assert.equal(plans.deleteUserProgram(user.id, first.id), null);
+ assert.equal(logCount.get(user.id).n, beforeRemoval);
+ console.log('PASS: account-wide selection, conditional legacy migration, ownership, atomic save, stale revision and history-safe removal');
  db.close();fs.rmSync(temp,{recursive:true,force:true});
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1150,8 +1150,7 @@ export function createTrainingLog(
 
 export function deleteTrainingLog(userId: number, id: number) {
   const db = getDb();
-  const result = db.prepare("DELETE FROM training_logs WHERE id = ? AND user_id = ?").run(id, userId);
-  return result.changes > 0;
+  return db.prepare("DELETE FROM training_logs WHERE id = ? AND user_id = ? RETURNING date").get(id, userId) as { date: string } | undefined;
 }
 
 function upsertTrainingTemplateInTransaction(

@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
 import type { UserProgram } from "@/lib/shared/programs";
 import { api } from "./ui";
 
@@ -21,11 +20,7 @@ export function RemoveProgramButton({ program, disabled, onRemoved }: {
     setBusy(true);
     setError("");
     try {
-      const result = await api<{ user_id: number; fallback_program_id: number | null }>(
-        `/programs/mine/${program.id}`, { method: "DELETE" }
-      );
-      const activeId = readActiveProgram(result.user_id);
-      if (activeId === program.id || activeId === null) writeActiveProgram(result.user_id, result.fallback_program_id);
+      await api(`/programs/mine/${program.id}`, { method: "DELETE" });
       try { localStorage.removeItem(`fitlog:program-draft:v1:${program.id}`); } catch { /* storage unavailable */ }
       dialog.current?.close();
       onRemoved();

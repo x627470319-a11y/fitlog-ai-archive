@@ -401,7 +401,9 @@ test("timed/hold moves start the focus dial at the plan target (开合跳热身 
   assert.equal(defaultAmountForMode("hold", 10), 10);
   assert.equal(defaultAmountForMode("hold", null), 30);
   assert.equal(defaultAmountForMode("timed", 20), 20);
-  assert.equal(defaultAmountForMode("reps", 15), 10);
+  assert.equal(defaultAmountForMode("reps", 15), 15);
+  assert.equal(defaultAmountForMode("load", 8), 8);
+  assert.equal(defaultAmountForMode("reps", null), 10);
   let checked = 0;
   for (const p of all) for (const d of p.days) for (const ex of d.exercises) {
     if (!/秒/.test(ex.reps_label || "") || !ex.reps) continue;

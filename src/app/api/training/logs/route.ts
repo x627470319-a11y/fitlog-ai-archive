@@ -17,6 +17,9 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
+    const owner = request.headers.get("X-Fitlog-Owner");
+    if (owner && owner !== String(user.id)) return NextResponse.json({ error: "账号已切换，请重新加载记录。" }, { status: 409 });
+    const headers = { "Cache-Control": "private, no-store", "X-Fitlog-Owner": String(user.id) };
     const month = request.nextUrl.searchParams.get("month");
     if (month !== null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       return NextResponse.json({ error: "请选择有效的年份和月份。" }, { status: 400 });
@@ -27,11 +30,11 @@ export function GET(request: NextRequest) {
     if (month !== null) {
       // Stored dates are YYYY-MM-DD. The lexical upper bound also covers leap February.
       const logs = rangeQuery.all(user.id, `${month}-01`, `${month}-31`);
-      return NextResponse.json({ user_id: user.id, logs });
+      return NextResponse.json({ user_id: user.id, logs }, { headers });
     }
     const days = lastNDays(7, validatedTimeZone(request.nextUrl.searchParams.get("timeZone")));
     const weekLogs = rangeQuery.all(user.id, days[0], days[6]);
-    return NextResponse.json({ user_id: user.id, logs: getTrainingLogs(user.id, 60), week_logs: weekLogs, week_start: days[0], week_end: days[6], sessions: getWorkoutSessions(user.id), week_sessions: getWorkoutSessions(user.id,days[0],days[6]) });
+    return NextResponse.json({ user_id: user.id, logs: getTrainingLogs(user.id, 60), week_logs: weekLogs, week_start: days[0], week_end: days[6], sessions: getWorkoutSessions(user.id), week_sessions: getWorkoutSessions(user.id,days[0],days[6]) }, { headers });
   } catch (error) {
     return jsonFromError(error, "训练记录加载失败");
   }

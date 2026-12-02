@@ -7,6 +7,8 @@ const SHELL = `ranji-shell-${VERSION}`;   // offline page + icons, versioned
 const PAGES = `ranji-pages-${VERSION}`;   // visited HTML, versioned (HTML references hashed chunks)
 const STATIC = "ranji-static";            // /_next/static/* is content-hashed: safe across versions
 const API = "ranji-api";                  // stale-while-revalidate JSON (cleared on login/logout)
+const TRAINING = "ranji-training-v1";      // private snapshots keyed by verified account and exact query
+let trainingVersion = 0;
 const MEDIA = "ranji-media";              // exercise demos, cache-first + LRU
 const MEDIA_MAX_BYTES = 150 * 1024 * 1024;
 const MEDIA_MAX_ENTRY = 40 * 1024 * 1024;
@@ -20,7 +22,8 @@ const SHELL_URLS = [OFFLINE_URL, p("/brand/icon-192.png"), p("/brand/ranji-icon.
 const NEVER = [/^\/api\/auth\//, /^\/api\/admin/, /^\/admin/, /^\/login/, /^\/register/, /^\/setup/, /^\/reset-password/, /^\/forgot-password/, /^\/upgrade/];
 const SWR_API = [/^\/api\/programs(\/|$)/, /^\/api\/exercises(\/|$)/];
 // The user's own logs must be fresh online (offline sets replay into them): network first, cache fallback.
-const NF_API = [/^\/api\/programs\/(mine(?:\/|$)|access$)/, /^\/api\/training\/logs$/, /^\/api\/training\/templates$/, /^\/api\/dashboard$/, /^\/api\/settings$/];
+const NF_API = [/^\/api\/programs\/access$/, /^\/api\/settings$/];
+const OWNER_READS = new Set(["/api/training/logs", "/api/training/templates", "/api/dashboard", "/api/programs/mine"]);
 const MEDIA_RE = /^\/(exercise-media|exercise-demos|gym-assets|food-media)\//;
 const STATIC_RE = /^\/(_next\/static|brand|fonts)\//;
 
@@ -30,7 +33,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL, PAGES, STATIC, API, MEDIA]);
+    const keep = new Set([SHELL, PAGES, STATIC, API, TRAINING, MEDIA]);
     for (const k of await caches.keys()) if (k.startsWith("ranji-") && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -41,6 +44,8 @@ self.addEventListener("message", (event) => {
 });
 
 async function clearUserCaches() {
+  trainingVersion++;
+  await caches.delete(TRAINING);
   await caches.delete(API);
   await caches.delete(PAGES);
 }
@@ -55,6 +60,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") {
     // Login / logout / account switch: drop per-user caches so the next user never sees them.
     if (/^\/api\/auth\//.test(path)) event.waitUntil(clearUserCaches());
+    if ((req.method === "POST" && (path === "/api/training/logs" || path === "/api/training/sessions")) ||
+        (req.method === "DELETE" && /^\/api\/training\/(logs|templates)\/\d+$/.test(path)) ||
+        /^\/api\/programs\/mine(?:\/|$)/.test(path)) {
+      event.respondWith(writeTraining(req, path));
+    }
     return;
   }
   if (path === "/sw.js" || NEVER.some((r) => r.test(path))) return;
@@ -62,6 +72,8 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") return event.respondWith(navigate(req));
   if (MEDIA_RE.test(path)) return event.respondWith(media(event, req));
   if (STATIC_RE.test(path) || path === "/offline.html" || /\.(ico|png|svg|webmanifest)$/.test(path)) return event.respondWith(cacheFirst(req, STATIC));
+  if (OWNER_READS.has(path)) return event.respondWith(readAccountData(req));
+  if (path.startsWith("/api/programs/mine/")) return; // Personal details are network-only.
   if (path.startsWith("/api/")) {
     if (NF_API.some((r) => r.test(path))) return event.respondWith(networkFirst(req, API));
     if (SWR_API.some((r) => r.test(path))) return event.respondWith(swr(event, req));
@@ -91,6 +103,55 @@ async function navigate(req) {
 }
 
 function stripRsc(u) { const x = new URL(u); x.searchParams.delete("_rsc"); return x.href; }
+
+async function readAccountData(req) {
+  const owner = req.headers.get("X-Fitlog-Owner");
+  if (!owner) return fetch(req, { cache: "no-store" });
+  const key = new URL(req.url);
+  key.searchParams.set("__fitlog_owner", owner);
+  const version = trainingVersion;
+  let response;
+  try { response = await fetch(req, { cache: "no-store" }); }
+  catch (error) {
+    const hit = await caches.match(key.href, { cacheName: TRAINING });
+    if (!hit || hit.headers.get("X-Fitlog-Owner") !== owner || version !== trainingVersion) throw error;
+    const headers = new Headers(hit.headers);
+    headers.set("X-Fitlog-Cached", "1");
+    return new Response(hit.body, { headers });
+  }
+  if (response.ok && response.headers.get("X-Fitlog-Owner") === owner) {
+    const cache = await caches.open(TRAINING).catch(() => null);
+    if (cache && version === trainingVersion) await cache.put(key.href, response.clone()).catch(() => {});
+  }
+  return response;
+}
+
+async function writeTraining(req, path) {
+  const response = await fetch(req);
+  if (!response.ok) return response;
+  trainingVersion++;
+  const owner = req.headers.get("X-Fitlog-Owner");
+  const change = await response.clone().json().catch(() => null);
+  const date = change?.log?.date || change?.session?.date || change?.date;
+  const month = typeof date === "string" ? date.slice(0, 7) : null;
+  const isProgram = path.startsWith("/api/programs/mine");
+  const isTemplate = path.startsWith("/api/training/templates/");
+  const cache = await caches.open(TRAINING).catch(() => null);
+  if (cache) {
+    const keys = await cache.keys().catch(() => []);
+    await Promise.all(keys.map(key => {
+      const url = new URL(key.url);
+      const params = url.searchParams;
+      const entry = url.pathname.slice(SCOPE.length);
+      if (isProgram !== (entry === "/api/programs/mine")) return;
+      if (isTemplate && entry !== "/api/training/templates") return;
+      if (owner && params.get("__fitlog_owner") !== owner) return;
+      if (month && params.has("month") && params.get("month") !== month) return;
+      return cache.delete(key).catch(() => {});
+    }));
+  }
+  return response;
+}
 
 async function networkFirst(req, name) {
   try {

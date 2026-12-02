@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ownedProgramCopy, readActiveProgram } from "@/lib/client/activeProgram";
+import { ownedProgramCopy } from "@/lib/client/activeProgram";
+import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Plus, Sparkles, Utensils, SlidersHorizontal, X } from "lucide-react";
 import { assetPath } from "@/lib/shared/basePath";
@@ -34,8 +35,9 @@ function ProgramsList() {
   // called markSwrHydrated(); reading the cache in the initializer here caused React #418 hydration
   // mismatches. Start SSR-consistent and let the effect below apply the cache immediately.
   const [data, setData] = useState<ListData | null>(null);
-  const [mine, setMine] = useState<UserProgram[] | null>(null);
-  const [preferredId, setPreferredId] = useState<number | null>(null);
+  const owned = useOwnedPrograms();
+  const mine = owned.state?.programs;
+  const activeId = owned.state?.active_program_id ?? null;
   const [error, setError] = useState("");
   const [goal, setGoal] = useState("全部");
   const [level, setLevel] = useState("全部");
@@ -43,28 +45,14 @@ function ProgramsList() {
   const [equip, setEquip] = useState<(typeof EQUIP)[number]["k"]>("all");
   const [adding, setAdding] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
-  const activeId = mine?.find(program => program.id === preferredId)?.id ?? mine?.[0]?.id;
   useEffect(() => {
+    let alive = true;
     const cachedList = readSwrCache<ListData>("programs:list");
-    const cachedMine = readSwrCache<UserProgram[]>("programs:mine");
     if (cachedList) setData(cachedList);
-    if (cachedMine) setMine(cachedMine);
-
-    let alive = true; let request = 0;
-    const refresh = () => {
-      const sequence = ++request;
-      Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[]; user_id: number }>("/programs/mine")])
-        .then(([list, my]) => {
-          if (!alive || sequence !== request) return;
-          setData(list); setMine(my.programs); setPreferredId(readActiveProgram(my.user_id));
-          writeSwrCache("programs:list", list); writeSwrCache("programs:mine", my.programs);
-        })
-        .catch((e) => { if (alive && !cachedList) setError(e instanceof Error ? e.message : "加载失败"); });
-    };
-    refresh();
-    window.addEventListener("fitlog:programs-updated", refresh);
-    window.addEventListener("focus", refresh);
-    return () => { alive = false; window.removeEventListener("fitlog:programs-updated", refresh); window.removeEventListener("focus", refresh); };
+    api<ListData>("/programs").then(list => {
+      if (alive) { setData(list); writeSwrCache("programs:list", list); }
+    }).catch(e => { if (alive && !cachedList) setError(e instanceof Error ? e.message : "加载失败"); });
+    return () => { alive = false; };
   }, [tab]);
   const filtered = useMemo(() => (data?.programs ?? []).filter((p) =>
     (goal === "全部" || p.goal === goal) && (level === "全部" || p.level === level) &&
@@ -104,7 +92,7 @@ function ProgramsList() {
       <Link className="pg-chip" href="/programs" aria-current={tab === "library" ? "page" : undefined}>计划库</Link>
       <Link className="pg-chip" href="/programs?tab=mine" aria-current={tab === "mine" ? "page" : undefined}>我加入的{mine?.length ? ` · ${mine.length}` : ""}</Link>
     </nav>
-    {error ? <ErrorBlock message={error} /> : null}
+    {(error || owned.error) && <ErrorBlock message={error || owned.error} />}
 
     {tab === "mine" ? <section className="pg-section" data-testid="my-programs">
       {mine && !mine.length ? <div className="pg-card pg-empty">还没有加入任何计划。去计划库挑一套吧。</div> : null}
@@ -122,7 +110,8 @@ function ProgramsList() {
         <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
           <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
           {scheduledProgramDay(m.data) ? <Link className="pg-btn accent small" href={programGymHref(m.id)} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link> : <strong>今日休息</strong>}
-          <RemoveProgramButton program={m} onRemoved={() => setMine(items => items?.filter(item => item.id !== m.id) ?? null)} />
+          {m.id !== activeId && <button type="button" className="pg-btn ghost small" onClick={() => void owned.selectProgram(m.id)}>设为当前</button>}
+          <RemoveProgramButton program={m} onRemoved={owned.retry} />
         </div>
       </article>)}
     </section> : <div className="pg-library-stack">
@@ -158,7 +147,7 @@ function ProgramsList() {
           <div className="pg-grid-2">
             {g.programs.map((p) => {
               const flagship = isFlagshipProgram(p, g.coach);
-              const copy = mine && ownedProgramCopy(mine, p.slug, preferredId);
+              const copy = mine && ownedProgramCopy(mine, p.slug, activeId);
               return <article
                 key={p.slug}
                 className={`pg-card ${flagship ? "tone-block is-flagship" : "pg-card-white"}`}
