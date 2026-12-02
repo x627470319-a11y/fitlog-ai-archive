@@ -20,7 +20,7 @@ import { apiPath } from "@/lib/shared/basePath";
 import { useLocalToday } from "@/lib/client/useLocalToday";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
-import { doseLabel, programExerciseMode, programExerciseType, programExerciseAmount, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { doseLabel, programExerciseMatchesLog, programExerciseMode, programExerciseType, programExerciseAmount, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
 import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
@@ -78,9 +78,8 @@ function fallbackStationName(mode: GymLogMode) {
 }
 
 /** "上次训练" text from the user's real logs (newest first). Prior days first, else today's latest set; null when never logged. */
-function lastSetTextFromLogs(logs: readonly TrainingLog[], names: readonly string[], mode: GymLogMode, today: string): string | null {
-  const wanted = new Set(names.filter(Boolean));
-  const mine = logs.filter(l => wanted.has(l.exercise_name));
+function lastSetTextFromLogs(logs: readonly TrainingLog[], name: string, mode: GymLogMode, today: string, exercise?: UserProgramExercise): string | null {
+  const mine = logs.filter(log => exercise ? programExerciseMatchesLog(exercise, log) : log.exercise_name === name);
   if (mine.length === 0) return null;
   const amountOf = (l: TrainingLog) => (mode === "timed" ? l.duration_minutes || l.reps : l.reps);
   const prior = mine.find(l => l.date < today);
@@ -408,13 +407,13 @@ export function GymPrototype() {
   const todayStr = useLocalToday();
   const getTodaySetsForExercise = useCallback((ex: UserProgramExercise) => {
     return trainingLogs
-      .filter(l => l.date === todayStr && (l.exercise_name === ex.exercise_name || l.exercise_name === ex.display_name))
+      .filter(l => l.date === todayStr && programExerciseMatchesLog(ex, l))
       .reduce((sum, l) => sum + Math.max(1, l.sets || 1), 0);
   }, [trainingLogs, todayStr]);
 
-  const getLastWeightForAction = useCallback((actionName: string, fallbackWeight?: number | null) => {
+  const getLastWeightForAction = useCallback((actionName: string, fallbackWeight?: number | null, exercise?: UserProgramExercise | null) => {
     if (fallbackWeight != null) return fallbackWeight;
-    const prev = trainingLogs.find(l => l.exercise_name === actionName && l.weight_kg > 0);
+    const prev = trainingLogs.find(l => l.weight_kg > 0 && (exercise ? programExerciseMatchesLog(exercise, l) : l.exercise_name === actionName));
     if (prev) return prev.weight_kg;
     return 20;
   }, [trainingLogs]);
@@ -1072,7 +1071,7 @@ export function GymPrototype() {
       // 自重进阶：今天这一级的组数达标后提示下次换下一级。
       const exName = progEx?.exercise_name || actionName;
       const today = todayLocalDate();
-      const todayReps = [reps, ...trainingLogs.filter(l => l.date === today && l.exercise_name === exName).map(l => l.reps)];
+      const todayReps = [reps, ...trainingLogs.filter(l => l.date === today && (progEx ? programExerciseMatchesLog(progEx, l) : l.exercise_name === exName)).map(l => l.reps)];
       const upgrade = mode === "reps" ? progressionUpgrade(exName, todayReps) : null;
       if (upgrade) setUpgradeNotice(`「${exName}」已达标（${upgrade.target}），下次可以升级到「${upgrade.next}」。`);
       const prevSets = progEx ? getTodaySetsForExercise(progEx) : 0;
@@ -1120,18 +1119,19 @@ export function GymPrototype() {
         const amount = programExerciseAmount(ex, action?.exercise);
         return {
           id: ex.uid || String(idx),
+          prescription: ex,
           name: ex.display_name || ex.exercise_name,
           exerciseName: ex.exercise_name,
           machineId: station?.id ?? `standalone-${activeProgram?.id}-${activeDay.day_index}-${ex.uid}`,
           machineName: station?.name ?? fallbackStationName(mode),
           muscleGroup: ex.muscle_group || action?.muscleGroup || "全身",
-          lastSetText: lastSetTextFromLogs(trainingLogs, [ex.exercise_name, ex.display_name], mode, todayStr),
+          lastSetText: lastSetTextFromLogs(trainingLogs, ex.exercise_name, mode, todayStr, ex),
           muscleBadge: ex.muscle_group || activeDay.focus || pm?.name || "今日训练",
           targetSets: ex.sets || 3,
           doneSets: getTodaySetsForExercise(ex),
           targetReps: String(amount),
           mode,
-          defaultWeight: mode === "load" ? getLastWeightForAction(ex.exercise_name, ex.weight_kg) : 0,
+          defaultWeight: mode === "load" ? getLastWeightForAction(ex.exercise_name, ex.weight_kg, ex) : 0,
           defaultReps: amount,
           coachNote: ex.note || "",
         };
@@ -1188,7 +1188,7 @@ export function GymPrototype() {
       .map(s => ({
         ...s,
         doneSets: getTodaySetsForActionName(s.name),
-        lastSetText: lastSetTextFromLogs(trainingLogs, [s.name], s.mode ?? "load", todayStr),
+        lastSetText: lastSetTextFromLogs(trainingLogs, s.name, s.mode ?? "load", todayStr),
       }));
     return [...baseMinimalSteps, ...extras];
   }, [baseMinimalSteps, customMinimalSteps, getTodaySetsForActionName, trainingLogs, todayStr]);
@@ -1209,17 +1209,16 @@ export function GymPrototype() {
 
   // 「今日已完成组数」由数据库中今天的训练记录推导（刷新不清零）。
   const todayCompletedSetsLog = useMemo(() => {
-    const modeByName = new globalThis.Map<string, GymLogMode>();
-    for (const st of minimalSteps) if (st.mode) modeByName.set(st.name, st.mode);
     const today = trainingLogs
       .filter(l => l.date === todayStr)
       .slice()
       .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "") || a.id - b.id);
-    const out: Array<{ setNum: number; mode: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string }> = [];
+    const out: Array<{ setNum: number; mode: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string; log: TrainingLog }> = [];
     for (const l of today) {
       const mode: GymLogMode = l.duration_minutes > 0 && !l.reps ? "timed"
         : l.training_type === "拉伸" ? "hold"
-        : modeByName.get(l.exercise_name) ?? (l.weight_kg > 0 ? "load" : "reps");
+        : minimalSteps.find(step => step.prescription ? programExerciseMatchesLog(step.prescription, l) : step.name === l.exercise_name)?.mode
+          ?? (l.weight_kg > 0 ? "load" : "reps");
       const n = Math.max(1, l.sets || 1);
       for (let k = 0; k < n; k++) {
         out.push({
@@ -1229,6 +1228,7 @@ export function GymPrototype() {
           reps: mode === "timed" ? l.duration_minutes : l.reps,
           timeLabel: (l.created_at || "").slice(11, 16),
           exerciseName: l.exercise_name,
+          log: l,
         });
       }
     }
@@ -2065,7 +2065,7 @@ function MachinePanel({
   programActionIds: ReadonlySet<string>;
   stepContext: StepContext | null;
   getTodaySets: (ex: UserProgramExercise) => number;
-  getLastWeight: (actionName: string, fallbackWeight?: number | null) => number;
+  getLastWeight: (actionName: string, fallbackWeight?: number | null, exercise?: UserProgramExercise | null) => number;
   onLogRealSet: (payload: {
     machine: GymMachine;
     actionId: string;
@@ -2110,7 +2110,7 @@ function MachinePanel({
   const progEx = stepContext?.ex ?? null;
   const doseMode = progEx ? programExerciseMode(progEx, action?.exercise) : (action?.mode ?? "load");
   const doseAmount = progEx ? programExerciseAmount(progEx, action?.exercise) : defaultAmountForMode(doseMode);
-  const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg)));
+  const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg, progEx)));
   const [reps, setReps] = useState(() => String(progEx?.reps || 10));
   const [minutes, setMinutes] = useState("5");
   const [seconds, setSeconds] = useState("30");
@@ -2125,7 +2125,7 @@ function MachinePanel({
 
   useEffect(() => {
     if (!action) return;
-    setWeight(String(getLastWeight(action.name, progEx?.weight_kg)));
+    setWeight(String(getLastWeight(action.name, progEx?.weight_kg, progEx)));
     const amount = String(doseAmount);
     if (doseMode === "timed") setMinutes(amount);
     else if (doseMode === "hold") setSeconds(amount);

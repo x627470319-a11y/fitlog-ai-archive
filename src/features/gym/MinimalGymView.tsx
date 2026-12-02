@@ -24,6 +24,8 @@ import { MuscleNavigator } from "./MuscleNavigator";
 import { FocusTrainingMode } from "./FocusTrainingMode";
 import { GymHeaderNav } from "@/components/GymHeaderNav";
 import { formatWorkoutClock } from "./workoutClock";
+import { programExerciseMatchesLog, type UserProgramExercise } from "@/lib/shared/programs";
+import type { TrainingLog } from "@/lib/shared/types";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { setsForExercise } from "./completedSets";
@@ -35,6 +37,7 @@ export type MinimalStepItem = {
   name: string;
   /** Canonical exercise name (program exercise_name) — media fallback when the display name has no demo. */
   exerciseName?: string;
+  prescription?: UserProgramExercise;
   machineId: string;
   machineName: string;
   muscleBadge: string;
@@ -77,7 +80,7 @@ export type MinimalGymViewProps = {
   restRemaining: number;
   onAdjustRest: (deltaSec: number) => void;
   onSkipRest: () => void;
-  completedSetsLog: Array<{ setNum: number; mode?: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string }>;
+  completedSetsLog: Array<{ setNum: number; mode?: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string; log: TrainingLog }>;
   machines: readonly (GymMachine | GymEquipment)[];
   selectedMuscle: GymMuscleFilterId;
   selectedSubMuscle: string;
@@ -161,13 +164,18 @@ export function MinimalGymView({
   const amountLabel = logMode === "hold" ? "保持时长 (秒)" : logMode === "timed" ? "时长 (分钟)" : "完成次数 (次)";
   const doseText = formatSetLoad(showWeight ? weight : 0, reps, logMode);
 
+  const originalDose = currentStep.prescription?.reps_label;
+  const targetDose = originalDose && /秒|分钟/.test(originalDose) ? originalDose : `${currentStep.targetReps} ${amountUnit}`;
+
   const nextSetNum = Math.min(currentStep.targetSets, currentStep.doneSets + 1);
   const cta = completeCtaState(steps, activeStepIndex); // label stays 「完成第 N 组」; dose is shown in the steppers above
   const ownCoachVideo = resolveCoachVideo(currentStep.name, currentStep.exerciseName);
   const currentCoachVideo = ownCoachVideo;
   const { canViewCoachRealVideo } = useCoachVideoAccess();
   const videoBadge = currentCoachVideo ? demoBadgeLabel(currentCoachVideo, canViewCoachRealVideo, true) : "暂无演示";
-  const stepSetsLog = setsForExercise(completedSetsLog, currentStep.name, currentStep.exerciseName);
+  const prescription = currentStep.prescription;
+  const relevantSets = prescription ? completedSetsLog.filter(set => programExerciseMatchesLog(prescription, set.log)) : completedSetsLog;
+  const stepSetsLog = setsForExercise(relevantSets, currentStep.name, currentStep.exerciseName);
   const isResting = Boolean(restTimer && restRemaining > 0);
   const restMm = String(Math.floor(restRemaining / 60)).padStart(2, "0");
   const restSs = String(restRemaining % 60).padStart(2, "0");
@@ -280,7 +288,7 @@ export function MinimalGymView({
             </div>
             <div className="mgym-set-progress-badge">
               <span>第 {nextSetNum} / {currentStep.targetSets} 组</span>
-              <small>目标 {currentStep.targetReps} {amountUnit}</small>
+              <small>目标 {targetDose}</small>
             </div>
           </div>
 
@@ -341,7 +349,7 @@ export function MinimalGymView({
                 </button>
               </div>
               <small className="mgym-dial-sub">
-                {showWeight ? `目标区间：${currentStep.targetReps} 次` : logMode === "reps" ? `自重动作 · 无需记重量 · 目标 ${currentStep.targetReps} 次` : `目标 ${currentStep.targetReps} ${amountUnit}`}
+                {showWeight ? `目标区间：${currentStep.targetReps} 次` : logMode === "reps" ? `自重动作 · 无需记重量 · 目标 ${currentStep.targetReps} 次` : `目标 ${targetDose}`}
               </small>
             </div>
             {/* One full-width meta line under both dials, so 「上次训练：50 kg × 12 次」 never wraps inside a half-width card. */}

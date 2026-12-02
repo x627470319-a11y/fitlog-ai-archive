@@ -4,7 +4,7 @@ import { apiPath } from "@/lib/shared/basePath";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { useLocalToday } from "@/lib/client/useLocalToday";
 import { formatLocalDate } from "@/lib/shared/date";
-import { doseLabel, programExerciseAmount, programExerciseMode, programExerciseType, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { doseLabel, programExerciseMatchesLog, programExerciseAmount, programExerciseMode, programExerciseType, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft } from "@/lib/shared/types";
 import { useOwnedPrograms } from "./useOwnedPrograms";
 import { muscleGroups } from "@/lib/shared/types";
@@ -18,11 +18,7 @@ export type ProgramToday = {
 };
 
 export function programExerciseRecorded(e: UserProgramExercise, logs?: TrainingLog[]) {
-  return Boolean(logs?.some(log =>
-    (log.exercise_name === e.exercise_name || log.exercise_name === e.display_name) &&
-    (!e.training_type || e.training_type === log.training_type) &&
-    (e.match !== "none" || !e.muscle_group || e.muscle_group === log.muscle_group)
-  ));
+  return Boolean(logs?.some(log => programExerciseMatchesLog(e, log)));
 }
 
 /** Pure: today's session and progress for one copied program. */

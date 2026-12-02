@@ -1,6 +1,6 @@
 // 燃记教练计划（program library）shared types + pure helpers. No server / DOM imports.
 import { defaultAmountForMode, trainingLogMode } from "./trainingMode";
-import { trainingTypes, type Exercise, type TrainingType } from "./types";
+import { trainingTypes, type Exercise, type TrainingLog, type TrainingType } from "./types";
 
 export type ProgramLicenseStatus = "original" | "authorized" | "pending" | "revoked";
 export type ProgramVisibility = "hidden" | "internal" | "public";
@@ -142,6 +142,15 @@ export function scheduledProgramDay<Day extends { day_index: number }>(
 
 export function programGymHref(id: number) {
   return `/training/gym?mode=program&programId=${id}`;
+}
+
+export function programExerciseMatchesLog(
+  e: Pick<UserProgramExercise, "exercise_name" | "display_name" | "training_type" | "muscle_group" | "match">,
+  log: Pick<TrainingLog, "exercise_name" | "training_type" | "muscle_group">,
+) {
+  return (log.exercise_name === e.exercise_name || log.exercise_name === e.display_name) &&
+    (!e.training_type || e.training_type === log.training_type) &&
+    (e.match !== "none" || !e.muscle_group || e.muscle_group === log.muscle_group);
 }
 
 type ExercisePrescription = Pick<UserProgramExercise, "reps" | "reps_label" | "training_type" | "duration_minutes">;

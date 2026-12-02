@@ -324,8 +324,9 @@ export function copyProgramToUser(user: PublicUser, slug: string, force = false)
 
 /** Validates an edited copy. Exercises may be swapped to any library exercise (by id) or kept as free text. */
 export function updateUserProgram(userId: number, id: number, body: { title?: unknown; data?: unknown; gym_imported?: unknown; make_active?: unknown; base_updated_at?: unknown }) {
-  const current = getUserProgram(userId, id);
-  if (!current) throw new AuthError("Not found", 404);
+  const stored = getDb().prepare("SELECT * FROM user_programs WHERE user_id = ? AND id = ?").get(userId, id) as UserProgramRow | undefined;
+  if (!stored) throw new AuthError("Not found", 404);
+  const current = toUserProgram(stored);
   const library = exerciseLibrary();
   const byId = new Map(library.rows.map((e) => [e.id, e]));
   let data: UserProgramData = current.data;
@@ -334,6 +335,11 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
     if (!raw || !Array.isArray(raw.days) || !raw.days.length) throw new Error("计划里至少要有 1 个训练日。");
     let n = 0;
     if (raw.days.length > MAX_USER_PROGRAM_DAYS) throw new Error(`一份计划最多可保存 ${MAX_USER_PROGRAM_DAYS} 个训练日，请合并或移除多余的训练日。`);
+    // A weekday clone keeps the source exercise UID. Read coaching from the saved copy,
+    // including its original media, instead of accepting guidance from the editing client.
+    const previous = parse<Partial<UserProgramData>>(stored.data_json, {});
+    const previousDays = Array.isArray(previous?.days) ? previous.days : [];
+    const previousExercises = previousDays.flatMap(day => day.exercises ?? []);
     const days = raw.days.map((d, i) => {
       const exercises = Array.isArray(d?.exercises) ? d.exercises : [];
       if (exercises.length > MAX_USER_PROGRAM_EXERCISES) throw new Error(`第 ${i + 1} 个训练日最多可保存 ${MAX_USER_PROGRAM_EXERCISES} 个动作，请移除多余的动作。`);
@@ -354,12 +360,21 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
           if (minutes !== undefined && (!Number.isFinite(minutes) || minutes < 1 || minutes > TRAINING_LIMITS.duration_minutes.max)) {
             throw new Error(`计划时长须在 1 到 ${TRAINING_LIMITS.duration_minutes.max} 分钟之间。`);
           }
+          const uid = String(e?.uid || `e${++n}`).slice(0, 20);
+          const sameExercise = (previous: typeof e) => previous.uid === uid && previous.display_name === name &&
+            previous.exercise_id === (lib?.id ?? null) && (lib !== undefined || (previous.training_type === type && previous.muscle_group === muscle));
+          const original = previousDays.find(day => day.day_index === d.day_index)?.exercises?.find(sameExercise)
+            ?? previousExercises.find(sameExercise);
           return {
-            uid: String(e?.uid || `e${++n}`).slice(0, 20), display_name: name, exercise_name: lib?.name ?? (type ? name : ""), exercise_id: lib?.id ?? null,
+            uid, display_name: name, exercise_name: lib?.name ?? (type ? name : ""), exercise_id: lib?.id ?? null,
             match: (lib ? (e?.match && e.match !== "none" ? e.match : "exact") : "none") as ExerciseMatch,
             sets: Math.round(num(e?.sets, 1, 20, 3)), reps: Math.round(num(e?.reps, 0, 200, 10)), reps_label: String(e?.reps_label ?? "").slice(0, 120),
             weight_kg: e?.weight_kg === null || e?.weight_kg === undefined ? null : num(e.weight_kg, 0, 500, 0),
             rest_seconds: Math.round(num(e?.rest_seconds, 0, 900, 0)), note: String(e?.note ?? "").slice(0, 300),
+            ...(original ? {
+              key_points: original.key_points, regression: original.regression,
+              demo_media_url: original.demo_media_url, card_media_url: original.card_media_url
+            } : {}),
             ...(type ? { training_type: type as TrainingType } : {}),
             ...(muscle ? { muscle_group: muscle } : {}),
             ...(minutes !== undefined && (type === "有氧运动" || type === "无氧运动") ? { duration_minutes: minutes } : {}),
