@@ -22,6 +22,26 @@ function load(file, append='') {
  return module.exports;
 }
 (async()=>{
+ const { calendarDates, calendarGroup } = load('src/lib/shared/trainingCalendar.ts');
+ for (const [month, first, last, length] of [
+   ['2026-12', '2026-11-30', '2027-01-03', 35],
+   ['2027-01', '2026-12-28', '2027-01-31', 35],
+   ['2024-02', '2024-01-29', '2024-03-03', 35],
+   ['2021-02', '2021-02-01', '2021-02-28', 28],
+   ['2026-11', '2026-10-26', '2026-12-06', 42],
+ ]) {
+   const dates = calendarDates(month);
+   assert.equal(dates[0], first);
+   assert.equal(dates.at(-1), last);
+   assert.equal(new Set(dates).size, length);
+   assert.equal(dates.length, length);
+   dates.forEach((date, index) => assert.equal(new Date(date+'T12:00:00').getDay(), (index+1)%7));
+ }
+ assert.ok(calendarDates('2024-02').includes('2024-02-29'));
+ for (const [type, group, expected] of [
+   ['有氧运动', '腿', '有氧'], ['无氧运动', '全身', '无氧'], ['拉伸', '肩', '拉伸'],
+   ['力量训练', '臀', '臀'], ['力量训练', '', '全身'],
+ ]) assert.equal(calendarGroup({training_type:type, muscle_group:group}), expected);
  const food=load('src/lib/client/foodDraft.ts');
  const lunch={date:'2026-11-12',mealType:'午餐'}, breakfast={...lunch,mealType:'早餐'};
  const item={name:'QA A draft',estimated_weight_g:100,calories:260,protein:8,carbs:44,fat:5};
@@ -37,12 +57,35 @@ function load(file, append='') {
  const active=load('src/lib/client/activeProgram.ts');active.writeActiveProgram(1,11);active.writeActiveProgram(2,22);assert.equal(active.readActiveProgram(1),11);assert.equal(active.readActiveProgram(2),22);
  const program=load('src/features/programs/MyProgramToday.tsx');
  const e={exercise_id:1,exercise_name:'腿举',display_name:'腿举',sets:3,reps:12,reps_label:'',weight_kg:20,note:''};
- const d=program.programExerciseDraft(e,{title:'全身A'},{title:'QA计划'},[{id:1,name:'腿举',training_type:'力量训练',muscle_group:'腿'}]);
+ const legs = {day_index:1, title:'腿', exercises:[e]};
+ const back = {day_index:2, title:'背', exercises:[{...e,exercise_name:'划船',display_name:'器械划船'}]};
+ const plan = {title:'QA计划',created_at:new Date(2026,11,2,8).toISOString(),data:{days:[legs,back],schedule:[1,2,null,1,2,null,1]}};
+ const now = new Date(2026,11,2,10);
+ const sessions = [
+   {date:'2026-11-29',exercise_name:'腿举'},
+   {date:'2026-11-30',exercise_name:'腿举'},
+   {date:'2026-11-30',exercise_name:'腿举'},
+   {date:'2026-12-01',exercise_name:'器械划船'},
+   {date:'2026-12-02',exercise_name:'有氧'},
+   {date:'2026-12-02',exercise_name:'腿举'},
+   {date:'2026-12-03',exercise_name:'腿举'}
+ ];
+ const current = program.programToday(plan,1,sessions,now);
+ assert.equal(current.weekDates[0],'2026-11-30');
+ assert.equal(current.weekDates[6],'2026-12-06');
+ assert.equal(current.doneThisWeek,2,'only actual matching workouts on scheduled days count, once per date');
+ assert.equal(program.programToday(plan,1,[sessions[4],sessions[5]],now).doneThisWeek,0,'rest-day activity stays outside plan progress');
+ assert.equal(program.programToday(plan,1,[{date:'2026-12-01',exercise_name:'腿举'}],now).doneThisWeek,0,'a different workout does not complete the scheduled day');
+ assert.equal(program.programToday(plan,1,[],now).doneThisWeek,0,'opening the app cannot complete a planned day');
+ const dstPlan = {...plan,created_at:new Date(2026,2,2,12).toISOString()};
+ assert.equal(program.programToday(dstPlan,1,[],new Date(2026,2,9,9)).weekNo,2);
+ const d=program.programExerciseDraft(e,legs,plan,[{id:1,name:'腿举',training_type:'力量训练',muscle_group:'腿'}],current.weekDates[0]);
+ assert.equal(d.date,'2026-11-30','the selected Monday must not turn into Wednesday when recording');
  assert.equal(d.sets,1,'single set button must create one set');assert.equal(d.reps,12);
  const ics=load('src/app/api/reminders/ics/route.ts');
  for(const [date,expected] of [['2026-11-12','20261113'],['2026-11-30','20261201'],['2026-12-31','20270101']]) {
   const res=await ics.GET({url:`http://localhost/api/reminders/ics?time=23:30&date=${date}&timeZone=America/Los_Angeles`});
   const body=await res.text();assert.ok(body.includes(`DTEND;TZID=America/Los_Angeles:${expected}T003000`));
  }
- console.log('PASS: account/meal isolation, pending food isolation, active plan isolation, single-set dosage, ICS day/month/year rollover');
+ console.log('PASS: account/meal isolation, weekly plan progress, backdated set across months, DST week number, single-set dosage, ICS rollover');
 })().catch(e=>{console.error(e);process.exitCode=1;});

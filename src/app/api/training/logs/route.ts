@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { jsonFromError } from "@/lib/server/api";
 import { requireCurrentUser } from "@/lib/server/auth";
 import { createTrainingLog, getTrainingLogs } from "@/lib/server/repository";
-import { todayLocalDate, lastNDays, validatedTimeZone } from "@/lib/shared/date";
+import { formatLocalDate, lastNDays, validatedTimeZone } from "@/lib/shared/date";
 import { getDb } from "@/lib/server/db";
 import { getWorkoutSessions } from "@/lib/server/workoutSessions";
 import { toNumber } from "@/lib/shared/number";
@@ -29,8 +29,10 @@ export function GET(request: NextRequest) {
     );
     if (month !== null) {
       // Stored dates are YYYY-MM-DD. The lexical upper bound also covers leap February.
-      const logs = rangeQuery.all(user.id, `${month}-01`, `${month}-31`);
-      return NextResponse.json({ user_id: user.id, logs }, { headers });
+      const start = `${month}-01`;
+      const end = `${month}-31`;
+      const logs = rangeQuery.all(user.id, start, end);
+      return NextResponse.json({ user_id: user.id, logs, sessions: getWorkoutSessions(user.id, start, end) }, { headers });
     }
     const days = lastNDays(7, validatedTimeZone(request.nextUrl.searchParams.get("timeZone")));
     const weekLogs = rangeQuery.all(user.id, days[0], days[6]);
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "请选择或填写训练动作。" }, { status: 400 });
     }
 
-    const date = typeof body.date === "string" && body.date ? body.date : todayLocalDate();
+    const date = typeof body.date === "string" && body.date ? body.date : formatLocalDate(new Date(), validatedTimeZone(request.nextUrl.searchParams.get("timeZone")));
     // QA2 #1: reject impossible values instead of storing them (they skewed weekly volume and the AI advice).
     const invalid = validateTrainingInput({ ...body, date, exercise_name: exerciseName });
     if (invalid) {

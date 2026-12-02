@@ -23,7 +23,7 @@ function ExerciseList({ day, completed, prepare, onRecord }: {
           <li key={exercise.uid}>
             <strong>
               {exercise.display_name}
-              {done ? <Check size={16} role="img" aria-label="今天已记录" /> : null}
+              {done ? <Check size={16} role="img" aria-label="当天已记录" /> : null}
             </strong>
             <span>
               {doseLabel(exercise)}
@@ -49,21 +49,29 @@ export function CurrentProgramWeek({ info, programs, onSelect, exercises, onReco
   onRecord: (draft: TrainingPlanDraft) => void;
 }) {
   const { program } = info;
-  const prepare = (exercise: UserProgramExercise, day: UserProgramDay) => programExerciseDraft(exercise, day, program, exercises);
   const [pickedWeekday, setPickedWeekday] = useState<number | null>(null);
   const weekday = pickedWeekday ?? info.weekday;
   const isToday = weekday === info.weekday;
+  const future = weekday > info.weekday;
+  const date = info.weekDates[weekday];
+  const dateLabel = `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日`;
+  const prepare = (exercise: UserProgramExercise, day: UserProgramDay) =>
+    future ? null : programExerciseDraft(exercise, day, program, exercises, date);
   const day = scheduledProgramDay(program.data, weekday);
   const dayLabel = isToday ? "今天" : `周${WEEKDAY_LABELS[weekday]}`;
   const unscheduled = program.data.days.filter(d => !program.data.schedule.includes(d.day_index));
-  const todayDone = info.day?.exercises.filter(e => info.doneToday.has(e.display_name) || info.doneToday.has(e.exercise_name)).length;
+  const completed = info.recordedNames.get(date);
+  const alreadyRecorded = (e: UserProgramExercise) => completed?.has(e.display_name) || completed?.has(e.exercise_name);
+  const doneCount = day?.exercises.filter(alreadyRecorded).length;
+  const nextExercise = isToday && day ? day.exercises.find(e => !alreadyRecorded(e)) ?? day.exercises[0] : null;
+  const todayDraft = day && nextExercise ? prepare(nextExercise, day) : null;
 
   return (
     <section className={`panel ${styles.panel}`} data-testid="my-program-today" aria-label="当前执行计划">
       <header className={styles.head}>
         <div>
           <h2>本周安排</h2>
-          <p>第 {info.weekNo} 周 · 已练 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天</p>
+          <p>第 {info.weekNo} 周 · 已按计划记录 <b data-testid="week-progress">{info.doneThisWeek}/{info.plannedThisWeek}</b> 天</p>
         </div>
         {programs.length > 1 ? (
           <label className={styles.switcher}>
@@ -94,12 +102,16 @@ export function CurrentProgramWeek({ info, programs, onSelect, exercises, onReco
       <div className={styles.day} aria-live="polite">
         <header className={styles.dayHead}>
           <h3>{dayLabel} · {day?.title ?? "休息"}</h3>
-          {day && isToday ? <span>已记录 <b data-testid="today-progress">{todayDone}/{day.exercises.length}</b> 项</span> : null}
+          <span>
+            <time dateTime={date}>{dateLabel}</time>
+            {day && !future ? <> · 已记录 <b data-testid={isToday ? "today-progress" : "day-progress"}>{doneCount}/{day.exercises.length}</b> 项</> : null}
+            {future ? " · 计划预览" : null}
+          </span>
         </header>
         {day ? (
           <>
             {day.focus && day.focus !== day.title ? <p>{day.focus}</p> : null}
-            <ExerciseList day={day} prepare={prepare} onRecord={onRecord} completed={isToday ? info.doneToday : undefined} />
+            <ExerciseList day={day} prepare={prepare} onRecord={onRecord} completed={completed} />
           </>
         ) : isToday && info.nextDay ? <p>下次训练是周{WEEKDAY_LABELS[info.nextDay.weekday]} · {info.nextDay.day.title}</p> : null}
       </div>
@@ -107,7 +119,8 @@ export function CurrentProgramWeek({ info, programs, onSelect, exercises, onReco
       <div className="my-program-footer-actions">
         {isToday && day ? (
           <>
-            <a className="button primary small-btn" href="#training-form" data-testid="today-go-log">记录今天的训练</a>
+            {todayDraft && <button type="button" className="button primary small-btn" data-testid="today-go-log"
+              onClick={() => onRecord(todayDraft)}>记录今天的训练</button>}
             <Link className="button secondary small-btn" href={programGymHref(program.id)} data-testid="today-go-gym">去 3D 场馆跟练</Link>
           </>
         ) : null}

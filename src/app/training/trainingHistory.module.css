@@ -197,3 +197,28 @@
   .toolbar { align-items: flex-end; }
   .title { flex-direction: column; align-items: flex-start; }
 }
+
+.day[data-outside="true"] {
+  background: transparent;
+  border-color: var(--line);
+}
+
+.day[data-outside="true"] time {
+  color: var(--muted);
+  font-size: var(--fs-cap);
+}
+
+.day[data-outside="true"][aria-pressed="true"] {
+  border-color: var(--accent-ink);
+}
+
+.recordDay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  min-height: 36px;
+  color: var(--accent-ink);
+  font-size: var(--fs-sub);
+  font-weight: var(--fw-semibold);
+}

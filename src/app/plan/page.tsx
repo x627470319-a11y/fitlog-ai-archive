@@ -27,7 +27,7 @@ function MyPlan({ owner }: { owner: number | null }) {
   const [preset, setPreset] = useState<EntryPreset | null>(null);
   const [savedDate, setSavedDate] = useState("");
   function prepareEntry(draft: TrainingPlanDraft) {
-    setPreset({ owner, draft, message: `已套用「${draft.exercise_name}」，请确认后保存。` });
+    setPreset({ owner, draft, message: `已填入 ${draft.date} 的「${draft.exercise_name}」，请确认后保存。` });
   }
   return (
     <div className="page-stack">

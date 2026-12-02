@@ -110,6 +110,19 @@ function optimisticLog(q: QueuedLog) {
     pending_sync: true
   };
 }
+type SessionRow = { date: string; client_id: string; duration_seconds: number };
+
+function mergeSessions(saved: SessionRow[], pending: QueuedLog[], include: (date: string) => boolean) {
+  const ids = new Set(saved.map(s => s.client_id));
+  const extra = pending
+    .filter(q => q.kind === "session" && include(String(q.body.date)) && !ids.has(q.client_id))
+    .map(q => ({
+      client_id: q.client_id, date: String(q.body.date), duration_seconds: Number(q.body.duration_seconds),
+      ended_at: q.queued_at, pending_sync: true
+    }));
+  return [...extra, ...saved].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 function hash(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h || 1; }
 
 function json(data: unknown, status = 200) {
@@ -200,8 +213,8 @@ export function installOfflineFetch() {
         const pending = (await ownedQueue()).filter(q => q.owner_id === owner);
         if (accountOwner() !== owner) return json({ error: "账号已切换，请重新加载记录。" }, 409);
         const logs = pending.filter(q => q.kind !== "session").map(optimisticLog).reverse().sort((a, b) => b.date.localeCompare(a.date));
-        if (month) return json({ user_id: owner, logs: logs.filter(l => l.date.startsWith(month + "-")), offline: true });
-        const sessions = pending.filter(q => q.kind === "session").map(q => q.body);
+        const sessions = mergeSessions([], pending, date => !month || date.startsWith(month + "-"));
+        if (month) return json({ user_id: owner, logs: logs.filter(l => l.date.startsWith(month + "-")), sessions, offline: true });
         const days = lastNDays(7, validatedTimeZone(url?.searchParams.get("timeZone")));
         return json({
           user_id: owner, logs, sessions, week_start: days[0], week_end: days[6], offline: true,
@@ -226,11 +239,16 @@ export function installOfflineFetch() {
       const extra = pending.filter((q) => q.kind !== "session" && !known.has(q.client_id)).map(optimisticLog).reverse();
       const logs = [...extra, ...data.logs].sort((a, b) => b.date.localeCompare(a.date));
       const offline = cached ? { offline: true, cached: true } : {};
-      if (month) return json({ ...data, ...offline, logs: logs.filter(l => l.date.startsWith(month + "-")) });
+      const sessions = mergeSessions(data.sessions || [], pending, date => !month || date.startsWith(month + "-"));
+      if (month) {
+        // Older workers cached actions alone. An empty day in those snapshots may still contain a saved timer.
+        const snapshot = cached ? { offline: true, cached: Array.isArray(data.sessions) } : {};
+        return json({ ...data, ...snapshot, logs: logs.filter(l => l.date.startsWith(month + "-")), sessions });
+      }
       const weekKnown = new Set((data.week_logs || []).map((l: {client_id?: string}) => l.client_id));
       const weekExtra = pending.filter(q => q.kind !== "session" && !weekKnown.has(q.client_id) && String(q.body.date) >= data.week_start && String(q.body.date) <= data.week_end).map(optimisticLog);
-      const sessions = pending.filter(q => q.kind === "session" && !(data.sessions || []).some((s: {client_id: string}) => s.client_id === q.client_id)).map(q => q.body);
-      return json({ ...data, ...offline, logs, week_logs: [...weekExtra, ...(data.week_logs || [])], sessions: [...sessions, ...(data.sessions || [])], week_sessions: [...sessions.filter(s => String(s.date) >= data.week_start && String(s.date) <= data.week_end), ...(data.week_sessions || [])] });
+      const weekSessions = mergeSessions(data.week_sessions || [], pending, date => date >= data.week_start && date <= data.week_end);
+      return json({ ...data, ...offline, logs, week_logs: [...weekExtra, ...(data.week_logs || [])], sessions, week_sessions: weekSessions });
     }
     return base(input, init);
   };

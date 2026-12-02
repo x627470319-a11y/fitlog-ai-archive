@@ -9,6 +9,7 @@ import { TrainingViews } from "@/components/TrainingViews";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { ErrorBlock } from "@/components/StatusViews";
 import { accountOwner, useAccountOwner } from "@/lib/client/accountOwner";
+import { useLocalToday } from "@/lib/client/useLocalToday";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { apiPath } from "@/lib/shared/basePath";
 import { trainingLogMode, formatTrainingAmount } from "@/lib/shared/trainingMode";
@@ -28,8 +29,8 @@ export function TrainingRecords({ requestedDate }: { requestedDate?: string }) {
 
 function AccountRecords({ owner, requestedDate }: { owner: number; requestedDate?: string }) {
   const router = useRouter();
+  const today = useLocalToday();
   const exercises = useExerciseLibrary();
-  const [latestDate, setLatestDate] = useState("");
   const [weeklyLogs, setWeekLogs] = useState<TrainingLog[]>([]);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [weekSessions, setWeekSessions] = useState<WorkoutSession[]>([]);
@@ -51,7 +52,6 @@ function AccountRecords({ owner, requestedDate }: { owner: number; requestedDate
       const data = await response.json();
       if (controller.signal.aborted || accountOwner() !== owner || (response.ok && data.user_id !== owner)) return;
       if (!response.ok || !Array.isArray(data.logs)) throw new Error(data.error || "训练统计加载失败");
-      setLatestDate(data.logs.reduce((latest: string, row: TrainingLog) => row.date > latest ? row.date : latest, ""));
       setWeekLogs(data.week_logs ?? []);
       setSessions(data.sessions ?? []);
       setWeekSessions(data.week_sessions ?? []);
@@ -64,7 +64,7 @@ function AccountRecords({ owner, requestedDate }: { owner: number; requestedDate
     void refresh();
     const stop = subscribeTrainingChanges(refresh);
     return () => { stop(); request.current?.abort(); };
-  }, [refresh]);
+  }, [refresh, today]);
   const modeFor = (log: Pick<TrainingLog, "training_type" | "exercise_name">) =>
     trainingLogMode(log.training_type, exercises.find((exercise) => exercise.name === log.exercise_name && exercise.training_type === log.training_type) ?? exercises.find((exercise) => exercise.name === log.exercise_name));
   const weeklyMuscles = useMemo(() => {
@@ -136,7 +136,7 @@ function AccountRecords({ owner, requestedDate }: { owner: number; requestedDate
         <button type="button" className="mini-action" onClick={() => setShowTrainingGuide(false)} data-testid="training-guide-dismiss">收起引导</button>
       </section>}
       <TrainingHistoryCalendar
-        latestDate={latestDate}
+        owner={owner}
         focusDate={requested}
         revision={historyRevision}
         formatAmount={(log) => formatTrainingAmount(modeFor(log), log)}

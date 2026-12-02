@@ -17,13 +17,13 @@ const events=new EventTarget();
 const clock='2026-11-13T02:00:00.000Z';
 class FixedDate extends Date { constructor(...a){super(...(a.length?a:[clock]));} static now(){return new Date(clock).getTime();} }
 const navigator={onLine:false};
-let cookieUser=1, race=false, writes=[];
+let cookieUser=1, race=false, writes=[], serverSessions=[];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const network=async(input,init={})=>{
  const url=String(input);
  if(url.includes('/auth/me')) return json({user:{id:cookieUser}});
  if(!navigator.onLine)throw new Error('simulated network outage');
- if((init.method||'GET')==='GET')return json({user_id:cookieUser,logs:[],week_logs:[],sessions:[],week_sessions:[],week_start:'2026-11-06',week_end:'2026-11-12'});
+ if((init.method||'GET')==='GET')return json({user_id:cookieUser,logs:[],week_logs:[],sessions:serverSessions,week_sessions:serverSessions,week_start:'2026-11-06',week_end:'2026-11-12'});
  if(race){cookieUser=2;race=false;}
  if(new Headers(init.headers).get('X-Fitlog-Owner')!==String(cookieUser))return json({error:'account switched'},409);
  const body=JSON.parse(init.body);writes.push({user:cookieUser,url,body});return json({log:body},201);
@@ -54,6 +54,15 @@ function load(file){
  assert.equal(queue.getSyncState().pending.length,1,'409 retains the original row');
  cookieUser=1;await queue.replayQueue();await queue.replayQueue();assert.equal(writes.length,1);assert.equal(writes[0].user,1);assert.equal(queue.getSyncState().pending.length,0);
  navigator.onLine=false;await window.fetch('/api/training/sessions',{method:'POST',body:JSON.stringify({client_id:'session-offline-01',date:'2026-11-12',duration_seconds:65})});
+ const monthlyQueue = async month => (await window.fetch('/api/training/logs?month='+month)).json();
+ assert.equal((await monthlyQueue('2026-11')).sessions[0].pending_sync,true);
+ assert.equal((await monthlyQueue('2026-10')).sessions.length,0);
+ navigator.onLine=true;
+ assert.equal((await monthlyQueue('2026-11')).sessions.length,1,'online read must include pending session');
+ serverSessions=[{id:1,client_id:'session-offline-01',date:'2026-11-12',duration_seconds:65}];
+ assert.equal((await monthlyQueue('2026-11')).sessions.length,1,'server acknowledgement and pending copy count once');
+ assert.equal((await (await window.fetch('/api/training/logs')).json()).week_sessions.length,1);
+ serverSessions=[];
  const request=indexedDB.open('ranji-offline',1);await new Promise((resolve,reject)=>{request.onsuccess=()=>{const db=request.result,t=db.transaction('training-queue','readwrite');t.objectStore('training-queue').put({client_id:'legacy-0001',body:{exercise_name:'unowned'},queued_at:clock,attempts:0});t.oncomplete=()=>{db.close();resolve();};t.onerror=reject;};});
  navigator.onLine=true;await queue.replayQueue();assert.equal(writes.length,2);assert.ok(writes[1].url.endsWith('/training/sessions'));assert.equal(queue.getSyncState().legacyPending,1,'unowned legacy row stays quarantined');
  owner.invalidateOtherTabOwner({key:'ranji.verified-owner'});assert.equal(owner.accountOwner(),null,'other-tab switch blocks stale writes');
@@ -87,6 +96,11 @@ function load(file){
  assert.equal((await sessionsRoute.POST(req(body,user.id+1))).status,409);
  for(const seconds of [0,-1,14401,1.5])assert.equal((await sessionsRoute.POST(req({...body,duration_seconds:seconds}))).status,400);
  data=await (await logsRoute.GET(req())).json();assert.equal(data.week_sessions.length,1);assert.equal(data.sessions[0].duration_seconds,65);
+ const monthRequest = month => ({...req(),nextUrl:new URL('http://localhost/api/training/logs?month='+month)});
+ assert.equal((await (await logsRoute.GET(monthRequest('2026-11'))).json()).sessions[0].duration_seconds,65);
+ assert.equal((await (await logsRoute.GET(monthRequest('2026-10'))).json()).sessions.length,0);
+ const defaultDateResult=await logsRoute.POST(req({exercise_name:'local-day fallback',sets:1,reps:1}));
+ assert.equal((await defaultDateResult.json()).log.date,'2026-11-12','no supplied date uses client zone across midnight');
  const dashboard=repo.getDashboardData(user.id,'America/Los_Angeles');assert.equal(dashboard.today.workout_seconds,65);assert.equal(dashboard.today.training_minutes,12,'whole-session duration must not inflate action minutes/energy');
  console.log('PASS R06: session persists, duplicate retry deduped, account guard and 4h limit enforced, history/dashboard readback, action duration unchanged');
  // Recreate a pre-upgrade account with two copies but no server-side choice.

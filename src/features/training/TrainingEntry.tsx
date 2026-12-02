@@ -10,8 +10,9 @@ import { ErrorBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { accountOwner } from "@/lib/client/accountOwner";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
+import { useLocalToday } from "@/lib/client/useLocalToday";
 import { todayLocalDate } from "@/lib/shared/date";
-import { TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
+import { recordDateError, TRAINING_LIMITS, validateTrainingInput } from "@/lib/shared/limits";
 import { formatTrainingAmount, trainingLogMode } from "@/lib/shared/trainingMode";
 import { hasRealExerciseMedia, reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { resolveCoachVideoForTier } from "@/lib/shared/coachVideo";
@@ -57,6 +58,16 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
   onSaved: (date: string) => void;
 }) {
   const [form, setForm] = useState<FormState>(() => ({ ...defaultForm, date: todayLocalDate() }));
+  const today = useLocalToday();
+  const previousToday = useRef(today);
+  const explicitDate = useRef(false);
+  const saving = useRef(false);
+  useEffect(() => {
+    if (previousToday.current !== today && !explicitDate.current) {
+      setForm(current => ({ ...current, date: today }));
+    }
+    previousToday.current = today;
+  }, [today]);
   const [savedDate, setSavedDate] = useState("");
   const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
   const [templateRevision, setTemplateRevision] = useState(0);
@@ -71,6 +82,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
   const [timerCompleted, setTimerCompleted] = useState(false);
 
   function fillDraft(draft: TrainingPlanDraft, notice: string) {
+    explicitDate.current = true;
     setForm({ ...defaultForm, ...draft });
     setMessage(notice);
     setSavedDate("");
@@ -88,10 +100,19 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
     const params = new URLSearchParams(window.location.search);
     if (params.get("from") === "plan") {
       const legacy = readTrainingPlanDraft(owner);
-      if (legacy) fillDraft(legacy, "已套用计划动作。");
+      if (legacy) {
+        fillDraft(legacy, "已套用计划动作。");
+        return;
+      }
     }
     const id = Number(params.get("repeat"));
     const date = params.get("date") ?? "";
+    if (!params.has("repeat") && date && !recordDateError(date) && date <= todayLocalDate()) {
+      explicitDate.current = true;
+      setForm(current => ({ ...current, date }));
+      scrollToForm();
+      return;
+    }
     if (!Number.isSafeInteger(id) || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const controller = new AbortController();
     async function loadRepeat() {
@@ -176,6 +197,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
 
   async function saveTraining(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving.current) return;
     setError("");
     setMessage("");
     // QA #7: only send the fields that make sense for this kind of exercise.
@@ -194,12 +216,13 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
       return;
     }
     // QA2 #1: same sanity limits as the API (e.g. 99999 kg used to be saved).
-    const invalid = validateTrainingInput(payload);
+    const invalid = payload.date > todayLocalDate() ? "不能记录未来日期。" : validateTrainingInput(payload);
     if (invalid) {
       setError(invalid);
       return;
     }
     const owner = accountOwner();
+    saving.current = true;
     setBusy(true);
 
     try {
@@ -220,11 +243,13 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "保存失败");
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    if (key === "date") explicitDate.current = true;
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -352,7 +377,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
         <div className="form-grid two compact-2col-mobile">
           <label>
             <span>日期</span>
-            <input type="date" value={form.date} onChange={(event) => update("date", event.target.value)} />
+            <input type="date" max={today} value={form.date} onChange={(event) => update("date", event.target.value)} />
           </label>
           <label>
             <span>训练类型</span>

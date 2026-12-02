@@ -17,6 +17,7 @@ import { newClientId } from "@/lib/client/offlineQueue";
 import { WORKOUT_MAX_SEC, formatWorkoutClock } from "./workoutClock";
 import { TrainingMoreMenu } from "@/components/TrainingMoreMenu";
 import { apiPath } from "@/lib/shared/basePath";
+import { useLocalToday } from "@/lib/client/useLocalToday";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
 import { doseLabel, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
@@ -435,7 +436,7 @@ export function GymPrototype() {
     return { allEqIds: [...allSet], dayEqIds: [...daySet], placedIds, missingIds };
   }, [activeProgram, activeDay, library.catalog, machines]);
 
-  const todayStr = useMemo(() => todayLocalDate(), []);
+  const todayStr = useLocalToday();
   const getTodaySetsForExercise = useCallback((ex: UserProgramExercise) => {
     return trainingLogs
       .filter(l => l.date === todayStr && (l.exercise_name === ex.exercise_name || l.exercise_name === ex.display_name))

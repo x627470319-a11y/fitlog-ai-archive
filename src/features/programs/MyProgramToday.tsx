@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiPath } from "@/lib/shared/basePath";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
-import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
+import { useLocalToday } from "@/lib/client/useLocalToday";
+import { formatLocalDate } from "@/lib/shared/date";
 import { doseLabel, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
 import { useOwnedPrograms } from "./useOwnedPrograms";
@@ -20,7 +21,7 @@ const doseOf = (e: UserProgramExercise) => doseLabel(e);
 
 export type ProgramToday = {
   program: UserProgram; count: number; weekday: number; day: UserProgramDay | null; nextDay: { weekday: number; day: UserProgramDay } | null;
-  weekNo: number; plannedThisWeek: number; doneThisWeek: number; doneToday: Set<string>;
+  weekNo: number; plannedThisWeek: number; doneThisWeek: number; weekDates: string[]; recordedNames: Map<string, Set<string>>;
 };
 
 /** Pure: today's session and progress for one copied program. */
@@ -34,18 +35,30 @@ export function programToday(program: UserProgram, count: number, logs: Training
     const d = idx ? byIndex.get(idx) : undefined;
     if (d) nextDay = { weekday: (weekday + k) % 7, day: d };
   }
-  const names = new Set(program.data.days.flatMap((d) => d.exercises.flatMap((e) => [e.exercise_name, e.display_name])).filter(Boolean));
-  const start = formatLocalDate(mondayOf(now));
-  const since = program.created_at ? formatLocalDate(new Date(program.created_at)) : start;
-  const from = since > start ? since : start;
-  const today = formatLocalDate(now);
-  const doneThisWeek = new Set(logs.filter((l) => l.date >= from && l.date <= today && names.has(l.exercise_name)).map((l) => l.date)).size;
-  const doneToday = new Set(logs.filter((l) => l.date === today).map((l) => l.exercise_name));
-  const weekNo = Math.max(1, Math.floor((mondayOf(now).getTime() - mondayOf(new Date(program.created_at || now)).getTime()) / (7 * 86400000)) + 1);
-  return { program, count, weekday, day, nextDay, weekNo, plannedThisWeek: program.data.schedule.filter((v) => v !== null).length, doneThisWeek, doneToday };
+  const monday = mondayOf(now);
+  const weekDates = Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(monday);
+    date.setDate(date.getDate() + offset);
+    return formatLocalDate(date);
+  });
+  const recordedNames = new Map<string, Set<string>>();
+  for (const log of logs) {
+    if (log.date < weekDates[0] || log.date > weekDates[weekday]) continue;
+    const names = recordedNames.get(log.date) ?? new Set<string>();
+    names.add(log.exercise_name);
+    recordedNames.set(log.date, names);
+  }
+  const doneThisWeek = weekDates.filter((date, index) => {
+    const names = recordedNames.get(date);
+    return names && scheduledProgramDay(program.data, index)?.exercises.some(e => names.has(e.exercise_name) || names.has(e.display_name));
+  }).length;
+  const firstMonday = formatLocalDate(mondayOf(new Date(program.created_at || now)));
+  // Compare calendar dates in whole weeks even if a daylight-saving change intervened.
+  const weekNo = Math.max(1, (Date.parse(weekDates[0]) - Date.parse(firstMonday)) / (7 * 86400000) + 1);
+  return { program, count, weekday, day, nextDay, weekNo, plannedThisWeek: program.data.schedule.filter((v) => v !== null).length, doneThisWeek, weekDates, recordedNames };
 }
 
-export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay, program: UserProgram, library: Exercise[]): TrainingPlanDraft | null {
+export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay, program: UserProgram, library: Exercise[], date: string): TrainingPlanDraft | null {
   const lib = library.find((x) => x.id === e.exercise_id) ?? library.find((x) => x.name === e.exercise_name);
   const name = lib?.name || e.display_name || e.exercise_name;
   if (!name) return null;
@@ -53,13 +66,14 @@ export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay
   const muscle = lib?.muscle_group ?? (muscleGroups.includes(day.focus) ? day.focus : "全身");
   const timed = ["有氧运动", "拉伸"].includes(type) && /分钟/.test(e.reps_label);
   return {
-    date: todayLocalDate(), training_type: type as TrainingType, muscle_group: muscle, exercise_name: name,
+    date, training_type: type as TrainingType, muscle_group: muscle, exercise_name: name,
     sets: 1, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
     note: `来自燃记教练计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
   };
 }
 
 export function useCurrentProgram(logs?: TrainingLog[]) {
+  const today = useLocalToday();
   const { state, ready, error, selectProgram, retry } = useOwnedPrograms();
   const owner = state?.user_id;
   const [ownWeek, setOwnWeek] = useState<{ owner: number; logs: TrainingLog[] } | null>(null);
@@ -83,13 +97,13 @@ export function useCurrentProgram(logs?: TrainingLog[]) {
     void refresh();
     const stop = subscribeTrainingChanges(refresh);
     return () => { controller?.abort(); stop(); };
-  }, [owner, needLogs]);
+  }, [owner, needLogs, today]);
   const info = useMemo(() => {
     const selected = state?.programs.find(program => program.id === state.active_program_id);
     if (!selected || !state) return null;
     const weekLogs = ownWeek?.owner === state.user_id ? ownWeek.logs : [];
-    return programToday(selected, state.programs.length, logs ?? weekLogs);
-  }, [state, ownWeek, logs]);
+    return programToday(selected, state.programs.length, logs ?? weekLogs, new Date(today + "T12:00:00"));
+  }, [state, ownWeek, logs, today]);
   return { mine: state?.programs ?? (ready && !error ? [] : null), info, selectProgram, error, retry };
 
 }
