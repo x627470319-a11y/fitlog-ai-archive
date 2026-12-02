@@ -192,6 +192,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
   );
 
   const logMode = trainingLogMode(form.training_type, selectedExercise);
+  const showLoad = logMode === "load" || (logMode === "reps" && form.weight_kg > 0);
   const modeFor = (log: Pick<TrainingLog, "training_type" | "exercise_name">) =>
     trainingLogMode(log.training_type, exercises.find((exercise) => exercise.name === log.exercise_name && exercise.training_type === log.training_type) ?? exercises.find((exercise) => exercise.name === log.exercise_name));
 
@@ -203,7 +204,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
     // QA #7: only send the fields that make sense for this kind of exercise.
     const payload = {
       ...form,
-      weight_kg: logMode === "load" ? form.weight_kg : 0,
+      weight_kg: showLoad ? form.weight_kg : 0,
       sets: logMode === "timed" ? 1 : form.sets,
       reps: logMode === "timed" ? 0 : form.reps
     };
@@ -258,6 +259,7 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
     setForm(current => ({
       ...current, training_type: trainingType, muscle_group: muscleGroup, exercise_name: first?.name ?? "",
       duration_minutes: trainingType === current.training_type ? current.duration_minutes : 0,
+      weight_kg: trainingLogMode(trainingType, first) === "load" ? current.weight_kg : 0,
       reps: trainingLogMode(trainingType, first) === "hold" && current.reps < 10 ? 30 : current.reps
     }));
   }
@@ -406,7 +408,8 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
               onChange={(event) => {
                 const name = event.target.value === "__custom" ? "" : event.target.value;
                 const mode = trainingLogMode(form.training_type, filteredExercises.find(item => item.name === name));
-                setForm(current => ({ ...current, exercise_name: name, reps: mode === "hold" && current.reps < 10 ? 30 : current.reps }));
+                setForm(current => ({ ...current, exercise_name: name, weight_kg: mode === "load" ? current.weight_kg : 0,
+                  reps: mode === "hold" && current.reps < 10 ? 30 : current.reps }));
               }}
             >
               {filteredExercises.map((exercise) => (
@@ -437,9 +440,9 @@ export function TrainingEntry({ exercises, preset, onSaved }: {
             />
           </div>
         ) : (
-          <div className={`training-metrics-3col${logMode === "load" ? "" : " is-2col"}`} data-testid="training-metrics-3col">
-            {logMode === "load" ? (
-              <NumberField label="重量 (kg)" max={TRAINING_LIMITS.weight_kg.max} value={form.weight_kg} onChange={(value) => update("weight_kg", value)} />
+          <div className={`training-metrics-3col${showLoad ? "" : " is-2col"}`} data-testid="training-metrics-3col">
+            {showLoad ? (
+              <NumberField label={logMode === "reps" ? "额外负重 (kg)" : "重量 (kg)"} max={TRAINING_LIMITS.weight_kg.max} value={form.weight_kg} onChange={(value) => update("weight_kg", value)} />
             ) : null}
             <NumberField label="组数" max={TRAINING_LIMITS.sets.max} value={form.sets} onChange={(value) => update("sets", Math.round(value))} />
             {logMode === "hold" ? (

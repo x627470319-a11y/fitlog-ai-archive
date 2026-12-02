@@ -2,19 +2,20 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Check, Play, Search, X } from "lucide-react";
+import { Check, Play, Plus, Search, X } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { resolveCoachVideo, toStandardDemoVideo } from "@/lib/shared/coachVideo";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
-import type { Exercise } from "@/lib/shared/types";
+import { muscleGroups, trainingTypes, type Exercise, type TrainingType } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, programGymHref, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
 import { queueProgramWrite, notifyProgramChanges } from "@/lib/client/programSelection";
 import { invalidateSwrCache } from "@/lib/client/swrCache";
 import { useBackToClose } from "@/lib/client/sheetHistory";
+import { useDialogFocus } from "@/lib/client/useDialogFocus";
 import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportMode, type GymImportPlan } from "./gymImport";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -253,31 +254,92 @@ export function loadExercises() {
   exerciseCache ??= api<{ exercises: Exercise[] }>("/exercises").then((d) => d.exercises).catch((e) => { exerciseCache = null; throw e; });
   return exerciseCache;
 }
-export function ExercisePicker({ title, hintMuscle, onPick, onClose }: { title: string; hintMuscle?: string; onPick: (e: Exercise) => void; onClose: () => void }) {
-  const [all, setAll] = useState<Exercise[]>([]);
+export type ExerciseChoice = {
+  name: string;
+  training_type: TrainingType;
+  muscle_group: string;
+  library?: Exercise;
+};
+
+const categoryLabels: Record<TrainingType, string> = { 力量训练: "力量", 有氧运动: "有氧", 无氧运动: "无氧", 拉伸: "拉伸" };
+
+type ExercisePickerProps = { title: string; onPick: (choice: ExerciseChoice) => void; onClose: () => void };
+
+export function ExercisePicker(props: ExercisePickerProps) {
+  return <Portal onEscape={props.onClose} onBack={props.onClose}><ExercisePickerContent {...props} /></Portal>;
+}
+
+function ExercisePickerContent({ title, onPick, onClose }: ExercisePickerProps) {
+  const [all, setAll] = useState<Exercise[] | null>(null);
   const [q, setQ] = useState("");
-  const [muscle, setMuscle] = useState(hintMuscle || "全部");
+  const [category, setCategory] = useState<TrainingType | "">("");
+  const [muscle, setMuscle] = useState("");
+  const [custom, setCustom] = useState<{ name: string; type: TrainingType; muscle: string } | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { loadExercises().then(setAll).catch((e) => setError(e instanceof Error ? e.message : "加载失败")); }, []);
-  const muscles = useMemo(() => ["全部", ...new Set(all.map((e) => e.muscle_group))], [all]);
-  const list = all.filter((e) => (muscle === "全部" || e.muscle_group === muscle) && (!q || e.name.includes(q.trim()) || e.equipment.includes(q.trim())));
+  useEffect(() => {
+    let alive = true;
+    loadExercises().then((items) => { if (alive) setAll(items); }).catch(() => { if (alive) setError("动作库加载失败。"); });
+    return () => { alive = false; };
+  }, []);
+  const categories = (all ?? []).filter((e) => !category || e.training_type === category);
+  const muscles = [...new Set(categories.map((e) => e.muscle_group).filter(Boolean))];
+  const query = q.trim().toLocaleLowerCase();
+  const list = categories.filter((e) => (!muscle || e.muscle_group === muscle)
+    && (!query || [e.name, e.equipment].some((value) => value.toLocaleLowerCase().includes(query))));
   const swipe = useSwipeDown(onClose);
-  return <Portal onEscape={onClose} onBack={onClose}><div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="pg-sheet" ref={swipe.sheet} role="dialog" aria-modal="true" aria-label={title}>
+  useDialogFocus(swipe.sheet, true);
+  return <div className="pg-sheet-back" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="pg-sheet pg-project-picker" ref={swipe.sheet} role="dialog" aria-modal="true" aria-label={title}>
       <div className="pg-sheet-top" {...swipe.handle}><span className="pg-sheet-grab" aria-hidden="true" />
       <div className="pg-row"><h2>{title}</h2><span className="pg-spacer" /><button className="pg-icon-btn" onClick={onClose} aria-label="关闭"><X size={16} /></button></div></div>
-      <label className="pg-row" style={{ position: "relative" }}>
-        <Search size={16} style={{ position: "absolute", left: 10, color: "var(--muted)" }} />
-        <input className="pg-input" type="search" enterKeyHint="search" style={{ paddingLeft: 32 }} placeholder="搜索动作或器械" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
-      <div className="pg-chips">{muscles.map((m) => <button key={m} className="pg-chip small" aria-pressed={muscle === m} onClick={() => setMuscle(m)}>{m}</button>)}</div>
-      {error ? <div className="pg-msg">{error}</div> : null}
-      <div className="pg-picker-list">
-        {list.map((e) => <button key={e.id} onClick={() => onPick(e)}><span>{e.name}</span><small>{e.muscle_group} · {e.equipment}</small></button>)}
-        {!list.length && !error ? <div className="pg-empty">没有找到动作</div> : null}
-      </div>
+      {custom ? <form className="pg-picker-custom" onSubmit={(event) => {
+        event.preventDefault();
+        const name = custom.name.trim();
+        if (name) onPick({ name, training_type: custom.type, muscle_group: custom.muscle });
+      }}>
+        <label>项目名称<input className="pg-input" maxLength={40} required autoFocus value={custom.name} placeholder="例如：户外骑行"
+          onChange={(e) => setCustom({ ...custom, name: e.target.value })} /></label>
+        <div className="pg-picker-fields">
+          <label>训练类型<select className="pg-select" value={custom.type}
+            onChange={(e) => setCustom({ ...custom, type: e.target.value as TrainingType })}>
+            {trainingTypes.map((type) => <option key={type}>{type}</option>)}
+          </select></label>
+          <label>训练部位<select className="pg-select" value={custom.muscle} onChange={(e) => setCustom({ ...custom, muscle: e.target.value })}>
+            {muscleGroups.map((group) => <option key={group}>{group}</option>)}
+          </select></label>
+        </div>
+        <div className="pg-actions">
+          <button type="button" className="pg-btn ghost" onClick={() => setCustom(null)}>返回动作库</button>
+          <button type="submit" className="pg-btn accent" disabled={!custom.name.trim()}>使用此项目</button>
+        </div>
+      </form> : <>
+        <label className="pg-picker-search">
+          <Search size={16} aria-hidden="true" />
+          <input className="pg-input" type="search" enterKeyHint="search" aria-label="搜索动作或器械" placeholder="搜索动作或器械"
+            value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <div className="pg-picker-categories" role="group" aria-label="训练类型">
+          {(["", ...trainingTypes] as const).map((type) => <button key={type} type="button" className="pg-chip small"
+            aria-pressed={category === type} onClick={() => { setCategory(type); setMuscle(""); }}>{type ? categoryLabels[type] : "全部"}</button>)}
+        </div>
+        <div className="pg-picker-tools">
+          <select className="pg-select" aria-label="筛选训练部位" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+            <option value="">全部部位</option>{muscles.map((group) => <option key={group}>{group}</option>)}
+          </select>
+          <button type="button" className="pg-btn ghost small"
+            onClick={() => setCustom({ name: q.trim().slice(0, 40), type: category || "力量训练", muscle: "全身" })}><Plus size={16} /> 自定义项目</button>
+        </div>
+        {error ? <div className="pg-msg" role="status">{error}</div> : null}
+        <div className="pg-picker-list">
+          {list.map((e) => <button type="button" key={e.id} onClick={() => onPick({
+            name: e.name, training_type: trainingTypes.find((type) => type === e.training_type) ?? "力量训练",
+            muscle_group: e.muscle_group, library: e
+          })}><span>{e.name}</span><small>{e.muscle_group} · {e.equipment}</small></button>)}
+          {!error && !list.length ? <div className="pg-empty" role="status">{all ? "没有找到项目" : "正在加载动作库…"}</div> : null}
+        </div>
+      </>}
     </section>
-  </div></Portal>;
+  </div>;
 }
 
 // ---------------------------------------------------------------------------

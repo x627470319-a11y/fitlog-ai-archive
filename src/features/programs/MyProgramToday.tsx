@@ -4,8 +4,8 @@ import { apiPath } from "@/lib/shared/basePath";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { useLocalToday } from "@/lib/client/useLocalToday";
 import { formatLocalDate } from "@/lib/shared/date";
-import { doseLabel, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
-import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
+import { doseLabel, programExerciseAmount, programExerciseMode, programExerciseType, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import type { Exercise, TrainingLog, TrainingPlanDraft } from "@/lib/shared/types";
 import { useOwnedPrograms } from "./useOwnedPrograms";
 import { muscleGroups } from "@/lib/shared/types";
 
@@ -14,8 +14,16 @@ const doseOf = (e: UserProgramExercise) => doseLabel(e);
 
 export type ProgramToday = {
   program: UserProgram; count: number; weekday: number; day: UserProgramDay | null; nextDay: { weekday: number; day: UserProgramDay } | null;
-  weekNo: number; plannedThisWeek: number; doneThisWeek: number; weekDates: string[]; recordedNames: Map<string, Set<string>>;
+  weekNo: number; plannedThisWeek: number; doneThisWeek: number; weekDates: string[]; recordedLogs: Map<string, TrainingLog[]>;
 };
+
+export function programExerciseRecorded(e: UserProgramExercise, logs?: TrainingLog[]) {
+  return Boolean(logs?.some(log =>
+    (log.exercise_name === e.exercise_name || log.exercise_name === e.display_name) &&
+    (!e.training_type || e.training_type === log.training_type) &&
+    (e.match !== "none" || !e.muscle_group || e.muscle_group === log.muscle_group)
+  ));
+}
 
 /** Pure: today's session and progress for one copied program. */
 export function programToday(program: UserProgram, count: number, logs: TrainingLog[], now = new Date()): ProgramToday {
@@ -34,33 +42,35 @@ export function programToday(program: UserProgram, count: number, logs: Training
     date.setDate(date.getDate() + offset);
     return formatLocalDate(date);
   });
-  const recordedNames = new Map<string, Set<string>>();
+  const recordedLogs = new Map<string, TrainingLog[]>();
   for (const log of logs) {
     if (log.date < weekDates[0] || log.date > weekDates[weekday]) continue;
-    const names = recordedNames.get(log.date) ?? new Set<string>();
-    names.add(log.exercise_name);
-    recordedNames.set(log.date, names);
+    const rows = recordedLogs.get(log.date) ?? [];
+    rows.push(log);
+    recordedLogs.set(log.date, rows);
   }
   const doneThisWeek = weekDates.filter((date, index) => {
-    const names = recordedNames.get(date);
-    return names && scheduledProgramDay(program.data, index)?.exercises.some(e => names.has(e.exercise_name) || names.has(e.display_name));
+    const rows = recordedLogs.get(date);
+    return rows && scheduledProgramDay(program.data, index)?.exercises.some(e => programExerciseRecorded(e, rows));
   }).length;
   const firstMonday = formatLocalDate(mondayOf(new Date(program.created_at || now)));
   // Compare calendar dates in whole weeks even if a daylight-saving change intervened.
   const weekNo = Math.max(1, (Date.parse(weekDates[0]) - Date.parse(firstMonday)) / (7 * 86400000) + 1);
-  return { program, count, weekday, day, nextDay, weekNo, plannedThisWeek: program.data.schedule.filter((v) => v !== null).length, doneThisWeek, weekDates, recordedNames };
+  return { program, count, weekday, day, nextDay, weekNo, plannedThisWeek: program.data.schedule.filter((v) => v !== null).length, doneThisWeek, weekDates, recordedLogs };
 }
 
 export function programExerciseDraft(e: UserProgramExercise, day: UserProgramDay, program: UserProgram, library: Exercise[], date: string): TrainingPlanDraft | null {
-  const lib = library.find((x) => x.id === e.exercise_id) ?? library.find((x) => x.name === e.exercise_name);
+  const lib = library.find(x => x.id === e.exercise_id) ?? (e.match !== "none" ? library.find(x => x.name === e.exercise_name) : undefined);
   const name = lib?.name || e.display_name || e.exercise_name;
   if (!name) return null;
-  const type = lib?.training_type ?? (/分钟/.test(e.reps_label) ? "有氧运动" : "力量训练");
-  const muscle = lib?.muscle_group ?? (muscleGroups.includes(day.focus) ? day.focus : "全身");
-  const timed = ["有氧运动", "拉伸"].includes(type) && /分钟/.test(e.reps_label);
+  const type = programExerciseType(e, lib);
+  const mode = programExerciseMode(e, lib);
+  const amount = programExerciseAmount(e, lib);
+  const muscle = e.muscle_group || lib?.muscle_group || (muscleGroups.includes(day.focus) ? day.focus : "全身");
   return {
-    date, training_type: type as TrainingType, muscle_group: muscle, exercise_name: name,
-    sets: 1, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
+    date, training_type: type, muscle_group: muscle, exercise_name: name,
+    sets: 1, reps: mode === "timed" ? 0 : amount, weight_kg: mode === "load" || mode === "reps" ? e.weight_kg ?? 0 : 0,
+    duration_minutes: mode === "timed" ? amount : 0,
     note: `来自燃记教练计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
   };
 }

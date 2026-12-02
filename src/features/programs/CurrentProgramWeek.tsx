@@ -5,13 +5,13 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import { ProgramWeekDays } from "./ProgramWeekDays";
-import { programExerciseDraft, type ProgramToday } from "./MyProgramToday";
-import type { Exercise, TrainingPlanDraft } from "@/lib/shared/types";
+import { programExerciseDraft, programExerciseRecorded, type ProgramToday } from "./MyProgramToday";
+import type { Exercise, TrainingLog, TrainingPlanDraft } from "@/lib/shared/types";
 import styles from "./CurrentProgramWeek.module.css";
 
 function ExerciseList({ day, completed, prepare, onRecord }: {
   day: UserProgramDay;
-  completed?: Set<string>;
+  completed?: TrainingLog[];
   onRecord: (draft: TrainingPlanDraft) => void;
   prepare: (exercise: UserProgramExercise, day: UserProgramDay) => TrainingPlanDraft | null;
 }) {
@@ -19,7 +19,7 @@ function ExerciseList({ day, completed, prepare, onRecord }: {
     <ol className={styles.exercises}>
       {day.exercises.map((exercise) => {
         const draft = prepare(exercise, day);
-        const done = completed?.has(exercise.display_name) || completed?.has(exercise.exercise_name);
+        const done = programExerciseRecorded(exercise, completed);
         return (
           <li key={exercise.uid}>
             <strong>
@@ -62,8 +62,8 @@ export function CurrentProgramWeek({ info, programs, pendingProgramId, onSelect,
   const day = scheduledProgramDay(program.data, weekday);
   const dayLabel = isToday ? "今天" : `周${WEEKDAY_LABELS[weekday]}`;
   const unscheduled = program.data.days.filter(d => !program.data.schedule.includes(d.day_index));
-  const completed = info.recordedNames.get(date);
-  const alreadyRecorded = (e: UserProgramExercise) => completed?.has(e.display_name) || completed?.has(e.exercise_name);
+  const completed = info.recordedLogs.get(date);
+  const alreadyRecorded = (e: UserProgramExercise) => programExerciseRecorded(e, completed);
   const doneCount = day?.exercises.filter(alreadyRecorded).length;
   const nextExercise = isToday && day ? day.exercises.find(e => !alreadyRecorded(e)) ?? day.exercises[0] : null;
   const todayDraft = day && nextExercise ? prepare(nextExercise, day) : null;

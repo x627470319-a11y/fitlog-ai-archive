@@ -20,11 +20,11 @@ import { apiPath } from "@/lib/shared/basePath";
 import { useLocalToday } from "@/lib/client/useLocalToday";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
-import { doseLabel, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
+import { doseLabel, programExerciseMode, programExerciseType, programExerciseAmount, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
 import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
 import { dayShortLabel, ExerciseDemoSheet, type ExerciseDemoTarget } from "@/features/programs/ui";
-import { DEFAULT_EQUIPMENT, type DemoSet, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
+import { DEFAULT_EQUIPMENT, type DemoSet, type GymAction, type GymEquipment, type GymLogMode, type GymMachine, type GymMuscleFilterId } from "./demo";
 import { defaultAmountForMode, formatSetLoad } from "@/lib/shared/trainingMode";
 import { actionMatchesMuscleFilter, resolveSubMuscle } from "./catalog";
 import { MuscleNavigator } from "./MuscleNavigator";
@@ -47,18 +47,19 @@ import "./gym-mobile.css";
 
 const STEP_CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
 
+function matchesProgramAction(ex: UserProgramExercise, action: GymAction) {
+  if (ex.exercise_id != null) return action.id === String(ex.exercise_id);
+  // Newly authored custom activities have an explicit type and no library identity.
+  if (ex.training_type) return false;
+  return action.name === ex.exercise_name || action.name === ex.display_name;
+}
+
 function findEquipmentForProgramExercise(ex: UserProgramExercise, catalog: GymEquipment[]): GymEquipment | undefined {
   if (ex.gym_equipment_id) {
     const direct = catalog.find(g => g.id === ex.gym_equipment_id);
     if (direct) return direct;
   }
-  const groups = catalog.filter(g =>
-    g.actions.some(a =>
-      (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
-      a.name === ex.exercise_name ||
-      a.name === ex.display_name
-    )
-  );
+  const groups = catalog.filter(g => g.actions.some(action => matchesProgramAction(ex, action)));
   return groups.find(g => g.id !== "bench") ?? groups[0];
 }
 
@@ -68,34 +69,12 @@ function findPlacedMachineForExercise(ex: UserProgramExercise, machines: GymMach
     const direct = machines.find(m => baseId(m.id) === eq.id || m.id === eq.id);
     if (direct) return direct;
   }
-  return machines.find(m =>
-    m.actions.some(a =>
-      (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
-      a.name === ex.exercise_name ||
-      a.name === ex.display_name
-    )
-  );
-}
-
-/** Log mode (load / reps / hold / timed) of a program exercise, read from the exercise data (equipment 自重 → reps). */
-function findActionModeForExercise(ex: UserProgramExercise, machines: readonly GymMachine[], catalog: readonly GymEquipment[]): GymLogMode {
-  const match = (a: GymEquipment["actions"][number]) =>
-    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) || a.name === ex.exercise_name || a.name === ex.display_name;
-  const action = machines.flatMap(m => m.actions).find(match) ?? catalog.flatMap(m => m.actions).find(match);
-  if (!action) return "load";
-  return action.mode ?? (action.timed ? "timed" : "load");
-}
-
-/** The library action (name, muscle group, equipment) behind a program exercise: placed machines first, then the catalog. */
-function findActionForExercise(ex: UserProgramExercise, machines: readonly GymMachine[], catalog: readonly GymEquipment[]) {
-  const match = (a: GymEquipment["actions"][number]) =>
-    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) || a.name === ex.exercise_name || a.name === ex.display_name;
-  return machines.flatMap(m => m.actions).find(match) ?? catalog.flatMap(m => m.actions).find(match);
+  return machines.find(m => m.actions.some(action => matchesProgramAction(ex, action)));
 }
 
 /** Label for a move that has no placed station: bodyweight / hold moves are 自重 · 徒手, anything else 自选器械. */
 function fallbackStationName(mode: GymLogMode) {
-  return mode === "load" ? "自选器械" : "自重 · 徒手";
+  return mode === "timed" ? "自主训练" : mode === "load" ? "自选器械" : "自重 · 徒手";
 }
 
 /** "上次训练" text from the user's real logs (newest first). Prior days first, else today's latest set; null when never logged. */
@@ -112,18 +91,8 @@ function lastSetTextFromLogs(logs: readonly TrainingLog[], names: readonly strin
   return prior ? `上次训练：${text}` : `上一组：${text}`;
 }
 
-/** Stand-in station for a bodyweight move whose station is not in the catalog (only id/name/kind/actions are read). */
-function bodyweightStation(name: string): GymEquipment {
-  return { id: "bodyweight", kind: "mat", name: name || "自重 · 徒手", note: "", size: { width: 0, height: 0, depth: 0 }, actions: [] };
-}
-
-function findActionIdForExercise(ex: UserProgramExercise, machine: GymMachine): string | undefined {
-  const match = machine.actions.find(a =>
-    (ex.exercise_id !== null && a.id === String(ex.exercise_id)) ||
-    a.name === ex.exercise_name ||
-    a.name === ex.display_name
-  );
-  return match?.id ?? machine.actions[0]?.id;
+function standaloneStation(step: MinimalStepItem): GymEquipment {
+  return { id: step.machineId, kind: "generic", name: step.machineName, note: "", size: { width: 0, height: 0, depth: 0 }, actions: [] };
 }
 
 function getDefaultActionForMachine(
@@ -134,7 +103,7 @@ function getDefaultActionForMachine(
   if (activeDay) {
     for (const ex of activeDay.exercises) {
       const m = machine.actions.find(
-        a => (ex.exercise_id !== null && String(ex.exercise_id) === a.id) || a.name === ex.exercise_name || a.name === ex.display_name
+        a => matchesProgramAction(ex, a)
       );
       if (m) return m;
     }
@@ -143,7 +112,7 @@ function getDefaultActionForMachine(
     for (const d of activeProgram.data.days) {
       for (const ex of d.exercises) {
         const m = machine.actions.find(
-          a => (ex.exercise_id !== null && String(ex.exercise_id) === a.id) || a.name === ex.exercise_name || a.name === ex.display_name
+          a => matchesProgramAction(ex, a)
         );
         if (m) return m;
       }
@@ -654,7 +623,7 @@ export function GymPrototype() {
     if (m) {
       setSelectedId(m.id);
       setFocusId(m.id);
-      const actId = findActionIdForExercise(firstUnfinished, m);
+      const actId = m.actions.find(action => matchesProgramAction(firstUnfinished, action))?.id;
       if (actId) pickAction(m.id, actId);
     }
   }, [activeDay, library.loading, machines, library.catalog, getTodaySetsForExercise, pickAction]);
@@ -820,14 +789,20 @@ export function GymPrototype() {
         targetMachine = placed.find(m => baseId(m.id) === eq.id || m.id === eq.id);
       }
     }
-    if (targetMachine) {
+    const action = targetMachine?.actions.find(a => matchesProgramAction(ex, a));
+    if (targetMachine && action) {
       setSelectedId(targetMachine.id);
       setFocusId(targetMachine.id);
-      const actId = findActionIdForExercise(ex, targetMachine);
-      if (actId) pickAction(targetMachine.id, actId);
+      pickAction(targetMachine.id, action.id);
       setEditMessage(`正在跟练：${ex.display_name}（${doseLabel(ex)}）`);
+    } else {
+      const index = activeDay?.exercises.findIndex(step => step.uid === ex.uid) ?? -1;
+      if (index >= 0) {
+        setMinimalStepIdx(index);
+        setMinimalMode(true);
+      }
     }
-  }, [machines, library, catalogById, pickAction]);
+  }, [machines, library, catalogById, pickAction, activeDay]);
 
   const triggerRestFinishedFeedback = useCallback((finishedTimer: NonNullable<typeof restTimer>) => {
     if (restAlertEnabled) {
@@ -927,11 +902,7 @@ export function GymPrototype() {
     if (!activeProgram || !activeDay || !selected) return null;
     const currentAction = selected.actions.find(a => a.id === effectiveActionId) ?? defaultSelectedAction ?? selected.actions[0];
     if (!currentAction) return null;
-    const stepIndex = activeDay.exercises.findIndex(ex =>
-      (ex.exercise_id !== null && String(ex.exercise_id) === currentAction.id) ||
-      ex.exercise_name === currentAction.name ||
-      ex.display_name === currentAction.name
-    );
+    const stepIndex = activeDay.exercises.findIndex(ex => matchesProgramAction(ex, currentAction));
     if (stepIndex >= 0) {
       const ex = activeDay.exercises[stepIndex];
       const nextEx = activeDay.exercises[stepIndex + 1] ?? null;
@@ -939,11 +910,7 @@ export function GymPrototype() {
     }
     for (const d of activeProgram.data.days) {
       if (d.day_index === activeDay.day_index) continue;
-      const otherActionIdx = d.exercises.findIndex(ex =>
-        (ex.exercise_id !== null && String(ex.exercise_id) === currentAction.id) ||
-        ex.exercise_name === currentAction.name ||
-        ex.display_name === currentAction.name
-      );
+      const otherActionIdx = d.exercises.findIndex(ex => matchesProgramAction(ex, currentAction));
       if (otherActionIdx >= 0) {
         const ex = d.exercises[otherActionIdx];
         const nextEx = d.exercises[otherActionIdx + 1] ?? null;
@@ -1020,7 +987,7 @@ export function GymPrototype() {
       const set = new Set<string>();
       for (const ex of exList) {
         for (const a of m.actions) {
-          if ((ex.exercise_id !== null && String(ex.exercise_id) === a.id) || ex.exercise_name === a.name || ex.display_name === a.name) {
+          if (matchesProgramAction(ex, a)) {
             set.add(a.id);
           }
         }
@@ -1037,7 +1004,7 @@ export function GymPrototype() {
     const exList = activeProgram.data.days.flatMap(d => d.exercises);
     for (const ex of exList) {
       for (const a of selected.actions) {
-        if ((ex.exercise_id !== null && String(ex.exercise_id) === a.id) || ex.exercise_name === a.name || ex.display_name === a.name) {
+        if (matchesProgramAction(ex, a)) {
           set.add(a.id);
         }
       }
@@ -1063,9 +1030,9 @@ export function GymPrototype() {
     setSaveInFlight.current = true;
     try {
     const { machine, actionId, actionName, mode, weight, reps, minutes, seconds, progEx } = payload;
-    const machineAction = machine.actions.find(a => a.id === actionId && a.name === actionName)
-      ?? machine.actions.find(a => a.name === actionName || (progEx && a.name === progEx.exercise_name));
-    const muscleGroup = payload.muscleGroup || machineAction?.muscleGroup || ZONE_LABELS[gymAsset(machine.kind).zone] || "全身";
+    const machineAction = progEx ? machine.actions.find(a => matchesProgramAction(progEx, a))
+      : machine.actions.find(a => a.id === actionId && a.name === actionName) ?? machine.actions.find(a => a.name === actionName);
+    const muscleGroup = progEx?.muscle_group || payload.muscleGroup || machineAction?.muscleGroup || ZONE_LABELS[gymAsset(machine.kind).zone] || "全身";
     ensureWorkoutSessionStarted();
     const owner = accountOwner();
     const res = await fetch(apiPath(`/training/logs?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), {
@@ -1073,7 +1040,7 @@ export function GymPrototype() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         date: todayLocalDate(),
-        training_type: mode === "timed" ? "有氧运动" : "力量训练",
+        training_type: progEx ? programExerciseType(progEx, machineAction?.exercise) : (machineAction?.trainingType ?? (mode === "timed" ? "有氧运动" : "力量训练")),
         muscle_group: muscleGroup,
         exercise_name: progEx?.exercise_name || actionName,
         sets: 1,
@@ -1147,25 +1114,25 @@ export function GymPrototype() {
     if (activeDay && activeDay.exercises.length > 0) {
       return activeDay.exercises.map((ex, idx) => {
         const pm = findPlacedMachineForExercise(ex, machines, library.catalog);
-        const mode = findActionModeForExercise(ex, machines, library.catalog);
-        // Not placed in the venue: use the exercise's own station from the catalog, else 自重 · 徒手 — never another machine.
         const station = pm ?? findEquipmentForProgramExercise(ex, library.catalog);
-        const action = findActionForExercise(ex, machines, library.catalog);
+        const action = station?.actions.find(a => matchesProgramAction(ex, a));
+        const mode = programExerciseMode(ex, action?.exercise);
+        const amount = programExerciseAmount(ex, action?.exercise);
         return {
           id: ex.uid || String(idx),
           name: ex.display_name || ex.exercise_name,
           exerciseName: ex.exercise_name,
-          machineId: station?.id ?? (mode === "load" ? "row" : "bodyweight"),
+          machineId: station?.id ?? `standalone-${activeProgram?.id}-${activeDay.day_index}-${ex.uid}`,
           machineName: station?.name ?? fallbackStationName(mode),
-          muscleGroup: action?.muscleGroup || null,
+          muscleGroup: ex.muscle_group || action?.muscleGroup || "全身",
           lastSetText: lastSetTextFromLogs(trainingLogs, [ex.exercise_name, ex.display_name], mode, todayStr),
-          muscleBadge: activeDay.focus || pm?.name || "今日训练",
+          muscleBadge: ex.muscle_group || activeDay.focus || pm?.name || "今日训练",
           targetSets: ex.sets || 3,
           doneSets: getTodaySetsForExercise(ex),
-          targetReps: String(ex.reps || "8-12"),
+          targetReps: String(amount),
           mode,
           defaultWeight: mode === "load" ? getLastWeightForAction(ex.exercise_name, ex.weight_kg) : 0,
-          defaultReps: defaultAmountForMode(mode, ex.reps),
+          defaultReps: amount,
           coachNote: ex.note || "",
         };
       });
@@ -1232,7 +1199,7 @@ export function GymPrototype() {
   const currentMinimalStep = minimalSteps[minimalStepIdx] ?? null;
   const prescription = activeDay?.exercises[minimalStepIdx];
   const minimalStepKey = currentMinimalStep ? JSON.stringify([activeProgramId, activeDay?.day_index,
-    currentMinimalStep.id, currentMinimalStep.name, currentMinimalStep.mode, prescription?.reps, prescription?.weight_kg]) : "";
+    currentMinimalStep.id, currentMinimalStep.name, currentMinimalStep.mode, prescription?.reps, prescription?.reps_label, prescription?.duration_minutes, prescription?.weight_kg]) : "";
   useEffect(() => {
     if (!currentMinimalStep) return;
     setMinimalWeight(currentMinimalStep.defaultWeight);
@@ -1250,8 +1217,9 @@ export function GymPrototype() {
       .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "") || a.id - b.id);
     const out: Array<{ setNum: number; mode: GymLogMode; weight: number; reps: number; timeLabel: string; exerciseName: string }> = [];
     for (const l of today) {
-      const mode: GymLogMode = modeByName.get(l.exercise_name)
-        ?? (l.training_type === "有氧运动" || (l.duration_minutes > 0 && !l.reps) ? "timed" : l.weight_kg > 0 ? "load" : "reps");
+      const mode: GymLogMode = l.duration_minutes > 0 && !l.reps ? "timed"
+        : l.training_type === "拉伸" ? "hold"
+        : modeByName.get(l.exercise_name) ?? (l.weight_kg > 0 ? "load" : "reps");
       const n = Math.max(1, l.sets || 1);
       for (let k = 0; k < n; k++) {
         out.push({
@@ -1301,14 +1269,12 @@ export function GymPrototype() {
 
   if (minimalMode) {
     const curStep = minimalSteps[minimalStepIdx] ?? minimalSteps[0];
-    // The step's own station: placed instance, else the catalog entry, else a bodyweight pseudo-station.
-    // (Falling back to machines[0] made 俯卧撑 log as 坐姿划船机 / 固定器械.)
+    // Unmapped plan activities can be logged directly, including when the room is empty.
     const targetMachine: GymEquipment | undefined =
       machines.find(m => m.id === curStep?.machineId)
       ?? machines.find(m => baseId(m.id) === curStep?.machineId)
       ?? (curStep ? catalogById.get(curStep.machineId) : undefined)
-      ?? (curStep && (curStep.mode ?? "load") !== "load" ? bodyweightStation(curStep.machineName) : undefined)
-      ?? machines[0];
+      ?? (curStep ? standaloneStation(curStep) : undefined);
     const minimalReady = !library.loading && !library.error && Boolean(targetMachine);
     return (
       <div className="page-stack gym-page is-minimal-mode" data-motion={animate}>
@@ -1416,7 +1382,7 @@ export function GymPrototype() {
               muscleBadge: sub ? `${sub.category} · ${sub.subMuscleLabel}` : (action?.muscleGroup || "自选动作"),
               targetSets: 3,
               doneSets: getTodaySetsForActionName(name),
-              targetReps: "8-12",
+              targetReps: String(defaultAmountForMode(newMode)),
               mode: newMode,
               defaultWeight: newMode === "load" ? 20 : 0,
               defaultReps: defaultAmountForMode(newMode),
@@ -2142,7 +2108,8 @@ function MachinePanel({
 
   const action = machine.actions.find(item => item.id === actionId) ?? sortedActions[0] ?? machine.actions[0];
   const progEx = stepContext?.ex ?? null;
-  const doseMode = action?.mode ?? (action?.timed ? "timed" : "load");
+  const doseMode = progEx ? programExerciseMode(progEx, action?.exercise) : (action?.mode ?? "load");
+  const doseAmount = progEx ? programExerciseAmount(progEx, action?.exercise) : defaultAmountForMode(doseMode);
   const [weight, setWeight] = useState(() => String(getLastWeight(action?.name ?? "", progEx?.weight_kg)));
   const [reps, setReps] = useState(() => String(progEx?.reps || 10));
   const [minutes, setMinutes] = useState("5");
@@ -2159,13 +2126,13 @@ function MachinePanel({
   useEffect(() => {
     if (!action) return;
     setWeight(String(getLastWeight(action.name, progEx?.weight_kg)));
-    const amount = String(defaultAmountForMode(doseMode, progEx?.reps));
+    const amount = String(doseAmount);
     if (doseMode === "timed") setMinutes(amount);
     else if (doseMode === "hold") setSeconds(amount);
     else setReps(amount);
     // Preserve the lifter's input when a focus refresh returns the same prescription.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [action?.id, stepContext?.program.id, progEx?.uid, doseMode, progEx?.weight_kg, progEx?.reps]);
+  }, [action?.id, stepContext?.program.id, progEx?.uid, doseMode, doseAmount, progEx?.weight_kg]);
 
   const availableCoachVideos = useMemo(() => {
     const names: string[] = [];
@@ -2210,7 +2177,7 @@ function MachinePanel({
     });
   }
 
-  const mode = action.mode ?? (action.timed ? "timed" : "load");
+  const mode = doseMode;
   const demo = demoSpec(demoName);
   const doneSetsToday = progEx ? getTodaySets(progEx) : getTodaySetsByName(action.name);
   const nextSetNum = progEx ? Math.min(doneSetsToday + 1, progEx.sets) : doneSetsToday + 1;
@@ -2444,7 +2411,7 @@ function MachinePanel({
           <div className="gym-prog-card-body">
             <h4>{progEx.display_name}</h4>
             <p className="gym-prog-card-dose">
-              目标 {progEx.sets}组 × {progEx.reps}次 · 休 {progEx.rest_seconds}s
+              目标 {doseLabel(progEx)} · 休 {progEx.rest_seconds}s
             </p>
           </div>
 

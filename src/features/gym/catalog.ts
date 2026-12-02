@@ -1,5 +1,5 @@
 import { detailedKind } from "./equipmentKinds";
-import type { Exercise } from "@/lib/shared/types";
+import { trainingTypes, type Exercise } from "@/lib/shared/types";
 import { hasRealExerciseMedia, reviewedDemoCard } from "@/lib/shared/exerciseDemo";
 import { type GymAction, type GymEquipment, type GymLogMode, type GymMuscleFilterId, type MachineKind } from "./demo";
 import { gymAsset } from "./assets";
@@ -254,7 +254,7 @@ export function gymLogMode(exercise: Pick<Exercise, "equipment" | "training_type
   const suggested = exercise.suggested_reps ?? "";
   const bodyweight = exercise.equipment.trim() === "自重";
   if (/秒/.test(suggested) && !/次|分钟/.test(suggested)) return "hold";
-  if (["有氧运动", "拉伸"].includes(exercise.training_type)) return "timed";
+  if (["有氧运动", "无氧运动", "拉伸"].includes(exercise.training_type)) return "timed";
   if (bodyweight) return "reps";
   return "load";
 }
@@ -293,12 +293,13 @@ export function buildGymCatalog(exercises: readonly Exercise[]): GymEquipment[] 
         id: String(exercise.id),
         name: exercise.name,
         image: hasRealExerciseMedia(card) ? card : undefined,
-        timed: ["有氧运动", "拉伸"].includes(exercise.training_type),
+        timed: ["有氧运动", "无氧运动", "拉伸"].includes(exercise.training_type),
         mode: gymLogMode(exercise),
         steps: exercise.steps,
         muscleGroup: exercise.muscle_group,
         equipment: exercise.equipment,
-        trainingType: exercise.training_type,
+        trainingType: trainingTypes.find(type => type === exercise.training_type),
+        exercise,
       });
     }
   }

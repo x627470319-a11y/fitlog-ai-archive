@@ -7,12 +7,13 @@ import { getAvailableCoachDemoUrl } from "@/lib/server/exerciseMedia";
 import { upsertProgram } from "@/lib/server/programsDb";
 import { buildGymCatalog } from "@/features/gym/catalog";
 import {
-  PROGRAMS_FEATURE, normalizeSchedule, parseProgramInput, publishProblem, userProgramFromDetail,
+  MAX_USER_PROGRAM_DAYS, MAX_USER_PROGRAM_EXERCISES, PROGRAMS_FEATURE, normalizeSchedule, parseProgramInput, publishProblem, userProgramFromDetail,
   type CoachAdmin, type CoachPublic, type ExerciseMatch, type ProgramAdminRow, type ProgramDetail, type ProgramExerciseResolved,
   type ProgramInput, type ProgramLicenseStatus, type ProgramSummary, type ProgramVisibility, type UserProgram, type UserProgramData,
   licenseStatuses, visibilities
 } from "@/lib/shared/programs";
-import type { Exercise, PublicUser } from "@/lib/shared/types";
+import { muscleGroups, trainingTypes, type Exercise, type PublicUser, type TrainingType } from "@/lib/shared/types";
+import { TRAINING_LIMITS, TRAINING_TEXT_LIMITS } from "@/lib/shared/limits";
 
 // ---------------------------------------------------------------------------
 // Feature flag: 燃记教练计划 is internal-test only. Admins + an admin-managed allowlist.
@@ -231,9 +232,10 @@ function toUserProgram(r: UserProgramRow): UserProgram {
     days: (Array.isArray(raw.days) ? raw.days : []).map((d) => ({
       ...d,
       exercises: (Array.isArray(d.exercises) ? d.exercises : []).map((e) => {
-        const lib = (typeof e.exercise_id === "number" ? byId.get(e.exercise_id) : undefined) ?? (e.exercise_name ? library.byName.get(e.exercise_name) : undefined);
-        const coachDemo = isCoachA ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "", allowCoachRealVideo) : "";
-        const reviewedCard = reviewedDemoCard(e.display_name);
+        const custom = e.exercise_id === null && e.match === "none" && Boolean(e.training_type && e.exercise_name);
+        const lib = byId.get(e.exercise_id ?? 0) ?? (!custom && e.exercise_name ? library.byName.get(e.exercise_name) : undefined);
+        const coachDemo = isCoachA && !custom ? getAvailableCoachDemoUrl(e.display_name, e.exercise_name || lib?.name || "", allowCoachRealVideo) : "";
+        const reviewedCard = custom ? undefined : reviewedDemoCard(e.display_name);
         const cardUrl = reviewedCard ?? lib?.demo_media_url ?? e.card_media_url ?? "";
         const rawFallback = e.demo_media_url || "";
         const fallbackDemo = !allowCoachRealVideo
@@ -242,6 +244,8 @@ function toUserProgram(r: UserProgramRow): UserProgram {
         const keyPoints = Array.isArray(e.key_points) && e.key_points.length ? e.key_points : (lib?.steps ? [lib.steps] : []);
         return {
           ...e,
+          ...(lib?.training_type && trainingTypes.includes(lib.training_type as TrainingType) ? { training_type: lib.training_type as TrainingType } : {}),
+          ...(lib?.muscle_group ? { muscle_group: lib.muscle_group } : {}),
           demo_media_url: reviewedCard ?? (coachDemo || cardUrl || fallbackDemo || ""),
           card_media_url: cardUrl,
           key_points: keyPoints
@@ -329,28 +333,44 @@ export function updateUserProgram(userId: number, id: number, body: { title?: un
     const raw = body.data as Partial<UserProgramData>;
     if (!raw || !Array.isArray(raw.days) || !raw.days.length) throw new Error("计划里至少要有 1 个训练日。");
     let n = 0;
-    const days = raw.days.slice(0, 7).map((d, i) => {
-      const exercises = Array.isArray(d?.exercises) ? d.exercises.slice(0, 20) : [];
+    if (raw.days.length > MAX_USER_PROGRAM_DAYS) throw new Error(`一份计划最多可保存 ${MAX_USER_PROGRAM_DAYS} 个训练日，请合并或移除多余的训练日。`);
+    const days = raw.days.map((d, i) => {
+      const exercises = Array.isArray(d?.exercises) ? d.exercises : [];
+      if (exercises.length > MAX_USER_PROGRAM_EXERCISES) throw new Error(`第 ${i + 1} 个训练日最多可保存 ${MAX_USER_PROGRAM_EXERCISES} 个动作，请移除多余的动作。`);
       return {
         day_index: Number.isInteger(d?.day_index) ? d.day_index : i + 1,
         title: String(d?.title ?? `训练日 ${i + 1}`).slice(0, 40), focus: String(d?.focus ?? "").slice(0, 80),
         exercises: exercises.map((e) => {
-          const lib = typeof e?.exercise_id === "number" ? byId.get(e.exercise_id) : undefined;
+          const lib = typeof e?.exercise_id === "number" ? byId.get(e.exercise_id) ?? library.byName.get(e.exercise_name) : undefined;
           const num = (v: unknown, lo: number, hi: number, fb: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fb);
-          const name = String(e?.display_name ?? "").trim().slice(0, 40) || lib?.name || "";
+          const name = String(e?.display_name ?? "").trim() || lib?.name || "";
           if (!name) throw new Error("动作名称不能为空。");
+          if (name.length > TRAINING_TEXT_LIMITS.exercise_name) throw new Error(`动作名称最多 ${TRAINING_TEXT_LIMITS.exercise_name} 个字。`);
+          const type = lib?.training_type ?? e.training_type;
+          if (type !== undefined && !trainingTypes.includes(type as TrainingType)) throw new Error("请选择有效的训练类型。");
+          const muscle = lib?.muscle_group ?? e.muscle_group;
+          if (!lib && muscle !== undefined && !muscleGroups.includes(muscle)) throw new Error("请选择有效的训练部位。");
+          const minutes = e.duration_minutes;
+          if (minutes !== undefined && (!Number.isFinite(minutes) || minutes < 1 || minutes > TRAINING_LIMITS.duration_minutes.max)) {
+            throw new Error(`计划时长须在 1 到 ${TRAINING_LIMITS.duration_minutes.max} 分钟之间。`);
+          }
           return {
-            uid: String(e?.uid || `e${++n}`).slice(0, 20), display_name: name, exercise_name: lib?.name ?? "", exercise_id: lib?.id ?? null,
+            uid: String(e?.uid || `e${++n}`).slice(0, 20), display_name: name, exercise_name: lib?.name ?? (type ? name : ""), exercise_id: lib?.id ?? null,
             match: (lib ? (e?.match && e.match !== "none" ? e.match : "exact") : "none") as ExerciseMatch,
             sets: Math.round(num(e?.sets, 1, 20, 3)), reps: Math.round(num(e?.reps, 0, 200, 10)), reps_label: String(e?.reps_label ?? "").slice(0, 120),
             weight_kg: e?.weight_kg === null || e?.weight_kg === undefined ? null : num(e.weight_kg, 0, 500, 0),
             rest_seconds: Math.round(num(e?.rest_seconds, 0, 900, 0)), note: String(e?.note ?? "").slice(0, 300),
+            ...(type ? { training_type: type as TrainingType } : {}),
+            ...(muscle ? { muscle_group: muscle } : {}),
+            ...(minutes !== undefined && (type === "有氧运动" || type === "无氧运动") ? { duration_minutes: minutes } : {}),
             ...(typeof e?.gym_equipment_id === "string" && e.gym_equipment_id ? { gym_equipment_id: e.gym_equipment_id.slice(0, 80) } : {})
           };
         })
       };
     });
-    data = { schedule: normalizeSchedule(raw.schedule, days.map((d) => d.day_index)), days };
+    const indexes = days.map(d => d.day_index);
+    if (new Set(indexes).size !== indexes.length) throw new Error("训练日编号重复，请刷新后重试。");
+    data = { schedule: normalizeSchedule(raw.schedule, indexes), days };
   }
   const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 40) : current.title;
   const now = new Date(Math.max(Date.now(), Date.parse(current.updated_at) + 1)).toISOString();

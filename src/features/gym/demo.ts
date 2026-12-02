@@ -1,3 +1,4 @@
+import type { Exercise, TrainingType } from "@/lib/shared/types";
 import type { DetailedKind } from "./equipmentKinds";
 // Scene configuration only. Actions are read from the existing exercise library.
 export type MachineKind = "dumbbells" | "bench" | "squat" | "smith" | "lat" | "row" | "cable" | "treadmill" | "generic" | "mat" | "pullup" | DetailedKind;
@@ -13,7 +14,8 @@ export type GymAction = {
   steps: string;
   muscleGroup?: string;
   equipment?: string;
-  trainingType?: string;
+  trainingType?: TrainingType;
+  exercise?: Exercise;
 };
 export type GymEquipment = { id: string; kind: MachineKind; name: string; note: string; size: { width: number; height: number; depth: number }; actions: GymAction[] };
 /** A piece of equipment resolved onto the shared grid (world metres, room centred at 0,0). */

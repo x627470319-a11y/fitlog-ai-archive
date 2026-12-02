@@ -1,4 +1,6 @@
 // 燃记教练计划（program library）shared types + pure helpers. No server / DOM imports.
+import { defaultAmountForMode, trainingLogMode } from "./trainingMode";
+import { trainingTypes, type Exercise, type TrainingType } from "./types";
 
 export type ProgramLicenseStatus = "original" | "authorized" | "pending" | "revoked";
 export type ProgramVisibility = "hidden" | "internal" | "public";
@@ -95,11 +97,17 @@ export type ProgramDetail = ProgramSummary & {
 export type ProgramAdminRow = ProgramSummary & { coach_slug: string | null; license_note: string; sort_order: number; is_builtin: boolean; admin_locked: boolean };
 
 // ---------- user copy ----------
+export const MAX_USER_PROGRAM_DAYS = 14;
+export const MAX_USER_PROGRAM_EXERCISES = 20;
+
 export type UserProgramExercise = {
   uid: string;
   display_name: string;
   exercise_name: string;
   exercise_id: number | null;
+  training_type?: TrainingType;
+  muscle_group?: string;
+  duration_minutes?: number;
   match: ExerciseMatch;
   sets: number;
   reps: number;
@@ -136,11 +144,50 @@ export function programGymHref(id: number) {
   return `/training/gym?mode=program&programId=${id}`;
 }
 
+type ExercisePrescription = Pick<UserProgramExercise, "reps" | "reps_label" | "training_type" | "duration_minutes">;
+type PrescriptionLibraryExercise = Pick<Exercise, "training_type" | "suggested_reps" | "equipment">;
+
+// Match a dose, never an incidental rest interval inside a coach's instructions.
+function durationLabel(label = "") {
+  return /^(?:每侧|每边|约)?\s*(\d+(?:\.\d+)?)(?:\s*[-–—~至到]\s*\d+(?:\.\d+)?)?\s*(分钟|秒)/.exec(label.trim());
+}
+
+export function programExerciseType(e: ExercisePrescription, libraryExercise?: Pick<Exercise, "training_type"> | null): TrainingType {
+  const type = e.training_type ?? libraryExercise?.training_type;
+  if (trainingTypes.includes(type as TrainingType)) return type as TrainingType;
+  const unit = durationLabel(e.reps_label)?.[2];
+  if (e.duration_minutes || unit === "分钟") return "有氧运动";
+  return unit === "秒" ? "拉伸" : "力量训练";
+}
+
+export function programExerciseMode(e: ExercisePrescription, libraryExercise?: PrescriptionLibraryExercise | null) {
+  const type = programExerciseType(e, libraryExercise);
+  if (type === "力量训练" && durationLabel(e.reps_label)?.[2] === "秒") return "hold";
+  return trainingLogMode(type, libraryExercise);
+}
+
+export function programExerciseAmount(e: ExercisePrescription, libraryExercise?: PrescriptionLibraryExercise | null) {
+  const mode = programExerciseMode(e, libraryExercise);
+  if (mode === "timed" && e.duration_minutes && e.duration_minutes > 0) return e.duration_minutes;
+  const label = durationLabel(e.reps_label);
+  if (label && (mode === "timed" || mode === "hold")) {
+    const seconds = Number(label[1]) * (label[2] === "分钟" ? 60 : 1);
+    if (seconds > 0) return mode === "timed" ? seconds / 60 : seconds;
+  }
+  return defaultAmountForMode(mode, e.reps);
+}
+
 /** Readable 「组 × 次」: labels that already describe their own sets (e.g. 「3 组 × 12 + 1 组休息暂停…」) are shown as-is. */
-export function doseLabel(e: { sets: number; reps: number; reps_label?: string }) {
+export function doseLabel(e: { sets: number; reps: number; reps_label?: string; training_type?: string; duration_minutes?: number }) {
   const label = (e.reps_label ?? "").trim();
+  const numericLabel = /^[\d–\-]+$/.test(label || String(e.reps));
+  if (e.duration_minutes || ((e.training_type === "有氧运动" || e.training_type === "无氧运动") && numericLabel)) {
+    const amount = e.duration_minutes || label || defaultAmountForMode("timed", e.reps);
+    return `${e.sets > 1 ? e.sets + " 组 × " : ""}${amount} 分钟`;
+  }
   if (label && /组/.test(label)) return label;
-  return `${e.sets} 组 × ${label || e.reps}${/^[\d–\-]+$/.test(label || String(e.reps)) ? " 次" : ""}`;
+  const unit = numericLabel ? (e.training_type === "拉伸" ? " 秒" : " 次") : "";
+  return `${e.sets} 组 × ${label || e.reps}${unit}`;
 }
 
 export function normalizeSchedule(value: unknown, dayIndexes: number[]): (number | null)[] {

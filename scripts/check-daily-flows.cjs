@@ -82,6 +82,24 @@ function load(file, append='') {
  const d=program.programExerciseDraft(e,legs,plan,[{id:1,name:'腿举',training_type:'力量训练',muscle_group:'腿'}],current.weekDates[0]);
  assert.equal(d.date,'2026-11-30','the selected Monday must not turn into Wednesday when recording');
  assert.equal(d.sets,1,'single set button must create one set');assert.equal(d.reps,12);
+ const shared = load('src/lib/shared/programs.ts');
+ const draftFor = (exercise, library=[]) => program.programExerciseDraft(exercise, legs, plan, library, current.weekDates[0]);
+ const custom = {...e,exercise_id:null,match:'none',exercise_name:'间歇练习',display_name:'间歇练习',training_type:'无氧运动',muscle_group:'全身',duration_minutes:12,reps:0};
+ const timed = draftFor(custom,[{id:123,name:custom.exercise_name,training_type:'力量训练',muscle_group:'胸'}]);
+ assert.equal(timed.duration_minutes,12);assert.equal(timed.reps,0);assert.equal(timed.weight_kg,0);assert.equal(timed.training_type,'无氧运动');assert.equal(timed.muscle_group,'全身');
+ assert.equal(program.programExerciseRecorded(custom,[{...timed,training_type:'力量训练'}]),false);
+ assert.equal(program.programExerciseRecorded(custom,[{...timed,muscle_group:'腿'}]),false);
+ assert.equal(program.programExerciseRecorded(custom,[timed]),true);
+ const treadmill = {...e,exercise_name:'跑步机',training_type:'有氧运动',reps:1,reps_label:'20 分钟'};
+ assert.equal(draftFor(treadmill).duration_minutes,20,'old timed label overrides placeholder rep');
+ assert.equal(draftFor({...treadmill,reps_label:'30 秒'}).duration_minutes,0.5);
+ const stretch = {...e,training_type:'拉伸',reps:30,reps_label:'每侧 30 秒'};
+ assert.equal(draftFor(stretch).reps,30);assert.equal(draftFor(stretch).duration_minutes,0);
+ assert.equal(shared.programExerciseMode({...stretch,training_type:'力量训练'}),'hold','known strength hold without hydrated library');
+ assert.equal(shared.programExerciseMode({...stretch,training_type:undefined}),'hold','legacy seconds without library');
+ assert.equal(shared.programExerciseMode({...e,reps_label:'3 组 × 12 次，歇 5 秒再做 5 次'}),'load');
+ assert.equal(draftFor({...e,weight_kg:8},[{id:1,name:'腿举',training_type:'力量训练',equipment:'自重'}]).weight_kg,8);
+ console.log('PASS: custom draft names, categories, legacy dosage, weighted bodyweight and same-name completion checks');
  const ics=load('src/app/api/reminders/ics/route.ts');
  for(const [date,expected] of [['2026-11-12','20261113'],['2026-11-30','20261201'],['2026-12-31','20270101']]) {
   const res=await ics.GET({url:`http://localhost/api/reminders/ics?time=23:30&date=${date}&timeZone=America/Los_Angeles`});

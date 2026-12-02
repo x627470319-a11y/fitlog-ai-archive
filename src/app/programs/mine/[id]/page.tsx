@@ -8,14 +8,19 @@ import { useLocalToday } from "@/lib/client/useLocalToday";
 import { useDialogFocus } from "@/lib/client/useDialogFocus";
 import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import type { Exercise } from "@/lib/shared/types";
-import { WEEKDAY_LABELS, doseLabel, programGymHref, scheduledProgramDay, weekdayIndex, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
-import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
+import {
+  MAX_USER_PROGRAM_DAYS, MAX_USER_PROGRAM_EXERCISES, WEEKDAY_LABELS, doseLabel, programExerciseAmount,
+  programExerciseMode, programExerciseType, programGymHref, scheduledProgramDay, weekdayIndex,
+  type UserProgram, type UserProgramData, type UserProgramDay, type UserProgramExercise
+} from "@/lib/shared/programs";
+import { defaultAmountForMode } from "@/lib/shared/trainingMode";
+import { ExerciseDemoSheet, ExerciseDemoThumb, ExercisePicker, GymImportSheet, MatchBadge, api, dayShortLabel, type ExerciseChoice, type ExerciseDemoTarget } from "@/features/programs/ui";
 import { accountOwner } from "@/lib/client/accountOwner";
+import { newClientId } from "@/lib/client/offlineQueue";
 import { subscribeProgramChanges } from "@/lib/client/programSelection";
 import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
 
-type PickerTarget = { day: number; uid?: string } | null;
+type EditingDay = { weekday: number } | { dayIndex: number };
 
 export default function MyProgramPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,10 +33,10 @@ export default function MyProgramPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [picker, setPicker] = useState<PickerTarget>(null);
+  const [picker, setPicker] = useState<{ uid?: string } | null>(null);
   const [gymOpen, setGymOpen] = useState(false);
   const [demoTarget, setDemoTarget] = useState<ExerciseDemoTarget | null>(null);
-  const [chosenDay, setChosenDay] = useState<{ programId: number; index: number } | null>(null);
+  const [chosenDay, setChosenDay] = useState<(EditingDay & { programId: number }) | null>(null);
   // Mobile #17: delete is immediate but undoable for 5 s.
   const [undo, setUndo] = useState<{ day: number; index: number; exercise: UserProgramExercise } | null>(null);
   const undoTimer = useRef(0);
@@ -52,7 +57,7 @@ export default function MyProgramPage() {
   editor.current = { id, dirty, busy, updated: program?.updated_at };
   useEffect(() => {
     let alive = true, request = 0;
-    setProgram(null); setData(null); setError(""); setMessage(""); setBusy(false); setChosenDay(null);
+    setProgram(null); setData(null); setError(""); setMessage(""); setBusy(false); setChosenDay(null); setPicker(null); setUndo(null);
     const refresh = async (initial = false) => {
       const sequence = ++request;
       try {
@@ -82,7 +87,7 @@ export default function MyProgramPage() {
     void refresh(true);
     const stop = subscribeProgramChanges(() => void refresh(), () => {
       editor.current = { id, dirty: false, busy: false, updated: undefined };
-      setProgram(null); setData(null); setTitle(""); setSaved(""); setError(""); setMessage("");
+      setProgram(null); setData(null); setTitle(""); setSaved(""); setError(""); setMessage(""); setPicker(null); setUndo(null);
     });
     return () => { alive = false; stop(); };
   }, [id]);
@@ -107,28 +112,58 @@ export default function MyProgramPage() {
   const labelOf = (i: number) => { const d = data.days.find((x) => x.day_index === i); return d ? dayShortLabel(d.title, i) : `D${i}`; };
   const today = weekdayIndex(new Date(localDate + "T12:00:00"));
   const todayDay = scheduledProgramDay(data, today);
-  const openDay = chosenDay?.programId === program.id ? chosenDay.index : todayDay?.day_index;
-  const setOpenDay = (index: number) => setChosenDay({ programId: program.id, index });
+  const selection: EditingDay = chosenDay?.programId === program.id ? chosenDay : { weekday: today };
+  const editingWeekday = "weekday" in selection ? selection.weekday : null;
+  const openDay = "dayIndex" in selection ? data.days.find((day) => day.day_index === selection.dayIndex) ?? null : scheduledProgramDay(data, selection.weekday);
+  const setOpenDay = (day: EditingDay) => setChosenDay({ programId: program.id, ...day });
+  const weekdayTitle = editingWeekday === null ? "" : `周${WEEKDAY_LABELS[editingWeekday]}`;
+  const dayTitle = openDay?.title ?? "休息";
+  const weekdaySuffix = ` · ${weekdayTitle}`;
+  const simpleDayTitle = weekdayTitle && dayTitle.endsWith(weekdaySuffix) ? dayTitle.slice(0, -weekdaySuffix.length) : dayTitle;
+  const heading = weekdayTitle ? `${weekdayTitle} · ${simpleDayTitle}` : dayTitle;
 
-  function patchExercise(day: number, uid: string, patch: Partial<UserProgramExercise>) {
-    setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.map((e) => e.uid === uid ? { ...e, ...patch } : e) }) }));
+  // A weekday may use the same workout as another weekday. Give it its own workout before editing it.
+  function editDay(change: (day: UserProgramDay) => UserProgramDay) {
+    if (!data) return null;
+    const create = !openDay || (editingWeekday !== null && data.schedule.filter((dayIndex) => dayIndex === openDay.day_index).length > 1);
+    if (create && data.days.length >= MAX_USER_PROGRAM_DAYS) {
+      setError("训练安排已达上限，请在「训练日模板」中调整现有安排。");
+      return null;
+    }
+    const day = openDay ?? { day_index: 0, title: "自选", focus: "", exercises: [] };
+    const changed = change(day);
+    const index = create ? Math.max(0, ...data.days.map(d => d.day_index)) + 1 : day.day_index;
+    const title = create && openDay && editingWeekday !== null
+      ? `${changed.title.slice(0, 35)} · 周${WEEKDAY_LABELS[editingWeekday]}`
+      : changed.title;
+    const next = { ...changed, title, day_index: index };
+    setData({
+      days: create ? [...data.days, next] : data.days.map(d => d.day_index === index ? next : d),
+      schedule: create ? data.schedule.map((value, i) => i === editingWeekday ? index : value) : data.schedule
+    });
+    setError("");
+    return index;
   }
-  function move(day: number, uid: string, delta: number) {
-    setData((d) => d && ({ ...d, days: d.days.map((x) => {
-      if (x.day_index !== day) return x;
-      const list = [...x.exercises]; const i = list.findIndex((e) => e.uid === uid); const j = i + delta;
-      if (i < 0 || j < 0 || j >= list.length) return x;
-      [list[i], list[j]] = [list[j], list[i]]; return { ...x, exercises: list };
-    }) }));
+  function patchExercise(uid: string, patch: Partial<UserProgramExercise>) {
+    return editDay(day => ({ ...day, exercises: day.exercises.map(e => e.uid === uid ? { ...e, ...patch } : e) }));
   }
-  function remove(day: number, uid: string) {
-    const list = data?.days.find((x) => x.day_index === day)?.exercises ?? [];
+  function move(uid: string, delta: number) {
+    const list = [...(openDay?.exercises ?? [])];
+    const i = list.findIndex((e) => e.uid === uid);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    editDay(day => ({ ...day, exercises: list }));
+  }
+  function remove(uid: string) {
+    const list = openDay?.exercises ?? [];
     const index = list.findIndex((e) => e.uid === uid);
     if (index < 0) return;
+    const day = editDay(current => ({ ...current, exercises: current.exercises.filter(e => e.uid !== uid) }));
+    if (day === null) return;
     setUndo({ day, index, exercise: list[index] });
     window.clearTimeout(undoTimer.current);
     undoTimer.current = window.setTimeout(() => setUndo(null), 5000);
-    setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== day ? x : { ...x, exercises: x.exercises.filter((e) => e.uid !== uid) }) }));
   }
   function undoRemove() {
     if (!undo) return;
@@ -137,22 +172,37 @@ export default function MyProgramPage() {
       if (x.day_index !== day || x.exercises.some((e) => e.uid === exercise.uid)) return x;
       const list = [...x.exercises]; list.splice(Math.min(index, list.length), 0, exercise); return { ...x, exercises: list };
     }) }));
-    setOpenDay(day); setUndo(null); window.clearTimeout(undoTimer.current);
+    if (openDay?.day_index !== day) setOpenDay({ dayIndex: day });
+    setUndo(null); window.clearTimeout(undoTimer.current);
   }
-  function picked(e: Exercise) {
+  function picked(choice: ExerciseChoice) {
     if (!picker) return;
-    const target = picker;
-    const keyPoints = e.steps ? [e.steps] : [];
-    const fresh: Partial<UserProgramExercise> = {
-      display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact",
-      demo_media_url: e.demo_media_url, card_media_url: e.demo_media_url, key_points: keyPoints,
-      gym_equipment_id: undefined
-    };
-    if (target.uid) patchExercise(target.day, target.uid, fresh);
-    else setData((d) => d && ({ ...d, days: d.days.map((x) => x.day_index !== target.day ? x : { ...x, exercises: [...x.exercises, {
-      uid: `n${Date.now().toString(36)}`, display_name: e.name, exercise_name: e.name, exercise_id: e.id, match: "exact",
+    const { library, name, training_type, muscle_group } = choice;
+    const defaults: UserProgramExercise = {
+      uid: newClientId().slice(0, 20),
+      display_name: name, exercise_name: name, exercise_id: library?.id ?? null,
+      match: library ? "exact" : "none", training_type, muscle_group,
       sets: 3, reps: 10, reps_label: "", weight_kg: null, rest_seconds: 60, note: "",
-      demo_media_url: e.demo_media_url, card_media_url: e.demo_media_url, key_points: keyPoints }] }) }));
+      demo_media_url: library?.demo_media_url, card_media_url: library?.demo_media_url,
+      key_points: library?.steps ? [library.steps] : [], regression: undefined, gym_equipment_id: undefined
+    };
+    const mode = programExerciseMode(defaults, library);
+    if (mode === "timed") {
+      Object.assign(defaults, { sets: 1, reps: 0, duration_minutes: defaultAmountForMode(mode), rest_seconds: 0 });
+    } else if (mode === "hold") {
+      defaults.reps = defaultAmountForMode(mode);
+      defaults.reps_label = `${defaults.reps} 秒`;
+    }
+    const previous = openDay?.exercises.find(e => e.uid === picker.uid);
+    if (previous) {
+      const previousMode = programExerciseMode(previous);
+      const sameUnit = previousMode === mode || (["load", "reps"].includes(previousMode) && ["load", "reps"].includes(mode));
+      const { sets, reps, reps_label, duration_minutes, rest_seconds, weight_kg } = previous;
+      const dose = sameUnit ? { sets, reps, reps_label, duration_minutes, rest_seconds, weight_kg } : { duration_minutes: defaults.duration_minutes };
+      patchExercise(previous.uid, { ...defaults, ...dose, uid: previous.uid, note: previous.note });
+    } else if ((openDay?.exercises.length ?? 0) < MAX_USER_PROGRAM_EXERCISES) {
+      editDay(day => ({ ...day, exercises: [...day.exercises, defaults] }));
+    }
     setPicker(null);
   }
   async function save(extra: Record<string, unknown> = {}, nextData = data) {
@@ -194,19 +244,21 @@ export default function MyProgramPage() {
       <div className="pg-schedule" role="group" aria-labelledby="pg-schedule-title">
         <div className="pg-schedule-head">
           <h2 id="pg-schedule-title">每周安排</h2>
-          <span>点日期调整</span>
+          <span>点星期编辑项目</span>
         </div>
         <div className="pg-wd-select">
-          {WEEKDAY_LABELS.map((wd, i) => <label key={wd}>
-            <span>{wd}</span>
+          {WEEKDAY_LABELS.map((wd, i) => <div className="pg-wd-editor-cell" key={wd}>
+            <button type="button" aria-label={`编辑周${wd}项目`} aria-pressed={editingWeekday === i}
+              aria-current={i === today ? "date" : undefined} onClick={() => setOpenDay({ weekday: i })}>{wd}</button>
             <select aria-label={`周${wd}`} aria-current={i === today ? "date" : undefined} className={data.schedule[i] ? "train" : ""} value={data.schedule[i] ?? ""} onChange={(e) => {
               const v = e.target.value ? Number(e.target.value) : null;
               setData((d) => d && ({ ...d, schedule: d.schedule.map((x, k) => (k === i ? v : x)) }));
+              setOpenDay({ weekday: i });
             }}>
               <option value="">休</option>
-              {data.days.map((day) => <option key={day.day_index} value={day.day_index}>{labelOf(day.day_index)}</option>)}
+              {data.days.map((day) => <option key={day.day_index} value={day.day_index}>{data.schedule[i] === day.day_index ? labelOf(day.day_index) : day.title}</option>)}
             </select>
-          </label>)}
+          </div>)}
         </div>
       </div>
       <div className="pg-row pg-gym-today" aria-live="polite">
@@ -214,47 +266,68 @@ export default function MyProgramPage() {
       </div>
     </section>
 
-    <section className="pg-section">
-      <h2>动作 <small>{openDay == null ? "点训练日查看或调整动作" : "点「换」可以替换成动作库里的动作"}</small></h2>
-      <div className="pg-chips">{data.days.map((d) => <button key={d.day_index} className="pg-chip" aria-pressed={openDay === d.day_index} onClick={() => setOpenDay(d.day_index)}>{labelOf(d.day_index)} · {d.title.replace(/^[^·]*·\s*/, "") || d.title}</button>)}</div>
-      {data.days.filter((d) => d.day_index === openDay).map((day) => <div key={day.day_index} className="pg-section">
-        {day.exercises.map((e, idx) => <div key={e.uid} className="pg-edit-ex" data-testid="edit-exercise">
-          <header>
-            <ExerciseDemoThumb
-              target={{
-                display_name: e.display_name,
-                exercise_name: e.exercise_name,
-                demo_media_url: e.demo_media_url,
-                card_media_url: e.card_media_url,
-                dose: doseLabel(e),
-                note: e.note,
-                key_points: e.key_points,
-                regression: e.regression
-              }}
-              onOpen={setDemoTarget}
-            />
-            <strong>{e.display_name}<MatchBadge match={e.match} />{e.exercise_id && e.exercise_name !== e.display_name ? <span className="pg-ex-meta">动作库：{e.exercise_name}</span> : null}</strong>
-            <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, -1)} disabled={idx === 0} aria-label="上移"><ArrowUp size={14} /></button>
-            <button className="pg-icon-btn" onClick={() => move(day.day_index, e.uid, 1)} disabled={idx === day.exercises.length - 1} aria-label="下移"><ArrowDown size={14} /></button>
-            <button className="pg-icon-btn" onClick={() => setPicker({ day: day.day_index, uid: e.uid })} aria-label={`替换${e.display_name}`} title="换动作"><Repeat2 size={14} /></button>
-            <button className="pg-icon-btn danger" onClick={() => remove(day.day_index, e.uid)} aria-label={`删除${e.display_name}`} disabled={day.exercises.length <= 1}><Trash2 size={14} /></button>
-          </header>
-          <div className="pg-edit-grid">
-            <label>组数<input type="number" inputMode="numeric" min={1} max={20} value={e.sets} onChange={(ev) => patchExercise(day.day_index, e.uid, { sets: Number(ev.target.value) || 1 })} /></label>
-            <label>次数<input type="number" inputMode="numeric" min={0} max={200} value={e.reps} onChange={(ev) => patchExercise(day.day_index, e.uid, { reps: Number(ev.target.value) || 0, reps_label: "" })} /></label>
-            <label>重量 kg<input type="number" inputMode="decimal" min={0} step={0.5} placeholder="—" value={e.weight_kg ?? ""} onChange={(ev) => patchExercise(day.day_index, e.uid, { weight_kg: ev.target.value === "" ? null : Number(ev.target.value) })} /></label>
-            <label>休息 秒<input type="number" inputMode="numeric" min={0} max={900} step={15} value={e.rest_seconds} onChange={(ev) => patchExercise(day.day_index, e.uid, { rest_seconds: Number(ev.target.value) || 0 })} /></label>
-          </div>
-          {e.reps_label ? <span className="pg-muted">原计划：{doseLabel(e)}</span> : null}
-          {e.match === "none" ? <span className="pg-muted">动作库暂无这个动作：可以照常训练，或点「换」选库里的动作，场馆才能关联器材。</span> : null}
-        </div>)}
-        <button className="pg-btn ghost full" onClick={() => setPicker({ day: day.day_index })}><Plus size={16} /> 添加动作</button>
-      </div>)}
+    <section className="pg-section" aria-labelledby="pg-projects-title">
+      <h2 id="pg-projects-title">{heading} <small>训练项目</small></h2>
+      <button type="button" className="pg-btn ghost full" onClick={() => setPicker({})}
+        disabled={(openDay?.exercises.length ?? 0) >= MAX_USER_PROGRAM_EXERCISES}><Plus size={16} /> 添加项目</button>
+      {(openDay?.exercises.length ?? 0) >= MAX_USER_PROGRAM_EXERCISES && <p className="pg-muted">这天已排满 20 个项目，可先删除一个再添加。</p>}
+      <div className="pg-section">
+        {openDay?.exercises.map((e, idx) => {
+          const mode = programExerciseMode(e);
+          return <div key={e.uid} className="pg-edit-ex" data-testid="edit-exercise">
+            <header>
+              <ExerciseDemoThumb
+                target={{
+                  display_name: e.display_name,
+                  exercise_name: e.exercise_name,
+                  demo_media_url: e.demo_media_url,
+                  card_media_url: e.card_media_url,
+                  dose: doseLabel(e),
+                  note: e.note,
+                  key_points: e.key_points,
+                  regression: e.regression
+                }}
+                onOpen={setDemoTarget}
+              />
+              <strong>{e.display_name}{e.match !== "none" || !e.training_type ? <MatchBadge match={e.match} /> : null}
+                {e.training_type ? <span className="pg-ex-meta">{programExerciseType(e)} · {e.exercise_id ? e.muscle_group : "自定义项目"}</span> : null}
+                {e.exercise_id && e.exercise_name !== e.display_name ? <span className="pg-ex-meta">动作库：{e.exercise_name}</span> : null}</strong>
+              <button className="pg-icon-btn" onClick={() => move(e.uid, -1)} disabled={idx === 0} aria-label="上移"><ArrowUp size={14} /></button>
+              <button className="pg-icon-btn" onClick={() => move(e.uid, 1)} disabled={idx === openDay.exercises.length - 1} aria-label="下移"><ArrowDown size={14} /></button>
+              <button className="pg-icon-btn" onClick={() => setPicker({ uid: e.uid })} aria-label={`替换${e.display_name}`} title="换项目"><Repeat2 size={14} /></button>
+              <button className="pg-icon-btn danger" onClick={() => remove(e.uid)} aria-label={`删除${e.display_name}`} disabled={openDay.exercises.length <= 1}><Trash2 size={14} /></button>
+            </header>
+            <div className="pg-edit-grid">
+              {mode === "timed" ? (
+                <label>时长（分钟）<input type="number" inputMode="numeric" min={1} max={600} value={programExerciseAmount(e)}
+                  onChange={(ev) => patchExercise(e.uid, { duration_minutes: Math.max(1, Math.min(600, Number(ev.target.value))), reps_label: "", reps: 0, sets: 1 })} /></label>
+              ) : <>
+                <label>组数<input type="number" inputMode="numeric" min={1} max={20} value={e.sets} onChange={(ev) => patchExercise(e.uid, { sets: Number(ev.target.value) || 1 })} /></label>
+                <label>{mode === "hold" ? "时长（秒）" : "次数"}<input type="number" inputMode="numeric" min={mode === "hold" ? 1 : 0} max={200}
+                  value={mode === "hold" ? programExerciseAmount(e) : e.reps} onChange={(ev) => {
+                    const reps = Math.max(mode === "hold" ? 1 : 0, Math.min(200, Number(ev.target.value)));
+                    patchExercise(e.uid, { reps, reps_label: mode === "hold" ? `${reps} 秒` : "" });
+                  }} /></label>
+                {mode !== "hold" && <label>重量 kg<input type="number" inputMode="decimal" min={0} step={0.5} placeholder="—" value={e.weight_kg ?? ""} onChange={(ev) => patchExercise(e.uid, { weight_kg: ev.target.value === "" ? null : Number(ev.target.value) })} /></label>}
+                <label>休息 秒<input type="number" inputMode="numeric" min={0} max={900} step={15} value={e.rest_seconds} onChange={(ev) => patchExercise(e.uid, { rest_seconds: Number(ev.target.value) || 0 })} /></label>
+              </>}
+            </div>
+            {e.reps_label && (mode !== "hold" || !/^\d+\s*秒$/.test(e.reps_label.trim()))
+              ? <span className="pg-muted">原计划：{doseLabel(e)}</span> : null}
+          </div>;
+        })}
+      </div>
+      <details className="pg-other-workouts">
+        <summary>训练日模板</summary>
+        <div className="pg-chips">{data.days.map((day) => <button type="button" key={day.day_index} className="pg-chip"
+          aria-pressed={editingWeekday === null && openDay?.day_index === day.day_index}
+          onClick={() => setOpenDay({ dayIndex: day.day_index })}>{day.title}</button>)}</div>
+      </details>
     </section>
 
     {error ? <ErrorBlock message={error} /> : null}
     {message ? <div className="pg-msg ok" role="status">{message}</div> : null}
-    <div className="pg-actions pg-actions-sticky">
+    <div className={`pg-actions${dirty || busy ? " pg-actions-sticky" : ""}`}>
       <button className="pg-btn ghost" onClick={() => setGymOpen(true)} data-testid="btn-gym-import"><Warehouse size={16} /> 一键加入场馆</button>
       <button className="pg-btn accent" onClick={() => save()} disabled={busy || !dirty} data-testid="btn-save"><Save size={16} /> {busy ? "保存中…" : dirty ? "保存修改" : "已保存"}</button>
     </div>
@@ -272,7 +345,7 @@ export default function MyProgramPage() {
         <button type="button" className="pg-btn ghost full" onClick={cancelLeave}>继续编辑</button>
       </section>
     </div> : null}
-    {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
+    {picker ? <ExercisePicker title={picker.uid ? "替换项目" : "添加项目"} onPick={picked} onClose={() => setPicker(null)} /> : null}
     {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
     {gymOpen ? <GymImportSheet exercises={allExercises} title={title} programId={program.id} trainingToday={Boolean(todayDay)} onClose={() => setGymOpen(false)} onApplied={async (plan) => {
       const next: UserProgramData = { ...data, days: data.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.exercise_id && plan.links[e.exercise_id] ? { ...e, gym_equipment_id: plan.links[e.exercise_id] } : e)) })) };
