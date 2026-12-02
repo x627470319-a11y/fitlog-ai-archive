@@ -72,8 +72,8 @@ export function TrainingHistoryCalendar({ owner, revision, focusDate, formatAmou
 }) {
   const anchorPositioned = useRef(false);
   const today = useLocalToday();
-  const [pickedMonth, setPickedMonth] = useState("");
-  const [pickedDate, setPickedDate] = useState("");
+  const [pickedMonth, setPickedMonth] = useState(focusDate?.date.slice(0, 7) ?? "");
+  const [pickedDate, setPickedDate] = useState(focusDate?.date ?? "");
   const [months, setMonths] = useState<Record<string, HistoryMonth>>({});
   const [attempt, setAttempt] = useState(0);
   const month = pickedMonth || today.slice(0, 7);
@@ -87,9 +87,8 @@ export function TrainingHistoryCalendar({ owner, revision, focusDate, formatAmou
   const requestedDate = focusDate?.date;
   const submission = focusDate?.sequence;
   useEffect(() => {
-    if (!requestedDate) return;
-    setPickedMonth(requestedDate.slice(0, 7));
-    setPickedDate(requestedDate);
+    setPickedMonth(requestedDate?.slice(0, 7) ?? "");
+    setPickedDate(requestedDate ?? "");
   }, [requestedDate, submission]);
 
   useEffect(() => {
