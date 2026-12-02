@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, ChevronLeft, ChevronRight, Clock3, Dumbbell, PersonStanding, RotateCcw, Trash2 } from "lucide-react";
-import { BODY_BACK } from "@/features/gym/bodyMapData";
+import { ChevronLeft, ChevronRight, Clock3, Dumbbell, HeartPulse, PersonStanding, RotateCcw, Trash2, Zap } from "lucide-react";
 import { subscribeTrainingChanges } from "@/lib/client/trainingChanges";
 import { accountOwner } from "@/lib/client/accountOwner";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
@@ -16,28 +15,25 @@ type HistoryLog = TrainingLog & { pending_sync?: boolean };
 type DayHistory = { logs: HistoryLog[]; setsByMuscle: Map<string, number> };
 type HistoryMonth = { month: string; logs: HistoryLog[]; offline?: boolean; cached?: boolean; error?: string };
 
-// Unmodified 100px Icons8 iOS Filled PNGs. File names match the original CDN slugs.
+// Same theme ink for each group. Muscle-focus masks use alpha to emphasize anatomy.
 const muscleIcons = new Map([
-  ["胸", "chest"], ["背", "back-muscles"], ["肩", "shoulders"], ["腿", "leg"],
-  ["手臂", "muscle-flexing"], ["二头", "biceps"], ["三头", "triceps"], ["前臂", "forearm"],
-  ["核心", "prelum"], ["腹", "prelum"], ["腹部", "prelum"], ["腹肌", "prelum"], ["臀腿", "squats"], ["全身", "body"],
+  ["胸", "muscle-focus/chest.png"], ["背", "muscle-focus/back-muscles.png"], ["肩", "muscle-focus/shoulders.png"],
+  ["腿", "ios-filled/leg.png"], ["臀", "muscle-focus/glutes.svg"], ["臀腿", "ios-filled/squats.png"],
+  ["手臂", "ios-filled/muscle-flexing.png"], ["二头", "muscle-focus/biceps.png"],
+  ["三头", "muscle-focus/triceps.svg"], ["前臂", "muscle-focus/forearm.png"], ["全身", "ios-filled/body.png"],
+  ...["核心", "腹", "腹部", "腹肌"].map((group): [string, string] => [group, "muscle-focus/prelum.png"]),
 ]);
-const glutes = BODY_BACK.find((part) => part.m === "GLUTEAL")!;
 
 function MuscleIcon({ group }: { group: string }) {
   const file = muscleIcons.get(group);
   if (file) {
-    const mask = `url("${assetPath(`/training-icons/ios-filled/${file}.png`)}")`;
+    const mask = `url("${assetPath(`/training-icons/${file}`)}")`;
     return <i aria-hidden="true" className={`${styles.glyph} ${iconStyles.mask}`} style={{ maskImage: mask, WebkitMaskImage: mask }} />;
-  }
-  if (group === "臀") {
-    return <svg className={styles.glyph} viewBox="27 96 46 34" fill="currentColor" aria-hidden="true">
-      {glutes.p.map((points) => <polygon key={points} points={points} />)}
-    </svg>;
   }
   let Icon = Dumbbell;
   if (group === "拉伸") Icon = PersonStanding;
-  if (group === "有氧" || group === "无氧") Icon = Activity;
+  if (group === "有氧") Icon = HeartPulse;
+  if (group === "无氧") Icon = Zap;
   return <Icon className={styles.glyph} aria-hidden="true" />;
 }
 

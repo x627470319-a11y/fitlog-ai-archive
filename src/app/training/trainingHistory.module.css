@@ -149,7 +149,8 @@
 .dayMarks .mark {
   display: grid;
   place-items: center;
-  width: min(22px, calc((100% - 2px) / 2));
+  width: min(100%, 22px);
+  flex-shrink: 0;
   aspect-ratio: 1;
 }
 
@@ -187,6 +188,7 @@
 @container (max-width: 420px) {
   .grid { gap: 2px; }
   .day { padding: 4px 1px; min-height: 54px; }
+  .dayMarks .mark { width: min(100%, 20px); }
   .dayMarks .mark:only-child { width: min(100%, 25px); }
   .controls button { min-width: 32px; }
 }
