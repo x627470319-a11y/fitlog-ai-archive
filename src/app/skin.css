@@ -390,6 +390,10 @@ input[type="radio"] {
   border-color: var(--block);
 }
 
+.theme-swatch {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .theme-swatch strong,
 .theme-skin-option strong {
   font-size: var(--fs-sub);
@@ -402,19 +406,22 @@ input[type="radio"] {
 }
 
 .theme-swatch-chip {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 22px));
   width: 100%;
+  box-sizing: border-box;
   height: var(--btn-md);
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 .theme-swatch-chip i {
-  width: 22px;
-  height: 22px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 50%;
 }
 
