@@ -10,6 +10,8 @@ clipping/ellipsis, **field-truncated** (input/select value or date text wider th
 **Intentional exception:** the focus-mode big set timer (`[data-testid=focus-set-timer]`) is a display context;
 its numerals stay outside the `--fs-*` scale and are exempt via `EXEMPT_FS`.
 
+**Mobile lint setup** runs only against an isolated, disposable instance on `127.0.0.1` or `localhost`. Never use a forwarded production port. On an empty test database it creates a test administrator with a fresh random password that is neither printed nor saved by the runner. An already initialized database is accepted. For instances requiring a setup token, initialize the isolated database separately before linting. Discard the test database after the run. Run `node --test tools/qa/setup.test.mjs` to check these safeguards without starting a browser.
+
 **Temp guests:** each run creates guest users. Set `FITLOG_DATA_DIR` (or `QA_DB`) to the server's data dir and use a
 localhost BASE; the scripts snapshot the max user id at start and delete guest users created during the run at the end
 (prints `[cleanup] deleted N temp guest(s)`). Never point this at prod.

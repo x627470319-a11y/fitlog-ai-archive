@@ -74,8 +74,7 @@ function printUsage() {
   npm run reset-password -- <邮箱> [新密码]
 
 示例：
-  npm run reset-password -- admin@fitlog.local
-  npm run reset-password -- admin@fitlog.local FitLog2026Admin
+  npm run reset-password -- admin@example.invalid
 
 不传新密码时会自动生成一个随机密码。脚本会清理该用户的现有登录会话。
 `);

@@ -15,20 +15,15 @@
 
 ## 安装
 
+在项目根目录安装依赖。
+
 ```bash
-cd "/Users/macmini/Documents/New project/fitlog-ai"
 npm install
 ```
 
 ## 环境变量
 
-复制示例配置：
-
-```bash
-cp .env.example .env.local
-```
-
-最小配置：
+在项目根目录创建本地配置文件 `.env.local`，不要提交该文件。最小配置如下。
 
 ```bash
 FITLOG_AI_MODE=mock
@@ -49,7 +44,7 @@ FITLOG_AI_COST_PER_RECOGNITION_CNY=0.03
 公网或局域网使用邀请码时，建议固定公开访问地址，避免后台生成 `localhost` 邀请链接导致手机打不开：
 
 ```bash
-FITLOG_PUBLIC_BASE_URL=http://111.229.138.244:3000
+FITLOG_PUBLIC_BASE_URL=https://fitness.example.com/fitlog
 ```
 
 如果要接入真实 OpenAI 图片分析：
@@ -114,28 +109,9 @@ Tailscale 场景下，把上面的 IP 换成 Mac 的 Tailscale IP。
 
 ## 无法显示或白屏排查
 
-服务器版燃记 AI · FitLog 的正确入口是：
-
-```text
-https://prompttomotion.com.cn/fitlog
-```
-
-不要打开旧项目路径，例如：
-
-```text
-http://111.229.138.244:3000/wanwu-youling/
-```
-
-如果浏览器白屏，先用无痕窗口打开正确入口，或临时关闭代理/VPN 后刷新。代理把服务器请求转发失败时，浏览器可能只拿到一个空的 `502 Bad Gateway` 页面，看起来就像白屏，但 FitLog 服务本身并没有挂。
-
-如果想使用不带端口的地址：
-
-```text
-http://111.229.138.244/
-```
-
-需要在云服务器安全组里放行 TCP `80`。当前服务器本机 Nginx 已监听 80，但公网是否能访问取决于云厂商安全组。
-
+- 确认访问地址与反向代理配置一致。以 `https://fitness.example.com/fitlog` 为例，部署在子路径时，构建用的 `NEXT_PUBLIC_BASE_PATH` 应为 `/fitlog`。根路径部署请去掉该前缀。
+- 检查应用入口下的 `api/health`，再检查静态资源是否加载成功。遇到 502 时检查反向代理与应用服务之间的连接。
+- 在无痕窗口复测，排除过期缓存或代理干扰。请勿把真实服务器地址、备份位置或带凭据的链接贴到公开问题中。
 ## 账号和额度
 
 - 免费用户：每天 3 次成功的拍照识别。
@@ -151,25 +127,13 @@ http://111.229.138.244/
 
 登录页提供“忘记密码”入口。内测阶段不接邮件服务：用户提交申请后，管理员在 `/admin` 核验账号并生成 30 分钟有效的一次性重置链接，再安全地发送给用户。链接成功使用后立即失效，并清理该账号旧登录会话。
 
-管理员本人无法进入后台时，仍可登录服务器或本机项目目录执行：
+管理员无法登录时，在应用根目录使用维护脚本。先确认环境变量指向正确的数据目录，并将示例邮箱换成目标账号。
 
 ```bash
-cd /opt/fitlog-ai
-npm run reset-password -- admin@fitlog.local
+npm run reset-password -- admin@example.invalid
 ```
 
-不传新密码时，脚本会自动生成一个随机密码并清理该账号已有登录会话。也可以指定一个新密码：
-
-```bash
-npm run reset-password -- admin@fitlog.local FitLog2026Admin
-```
-
-如果本机使用了自定义数据库目录，先带上同样的环境变量：
-
-```bash
-FITLOG_DATA_DIR=/opt/fitlog-ai/data npm run reset-password -- admin@fitlog.local
-```
-
+脚本自动生成随机密码并清除目标账号的已有会话。只在受信任的终端执行，将输出直接保存到密码管理器。避免将密码写进命令历史、共享日志或截图。
 ## 内测运营
 
 - 健康检查：`GET /api/health` 只返回服务和数据库是否可用，不暴露内部 Key。
@@ -204,10 +168,9 @@ npm run build
 
 项目支持 Docker 和 systemd 两种方式，详细说明见 `deploy/README.md`。
 
-systemd 更新后要复制 standalone 静态资源：
+systemd 更新后要复制 standalone 静态资源。以下命令在应用根目录执行。
 
 ```bash
-cd /opt/fitlog-ai
 npm ci
 npm run build
 mkdir -p .next/standalone/.next

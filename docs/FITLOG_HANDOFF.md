@@ -1,4 +1,6 @@
-# Fitlog 接手记录
+# FitLog 开发交接
+
+以下记录保留功能变更和测试范围。部署地址、主机目录、备份清单与恢复步骤由维护者在私有运维记录中管理。
 
 ## 2026-10-25 全站手机端 (390×844) 紧凑度、去冗余与自动收起优化上线
 
@@ -21,7 +23,7 @@
 ## 2026-10-25 46 个名师不裁切 9:16 完整教学视频 + 原尺寸竖屏/全屏剧场播放器 + 严格动作匹配
 
 - **46 个不裁切 `9:16` 名师教学视频（16 个三分化核心动作 + 30 个动作库/3D 器械动作 + 5 个拉伸动作）**：
-  - 全部从 `/workspace/douyin-tan/videos`（谭成义 151 条原片）按动作示范时间段重新截取，采用 `360×640` 原生 `9:16` 竖屏比例（**0% 裁切**），时长 **38–46 秒完整示范**（H.264 `+faststart` + AAC 音频，单条 1.5–2.2 MB），同时生成 `270×480` 9 秒 WebP 与 `225×400` GIF 预览（`?v=5` 破坏缓存）。
+  - 按动作示范时间段截取原片，保留竖屏比例及原声，另生成 WebP 与 GIF 预览。
   - 覆盖动作库 `exerciseSeed.ts` 中 **74 / 87 个动作（85%）**，以及 3D 训练馆 **34 / 44 台器械站**。
 - **播放器升级（`src/components/CoachVideoPlayer.tsx`）**：
   - 默认采用紧凑横卡片，右上角新增 `📱 原尺寸竖屏` / `🗕 紧凑视图` 切换与 `⛶ 全屏播放` 按钮。
@@ -31,37 +33,11 @@
   - 当器械下多个动作均有实拍视频时，顶部显示“名师实拍示范切换”快捷胶囊栏，点击直接联动切换当前动作与对应视频。
 - **验证**：`npm run lint`（`tsc --noEmit`）与 `npm run test:programs`（18/18 项断言，校验 46 条视频 `durationSec >= 38` 且 MP4/WebP/GIF 均存在）全部通过。
 
-## 2026-10-20 部署 47bd133（3D 场馆 V4b 烟熏玻璃设为默认）
+## 2026 年 9 月至 10 月的版本变更
 
-- 来自 `/workspace/fitlog-gym-lookdev/lookdev-v5-snapshot.patch`（基于 92b625c），干净打上；`readLook()` 默认返回 V4b，`?look=current` 回旧场景，`?look=v1…v5` 可对比。手机（短边 < 600px）沿用不透射的半透明玻璃。
-- 21:02 CST 部署，备份 `/opt/fitlog-backups/predeploy-20261020-205858/`（含 7f2c334 构建 next-build.tgz）。
-
-## 2026-10-20 部署 7f2c334（主题系统 + 训练馆重做 + V3a logo）
-
-- main 由 c6e7e5d 快进到 7f2c334：52f22c9 主题系统（配色 5 套 + 自定义主色 × 皮肤 柔和(默认)/扁平，`user_theme_preferences` 新表，`/api/settings/theme`，`/settings/theme`），gym-redo 分支（6313b90、450df82、92b625c：网格布局、垫上训练区、单杠站、低多边形样式、徒手动作只记次数/保持秒数）经 47816cb 合并，8104c3e 训练馆外框跟随主题，7f2c334 修复欢迎页/router.push 双重 /fitlog 前缀。V3a logo 用于顶栏、登录页、favicon、apple-icon、manifest。
-- 两次部署（20:42、20:49 CST），流程同 10-19：git archive 干净导出 → rsync（排除 .env*、data、uploads、backups、tmp）→ 服务器 npm ci / build → 复制 static、public、better-sqlite3 → restart。
-- 备份：`/opt/fitlog-backups/predeploy-20261020-203606/`（fitlog.sqlite.backup、preserved-state.tgz、source.tgz、next-build.tgz 为旧版 c6e7e5d 构建）；`predeploy-20261020-204655/` 仅第二次部署前 DB 快照。
-- 数据库仅新增表（CREATE TABLE IF NOT EXISTS），integrity_check ok，用户 15 → 线上验证新增游客 81、82（未删除）。
-- 未推送：本机没有 GitHub 凭据，`git push origin main` 失败，需在有权限的环境推送。
-
-## 2026-10-19 部署 c6e7e5d（8 个新动作 + Next.js 16.3.8）
-
-- 部署 `main` 的 `c6e7e5d`（含 `ce28e00` 8 个新动作与 9 张器械图、`c6e7e5d` Next.js 16.3.5→16.3.8 / sharp 0.35.5 / source-map-js 1.2.2 依赖升级）到 `/opt/fitlog-ai`，继续使用 systemd 服务 `fitlog-ai`（实际监听 127.0.0.1:3001，由 drop-in `blueharbor-nginx-proxy.conf` 覆盖）、`.env.production` 与 `/fitlog` 子路径。服务器 Node v24.16.0、npm 11.13.0。
-- 源码来自 `git archive c6e7e5d` 的干净导出，未同步本地未跟踪文件（AGENTS.md、CLAUDE.md、next-env.d.ts 本地改动、__pycache__）。手动执行与 `deploy/deploy.sh` systemd 模式等价的步骤：rsync --delete 额外排除 `.env*`（服务器上的 `.env.example`、`.env.production.example` 不在仓库中，脚本原排除项会删掉它们并导致 `cp -n` 失败后重写 `.env`）和 `/backups`；仅删除了两个 `.DS_Store`。随后 `npm ci`、`npm run build`、复制 static/public/better-sqlite3 到 standalone、`systemctl restart fitlog-ai`。
-- 部署前备份 `/opt/fitlog-backups/predeploy-20261019-194403/`：`preserved-state.tgz`（data、uploads、.env*）SHA256 `598d1f095566105dedd457e6b88ccd127adbf516845d639c7a83241b193160f7`；`source.tgz`（排除 node_modules、.next、data、uploads）SHA256 `10c03673b6f899a13fed416520bfe9153d3831a4fb30e77f2f154c9687495476`；`next-build.tgz`（旧 .next/standalone + static，可快速回滚）SHA256 `4c3b64d67903f6a745133442f4be01b0b37dcd645d30b240811bc1ee348f5e2e`；`fitlog.sqlite.backup`（sqlite3 .backup，integrity_check ok）SHA256 `201587572f5a8f41e98eeb0311884bff33ef8d4804a8d7bffefaba4f6caca857`。
-- 验证：服务 active；内部与公开 `/fitlog/api/health` 200（database ok）；9 张新图公开 200；未登录 `/fitlog/training/gym` 307 到 `/fitlog/login?next=%2Ftraining%2Fgym`；重启后日志无 error；数据库 integrity_check ok、15 个用户、主库 442,368 字节，uploads 13 个文件与备份一致。
-- 注意：服务器根分区使用率 95%（约 2.1 GB 可用），后续部署前需关注空间。预览截图在本机 `/workspace/fitlog-preview/` 与 `/workspace/fitlog-preview.zip`。本记录未提交 Git。
-
-## 2026-09-16 云端合并与部署
-
-- 将训练馆完整功能并入 `main`，提交 `a16b345`：35 类器械专用程序化模型/缩略图、明确的“保存场馆”流程、肌肉马动作帧与 2D 地图移动均已进入现有 Fitlog，未拆成独立站点。
-- 部署到现有生产目录 `/opt/fitlog-ai`，继续使用原 systemd 服务 `fitlog-ai`、生产环境文件和 `/fitlog` 子路径。部署脚本新增排除 `.git`、`.next`、`node_modules`、`data`、`uploads`、环境文件、审计/临时/日志目录，避免覆盖运行数据或同步本机构建产物。
-- 部署前备份保存在 `/opt/fitlog-backups/predeploy-20260916-223415/`：`preserved-state.tgz` SHA256 `f9c8f2d38532534f98feb603a201285381bb06301cf00f10a54660cecb14f3ba`，`source.tgz` SHA256 `efc4bc7661f2e6585cf1c9421dc3cd0827e8581f8bb15f1f1c67d334259072fc`。
-- 锁文件依赖升级到 Next.js 16.3.5，并更新 `baseline-browser-mapping`、`postcss`、`sharp`；`npm audit --audit-level=moderate` 为 0 漏洞。源码 `npm run lint`、隔离生产构建、服务器 `npm ci` 和生产构建均通过。
-- 上线后 systemd 为 `active`，应用内部与公开健康接口均返回 200。使用一次性云端游客会话验证 `/fitlog/training/gym`、`/fitlog/api/auth/me`、圆形地图头像和教练动作帧均返回 200，页面包含“我的训练馆”“保存场馆”“从训练库添加器械”；测试游客随后已从生产库清理。
-- 数据核对：部署前 4.1 MB SQLite WAL 在重启时正常 checkpoint，主库由 438,272 字节增长到 442,368 字节；历史数据库备份和 `uploads` 均保留。未新增数据库迁移，场馆布局仍按账号保存在当前浏览器 localStorage。
-- 公开入口：<https://prompttomotion.com.cn/fitlog/training/gym>。未登录访问会按现有认证规则 307 跳转到登录页。
-
+- 9 月 16 日，`a16b345` 集成训练馆，包含 35 类器械模型、场馆保存与 2D 地图移动。验证了游客路径及健康接口。
+- 10 月 19 日，`c6e7e5d` 增加 8 个动作和 9 张器械图，更新 Next.js 至 16.3.8。已检查新增资源与未登录访问。
+- 10 月 20 日，`7f2c334` 更新主题、训练馆与标志。随后 `47bd133` 将烟熏玻璃设为默认样式。
 ## 2026-09-16 2D 地图肌肉马移动
 
 - 用户提供的圆形肌肉马 PNG 保存为 `public/gym-assets/horse-coach/map-avatar.png`，仅替换 2D 地图角色；3D 场馆和动作面板继续使用原有弯举/拉伸帧。
@@ -99,14 +75,6 @@
 
 核验日期：2026-09-13。此文档基于本轮文件检查，不依赖旧对话已完成交接的假设。
 
-## 位置与版本边界
-
-- 源码目录：`/Users/macmini/Documents/New project/fitlog-ai`。
-- 原会话目录 `/Users/macmini/Documents/ChatGPT/健身程序` 只有空 Git 仓库，并非源码目录。
-- 接手时源码由父目录 `/Users/macmini/Documents/New project` 的 Git 仓库覆盖；父仓库在 main，尚无提交，Fitlog 全部未跟踪。
-- 已建立独立仓库，保留父仓库，不移动或删除原文件，不连接远端。初始检查点为 `89c1ee2`，分支 main。
-- 初始检查点仅保存接手时的代码状态；后续样机验证见下文。最新提交结果以本地 `git log -1` 为准。
-
 ## 已核验的项目结构
 
 - package.json 声明 Next.js ^16.2.9、React ^19.2.7、TypeScript ^5.7.2、better-sqlite3 ^11.8.1；不是运行时版本核验。
@@ -116,13 +84,10 @@
 - `npm run lint` 实际执行 `tsc --noEmit`；体验样机实现后已通过。
 - `next.config.mjs` 使用 standalone 输出，通过 `NEXT_PUBLIC_BASE_PATH` 设置子路径。
 - `src/lib/shared/basePath.ts` 已提供页面、接口和资源路径辅助函数；新增模块应沿用，兼容 `/fitlog`。
-- systemd 示例以 `/opt/fitlog-ai` 为工作目录、使用端口 3000；另有 Docker 配置。均非服务器实况。
+- 自托管配置示例见 `deploy/README.md`。请以自己的服务配置为准。
 
-## 部署证据与未知项
+## 早期隔离验证
 
-- 用户提供的线上入口：<https://prompttomotion.com.cn/fitlog>，本地 README 也记录同一入口。
-- 本轮网页读取工具未能访问该地址；未登录服务器，未核对线上源码、版本、服务状态或数据库。
-- 尚无证据证明本地与线上一致。不得据此覆盖线上部署。
 - 接手只读阶段未运行项目。样机阶段新增 `three` / `@types/three` 0.186.0，安装使用 `--ignore-scripts`；类型检查已通过，构建及浏览器测试仅在隔离源码副本执行。
 - 隔离副本没有复制环境文件、数据库、上传或备份。以清空的进程环境、`FITLOG_AI_MODE=mock` 和 `/fitlog` basePath 启动，创建一次性测试账号；数据库初始化只发生在临时目录。
 - 未读取环境文件、数据库、上传文件或私人训练数据。
@@ -132,8 +97,7 @@
 - 纳入：源码、public 应用素材、scripts、deploy、docs、README、package.json、package-lock.json，以及构建所需的非秘密配置。
 - 排除：环境文件、整个 data 目录（含备份）、上传内容（保留 .gitkeep）、node_modules、构建产物、audits、tmp、日志和密钥文件。
 - 保留排除文件在磁盘上的原始内容。代码检查点不是数据库或运行数据备份。
-- 提交前进行候选文件清单、差异及常见密钥模式检查；此类模式检查不能证明不存在所有形式的秘密。
-- 当前未发现 Fitlog 自己的 AGENTS.md。共享 Vault 已读取，其项目索引暂无 Fitlog 正式 project_id 或可更新项目摘要；本轮不擅自修改其他项目摘要或注册项目。
+- 提交前检查候选文件、差异和常见密钥模式。扫描无法覆盖所有形式的敏感信息。
 
 ## 下一步
 
@@ -160,18 +124,18 @@
 
 - `npm run lint`：通过。
 - 隔离副本 `NEXT_PUBLIC_BASE_PATH=/fitlog npm run build`：通过，产物含 `/training/gym`。首次用跨路径 node_modules 软链接时在 tracing 阶段 EACCES 失败，改用独立依赖副本后成功。
-- 预览：`http://127.0.0.1:3187/fitlog/training/gym`。运行目录 `/var/folders/qs/1x6jz2hs7gq5swq44wx922400000gn/T/fitlog-gym-preview-mr95ai2i`。仅本机临时预览，进程结束后不可用，不是生产部署。
+- 预览仅在本机临时目录运行。
 - 内置浏览器：从原训练入口到样机、连续点选、动作切换、演示记录、教学图卡、2D/3D、教练与动效开关均验证。
 - 内置浏览器在视口覆盖后截图缩放/裁切异常，因此改用本机已有 Playwright/Chromium 对固定尺寸截图及异常注入进行补充验收；没有安装新浏览器。
 - 桌面 1536×1024、手机尺寸 390×844、窄屏 320×740 验证；手机无横向溢出，二维器械按钮不重叠。仅模拟视口，未验证实体手机性能。
 - 9 组自动化检查通过，覆盖实际三维模型点击、八器械连续点选、相机停止、动作独立计数、图卡子路径、时长表单、切换/开关、清空和刷新、系统减少动效、WebGL 不可用和上下文丢失。另单独阻断三维 JS 下载，确认自动回退二维后仍可点选。
 - 正常功能路径无页面脚本异常或应用请求失败；仅发现原项目 `/favicon.ico` 404，未扩大范围修改。注入故障时的预期加载错误单独处理。
 - 监听确认训练写入请求为 0；隔离测试账号的训练历史保持空列表。未读取真实用户数据库。
-- 截图与测试结果在仓库外：`/Users/macmini/.codex/visualizations/2026/09/13/01a09998-cc3d-7592-a3a1-020dc31d9b2a/` 的 `gym-desktop-final.png`、`gym-mobile-final.png`、`gym-mobile-2d.png`、`gym-qa-result.json`。
+- 截图与测试结果单独存放，未跟踪进源码仓库。
 
 ### 视觉核对与范围
 
-- 概念参考：`/Users/macmini/.codex/generated_images/01a09998-cc3d-7592-a3a1-020dc31d9b2a/exec-b85bd84f-f5d9-441c-925e-85a4a7c97cc9.png`。已使用 view_image 检查概念与浏览器最终截图。
+- 对照概念图与浏览器截图检查视觉效果。
 - 核对了场馆/面板两栏比例、深绿和浅灰配色、标题与动作文字层级、八器械选择状态、控制区间距、手机上下排列。
 - 有意保留原应用的深色标题区和底部导航；没有采用概念图自行生成的搜索/头像入口、墙面标语。器械采用用户要求的程序化轻量模型，非概念图中的精细摄影质感。输入使用数值框，不复制概念中的加减按钮。
 - 文案增加演示范围、刷新清空、图卡非视频说明，防止误认为已接入真实记录或视频。尚未实现布局编辑/持久化、自定义动作管理、视频链接/上传、三尺寸模板、精细骨骼演示。
@@ -209,7 +173,7 @@
 - 注入训练库 503 后能重试成功；注入 localStorage 写入异常显示保存失败。正常路径无页面脚本错误；浏览器发出的业务 API 写请求为 0。测试账号创建/切换仅发生在隔离预览。
 - 内置浏览器已验证真实的搜索、添加和移除操作；初次状态读取超时后恢复连接。固定视口截图及故障注入沿用现有 Playwright，延续前轮内置浏览器视口截图异常的替代方式，未安装新依赖。
 - 当前仍在既有本机隔离预览地址。仓库外证据文件前缀 `gym-v3-`，包括 `overview.png`、`library-added.png`、`mobile-map.png`、`mobile.png`、`qa.json`，位于上文截图目录。
-- 下一步由用户体验布局密度和器械增删；服务器端布局同步、同类多台、专用器械模型、手动摆放及真实训练写入分别推进。共享 Vault 项目索引仍无 Fitlog 正式条目，本次只更新仓库交接和规划，没有修改其他项目摘要。
+- 下一步由用户体验布局密度和器械增删；服务器端布局同步、同类多台、专用器械模型、手动摆放及真实训练写入分别推进。
 
 ## 2026-09-13 参考素材驱动的页面升级
 
@@ -219,7 +183,7 @@
 - 动作面板的积木教练头像改用用户提供的角色素材，并随展示肌肉、弯举、深蹲和推举选项切换视觉姿态；三维人物动作实现保持原样。
 - `npm run lint` 与 `/fitlog` 隔离生产构建通过。内置浏览器实测 2D/3D 切换、训练库搜索“腿举”、新增后 8→9 自动排列、移除、撤销和恢复默认 8 台；控制台无 warning/error。手机视口 390×844 目视核对无页面横向溢出，工具栏和三维场馆按单列显示。
 - 最终截图位于仓库外证据目录：`gym-v4-2d-final.png`、`gym-v4-3d-final.png`、`gym-v4-mobile-final.png`。参考图与最终截图均已通过 `view_image` 目视比较。
-- 当前是本机隔离预览，未发布到 `prompttomotion.com.cn`，未修改数据库、真实训练记录或服务端布局。透明素材表仍是合成图裁切；后续若要逐台提高精度，应提供独立 PNG/3D 模型并逐项替换。
+- 当前是本机隔离预览，未发布到线上，未修改数据库、真实训练记录或服务端布局。透明素材表仍是合成图裁切；后续若要逐台提高精度，应提供独立 PNG/3D 模型并逐项替换。
 
 ## 2026-10-24 名师计划界面配色重构与 3D 场馆 3 项跟练进阶优化
 

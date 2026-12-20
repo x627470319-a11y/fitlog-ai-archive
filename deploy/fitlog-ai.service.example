@@ -4,12 +4,12 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/fitlog-ai
+WorkingDirectory=/srv/fitlog-example
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOSTNAME=0.0.0.0
-EnvironmentFile=/opt/fitlog-ai/.env.production
-ExecStart=/usr/bin/env node /opt/fitlog-ai/.next/standalone/server.js
+EnvironmentFile=/srv/fitlog-example/.env.production
+ExecStart=/usr/bin/env node /srv/fitlog-example/.next/standalone/server.js
 Restart=always
 RestartSec=5
 

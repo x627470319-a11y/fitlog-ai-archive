@@ -102,7 +102,7 @@
 - 髋外展机：Everkinetic，https://commons.wikimedia.org/wiki/File:Thigh-abductor-1.gif 、https://commons.wikimedia.org/wiki/File:Thigh-abductor-2.gif ，许可 https://creativecommons.org/licenses/by-sa/3.0/
 - 三头臂屈伸机：Everkinetic，https://commons.wikimedia.org/wiki/File:Tricep-dips-1.gif 、https://commons.wikimedia.org/wiki/File:Tricep-dips-2.gif ，许可同上
 - 改动：缩放、白底补边至 16:9、两帧叠化生成循环动画。衍生的 mp4/webp/gif 同样按 CC BY-SA 3.0 授权；App 内 badge 已显示「Everkinetic CC BY-SA 3.0」。
-- 2026-11-03 第三批起，这两个动作在 App 内已换成 B 风格自有 AI 生成示范，Everkinetic 衍生文件已移出仓库（保存在 `/workspace/demo-audit/legacy-standard-demo/`），上面的署名仅作历史记录。
+- 2026-11-03 第三批起，这两个动作在 App 内已换成 B 风格自有 AI 生成示范，Everkinetic 衍生文件已移出仓库（另行归档），上面的署名仅作历史记录。
 
 
 ## 居家动作（自重进阶 / 弹力带 / 壶铃，2026-11-03）
@@ -220,7 +220,7 @@
 ### 第三批（2026-11-03）：只有旧灰红示范、没有真人视频的 41 个动作
 
 - 37 个已换成 B 风格自有 AI 生成示范（无参考图，0.7s 循环交叉淡化），badge「AI 生成示范 · 自有」。
-- 旧灰红文件（mp4/webp/gif）移出仓库，保存在 `/workspace/demo-audit/legacy-standard-demo/`，未删除。
+- 旧灰红文件（mp4/webp/gif）移出仓库，已另行归档。
 - 4 个生成结果动作不对，**保留旧灰红示范**，待后续处理：seated-calf-raise、wall-ball、wrist-circles、landmine-single-arm-press。
 
 | slug | 文件 | 来源 | 分支 |

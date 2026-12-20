@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -z "${SERVER_HOST:-}" || -z "${SERVER_USER:-}" ]]; then
-  echo "请先设置 SERVER_HOST 和 SERVER_USER。"
-  echo "示例：SERVER_HOST=1.2.3.4 SERVER_USER=root SERVER_PATH=/opt/fitlog-ai ./deploy/deploy.sh"
+# Require private deployment settings before tests, network access or backup rotation.
+: "${SERVER_HOST:?请设置 SERVER_HOST}"
+: "${SERVER_USER:?请设置 SERVER_USER}"
+: "${SERVER_PATH:?请设置服务器上的应用目录 SERVER_PATH}"
+: "${BACKUP_DIR:?请设置独立的备份目录 BACKUP_DIR}"
+for dir in "$SERVER_PATH" "$BACKUP_DIR"; do
+  if [[ ! "$dir" =~ ^/[a-zA-Z0-9._/-]+$ || "$dir" == *//* || "/${dir#/}/" == */../* || "/${dir#/}/" == */./* ]]; then
+    echo "请使用无空格、无相对路径段的绝对目录。" >&2
+    exit 1
+  fi
+done
+SERVER_PATH="${SERVER_PATH%/}"
+BACKUP_DIR="${BACKUP_DIR%/}"
+if [[ "$SERVER_PATH/" == "$BACKUP_DIR/"* || "$BACKUP_DIR/" == "$SERVER_PATH/"* ||
+      "$BACKUP_DIR/" == "$SERVER_PATH.upload/"* ]]; then
+  echo "应用、临时上传与备份目录必须彼此独立。" >&2
   exit 1
 fi
 
-SERVER_PATH="${SERVER_PATH:-/opt/fitlog-ai}"
 DEPLOY_MODE="${DEPLOY_MODE:-docker}"
 REMOTE="${SERVER_USER}@${SERVER_HOST}"
 SSH_ARGS=()
@@ -34,7 +46,6 @@ else
 fi
 
 export NEXT_PUBLIC_BASE_PATH="${NEXT_PUBLIC_BASE_PATH:-/fitlog}"
-BACKUP_DIR="${BACKUP_DIR:-/opt/fitlog-backups}"
 GIT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
 # Predeploy backup: consistent SQLite snapshot + uploads + the running standalone, keep the newest 3.

@@ -1,9 +1,10 @@
 // 燃记 spec-lint: checks DESIGN-SPEC.md rules + overlap/clip/nav-cover on mobile widths and font scales.
 // env: BASE, OUT, TAG, WIDTHS=360,375,390,454,717,800, SCALES=100,150, ROUTES, SHOTS=1
+import { localBase, setupTestAdmin } from './setup.mjs';
 import { launch } from './lib.mjs';
 import * as qaClean from './cleanup.mjs';
 import fs from 'fs';
-const BASE=process.env.BASE||'http://127.0.0.1:3320/fitlog', ORIGIN=new URL(BASE).origin;
+const BASE = localBase(process.env.BASE), ORIGIN = new URL(BASE).origin;
 const QA_SINCE=qaClean.before(BASE);
 const OUT=process.env.OUT||'tmp/qa/lint', TAG=process.env.TAG||'run';
 fs.mkdirSync(OUT+'/shots',{recursive:true});
@@ -14,7 +15,12 @@ const SHOTS_ALL=process.env.SHOTS_ALL?process.env.SHOTS_ALL.split(',').map(Numbe
 const UA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const b=await launch();
 const s=await b.newContext({extraHTTPHeaders:{Origin:ORIGIN}});
-await s.request.post(BASE+'/api/auth/setup',{data:{email:'admin@local.test',password:'LocalPass123!',name:'本地管理员'}}).catch(()=>{});
+try {
+  await setupTestAdmin(s.request, BASE);
+} catch (error) {
+  await b.close();
+  throw error;
+}
 await s.request.post(BASE+'/api/auth/logout').catch(()=>{});
 await s.request.post(BASE+'/api/auth/guest');
 const me=await (await s.request.get(BASE+'/api/auth/me')).json();

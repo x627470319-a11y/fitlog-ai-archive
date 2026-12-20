@@ -3,7 +3,7 @@
 // Dry run by default — prints what would be removed. Deleting requires --apply and always writes a
 // consistent SQLite backup first. Do NOT run with --apply on production without the owner's OK.
 //
-//   node scripts/cleanup-guests.mjs [--days=30] [--apply] [--backup-dir=/opt/fitlog-backups]
+//   node scripts/cleanup-guests.mjs [--days=30] [--apply] [--backup-dir="$BACKUP_DIR"]
 //
 // A guest is stale when it is still role='guest', has NO training records at all, and its newest
 // activity (session seen, any food / weight log, account update) is older than --days.
