@@ -4,7 +4,8 @@ import { Timer as LuTimer } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { resolveStandardDemoVideo, resolveCoachVideo, posterUrlFor } from "@/lib/shared/coachVideo";
+import { resolveCoachVideoForTier, posterUrlFor } from "@/lib/shared/coachVideo";
+import { useCoachVideoAccess } from "@/features/programs/access";
 import { assetPath } from "@/lib/shared/basePath";
 import { formatSetLoad } from "@/lib/shared/trainingMode";
 import { EXERCISE_MEDIA_VERSION } from "@/components/ExerciseMedia";
@@ -37,8 +38,9 @@ function fmt(sec: number) {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
 }
 
-function demoFor(name: string, exerciseName?: string) {
-  return resolveStandardDemoVideo(name, exerciseName) ?? resolveCoachVideo(name, exerciseName);
+// Coach real-person clips are for invited users only; everyone else gets the AI standard demo (or nothing).
+function demoFor(canViewCoachRealVideo: boolean, name: string, exerciseName?: string) {
+  return resolveCoachVideoForTier(canViewCoachRealVideo, name, exerciseName);
 }
 
 function usePrefersReducedMotion() {
@@ -118,7 +120,8 @@ export function FocusTrainingMode(props: Props) {
     if (start != null && end != null && end - start > 110 && start < window.innerHeight * 0.6) onClose();
   };
 
-  const demo = demoFor(step.name, step.exerciseName);
+  const { canViewCoachRealVideo } = useCoachVideoAccess();
+  const demo = demoFor(canViewCoachRealVideo, step.name, step.exerciseName);
   const [demoLoaded, setDemoLoaded] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   useEffect(() => { setDemoLoaded(false); setVideoFailed(false); }, [demo?.mp4Url]);
@@ -174,7 +177,7 @@ export function FocusTrainingMode(props: Props) {
             ) : null}
             {nextStep ? (
               <div className="fm-next" data-testid="focus-next-exercise">
-                {demoFor(nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(posterUrlFor(demoFor(nextStep.name, nextStep.exerciseName)!))}${mediaV}`} alt="" loading="lazy" decoding="async" /> : <span className="fm-next-ph" />}
+                {demoFor(canViewCoachRealVideo, nextStep.name, nextStep.exerciseName) ? <img src={`${assetPath(posterUrlFor(demoFor(canViewCoachRealVideo, nextStep.name, nextStep.exerciseName)!))}${mediaV}`} alt="" loading="lazy" decoding="async" /> : <span className="fm-next-ph" />}
                 <div><small>下一动作</small><strong>{nextStep.name}</strong>
                   <em>{formatSetLoad((nextStep.mode ?? "load") === "load" ? nextStep.defaultWeight : 0, nextStep.defaultReps, nextStep.mode ?? "load")}</em></div>
               </div>

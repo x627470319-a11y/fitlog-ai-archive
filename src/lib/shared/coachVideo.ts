@@ -714,9 +714,9 @@ const RAW_STANDARD_DEMO_VIDEOS: Array<{
 export const COACH_VIDEOS: CoachVideoMeta[] = [
   ...RAW_COACH_A_VIDEOS.map(({ mediaSlug, ...item }): CoachVideoMeta => ({
     ...item,
-    mp4Url: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.mp4`,
-    gifUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.gif`,
-    webpUrl: `/exercise-media/coach-a/${mediaSlug ?? item.slug}.webp`,
+    mp4Url: `/api/coach-media/${mediaSlug ?? item.slug}.mp4`,
+    gifUrl: `/api/coach-media/${mediaSlug ?? item.slug}.gif`,
+    webpUrl: `/api/coach-media/${mediaSlug ?? item.slug}.webp`,
     sourceType: "coach-a",
     badgeLabel: "教练实拍 · 原声教学",
     hasAudio: true,
@@ -828,7 +828,7 @@ export function getCoachAVideoBySlug(slug: string): CoachVideoMeta | null {
 /** Extract slug from `/exercise-media/(coach-a|standard-demo)/<slug>.(gif|webp|mp4)` */
 export function coachSlugFromUrl(url?: string | null): string | null {
   if (!url) return null;
-  const m = url.match(/\/exercise-media\/(?:coach-a|standard-demo)\/([a-z0-9-]+)\.(?:gif|webp|mp4)/i);
+  const m = url.match(/\/(?:exercise-media\/(?:coach-a|standard-demo)|api\/coach-media)\/([a-z0-9-]+)\.(?:gif|webp|mp4)/i);
   return m ? m[1] : null;
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { ProgramTitleAligner } from "@/features/programs/ProgramTitleAligner";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ownedProgramCopy } from "@/lib/client/activeProgram";
@@ -14,7 +15,7 @@ import { programGoals, programLevels, programGymHref, scheduledProgramDay, weekd
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
 import { gymAsset } from "@/features/gym/assets";
 import type { MachineKind } from "@/features/gym/demo";
@@ -83,6 +84,7 @@ function ProgramsList() {
 
   if (!data && !error) return <ProgramsSkeleton />;
   return <div className="pg-page">
+    <ProgramTitleAligner />
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /></div>
     <div className="pg-head">
       <div>
@@ -102,7 +104,7 @@ function ProgramsList() {
       {mine && !mine.length ? <div className="pg-card pg-owned-card pg-empty">还没有加入任何计划。去计划库挑一套吧。</div> : null}
       {mine?.map((m) => <article key={m.id} className="pg-card pg-owned-card" data-active={m.id === activeId}>
         <Link className="pg-card-link" href={`/programs/mine/${m.id}`}>
-          <h3>{m.title}</h3>
+          <ProgramCardTitle title={m.title} fallback={freqLabel(m.data.schedule.filter((v) => v !== null).length)} owned />
           <p>{m.coach_display_name || "燃记编辑部"}{m.title !== m.source_title ? ` · 来自「${m.source_title}」` : ""}</p>
           <div className="pg-tags">
             {m.id === activeId ? <span className="pg-tag pg-current-tag"><Check size={14} aria-hidden="true" />当前执行</span> : null}
@@ -172,10 +174,7 @@ function ProgramsList() {
                   <img className="pg-art" src={assetPath(gymAsset(p.art_kind as MachineKind).thumbnail)} alt="" loading="lazy" />
                 </div>
                 <Link className="pg-card-link pg-card-body" href={`/programs/${p.slug}`}>
-                  <div className="pg-card-title-row">
-                    <h2>{p.title}</h2>
-                    {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} /> 主推</span> : null}
-                  </div>
+                  <ProgramCardTitle title={p.title} fallback={freqLabel(p.days_per_week)} flagship={flagship} />
                   {p.subtitle && <p>{p.subtitle}</p>}
                   <div className="pg-tags">
                     <span className="pg-tag">{freqLabel(p.days_per_week)}</span>
@@ -228,6 +227,26 @@ function ProgramsList() {
 
 export default function ProgramsPage() {
   return <Suspense fallback={<ProgramsSkeleton />}><ProgramsList /></Suspense>;
+}
+
+// Allow enlarged titles to wrap between meaningful phrases while retaining keep-all.
+function titleParts(main: string) {
+  const text = main.replace(/(\d)\s+(天|分钟|周)/g, "$1\u00a0$2");
+  return text.split(/(?=(?:[二三四五六])分化|紧急减脂)/).filter(Boolean);
+}
+
+function ProgramCardTitle({ title, fallback, flagship = false, owned = false }: { title: string; fallback: string; flagship?: boolean; owned?: boolean }) {
+  const index = title.indexOf("·");
+  const main = index < 0 ? title : title.slice(0, index).trim();
+  const sub = (index < 0 ? "" : title.slice(index + 1).trim()) || fallback;
+  const Heading = owned ? "h3" : "h2";
+  return <div className="pg-card-title-row pg-program-title">
+    <Heading title={title}>{titleParts(main).map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>)}</Heading>
+    <div className="pg-program-title-second">
+      {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} aria-hidden="true" /> 主推</span> : null}
+      <span className="pg-program-subtitle" title={sub}>{sub}</span>
+    </div>
+  </div>;
 }
 
 /** Mobile #23: card-shaped placeholders while the list loads on a slow network. */

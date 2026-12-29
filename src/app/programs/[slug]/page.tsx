@@ -8,10 +8,11 @@ import { ownedProgramCopy } from "@/lib/client/activeProgram";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { LICENSE_LABELS, STATUS_LABELS, doseLabel, programGymHref, scheduledProgramDay, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
+import { LICENSE_LABELS, STATUS_LABELS, doseLabel, restDisplayLabel, programGymHref, scheduledProgramDay, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
+import { DoseText } from "@/features/programs/DoseText";
 import { CoachAvatar, ExerciseDemoSheet, ExerciseDemoThumb, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
 
 export default function ProgramDetailPage() {
@@ -80,7 +81,7 @@ export default function ProgramDetailPage() {
             {program.session_minutes ? <span className="pg-tag ghost">约 {program.session_minutes} 分钟/次</span> : null}
             {program.tags.map((t) => <span key={t} className="pg-tag ghost">{t}</span>)}
           </div>
-          <WeekStrip schedule={program.schedule} label={labelOf} />
+          {program.schedule.some((v) => v !== null) ? <WeekStrip schedule={program.schedule} label={labelOf} /> : null}
           {program.schedule_note ? <p style={{ fontSize: "var(--fs-cap)" }}>{program.schedule_note}</p> : null}
         </section>
 
@@ -104,8 +105,8 @@ export default function ProgramDetailPage() {
                 <div className="pg-ex-main">
                   <div className="pg-ex-head">
                     <div className="pg-ex-info">
-                      <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
-                      <span className="pg-ex-meta">{[e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `休 ${e.rest_label}` : e.rest_seconds ? `休 ${e.rest_seconds}s` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
+                      <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><DoseText text={doseLabel(e)} /></div>
+                      <span className="pg-ex-meta">{[e.rpe ? `RPE ${e.rpe}` : "", restDisplayLabel(e), e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
                       {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
                     </div>
                     <ExerciseDemoThumb

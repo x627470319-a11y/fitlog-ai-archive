@@ -92,6 +92,8 @@ if [[ "${DEPLOY_MODE}" == "systemd" ]]; then
     && rsync -a .next/static/ .next/standalone/.next/static/ \
     && rsync -a node_modules/better-sqlite3/ .next/standalone/node_modules/better-sqlite3/ \
     && rsync -a public/ .next/standalone/public/ \
+    && mkdir -p .next/standalone/private-media \
+    && rsync -a --delete private-media/ .next/standalone/private-media/ \
     && stamp=\$(date +%Y%m%d-%H%M%S) && mkdir -p releases \
     && cp -al .next/standalone releases/\$stamp \
     && if [ -d current/.next/static ]; then rsync -a --ignore-existing current/.next/static/ releases/\$stamp/.next/static/; fi \

@@ -19,7 +19,7 @@ const p = (s) => `${SCOPE}${s}`;
 const SHELL_URLS = [OFFLINE_URL, p("/brand/icon-192.png"), p("/brand/ranji-icon.svg")];
 
 // Never cached: auth, admin, uploads/AI, and every other per-user endpoint not listed in SWR_API.
-const NEVER = [/^\/api\/auth\//, /^\/api\/admin/, /^\/admin/, /^\/login/, /^\/register/, /^\/setup/, /^\/reset-password/, /^\/forgot-password/, /^\/upgrade/];
+const NEVER = [/^\/api\/auth\//, /^\/api\/coach-media(\/|$)/, /^\/api\/admin/, /^\/admin/, /^\/login/, /^\/register/, /^\/setup/, /^\/reset-password/, /^\/forgot-password/, /^\/upgrade/];
 const SWR_API = [/^\/api\/programs(\/|$)/, /^\/api\/exercises(\/|$)/];
 // The user's own logs must be fresh online (offline sets replay into them): network first, cache fallback.
 const NF_API = [/^\/api\/programs\/access$/, /^\/api\/settings$/];
@@ -35,6 +35,15 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keep = new Set([SHELL, PAGES, STATIC, API, TRAINING, MEDIA]);
     for (const k of await caches.keys()) if (k.startsWith("ranji-") && !keep.has(k)) await caches.delete(k);
+    // Coach real-person clips are gated per user now (/api/coach-media/*). Older builds cached the
+    // former public copies (/exercise-media/coach-a/*) in the shared media cache; drop them so a device
+    // that cached them as an invited user never replays them for a regular user.
+    try {
+      const mediaCache = await caches.open(MEDIA);
+      for (const req of await mediaCache.keys()) {
+        if (new URL(req.url).pathname.slice(SCOPE.length).startsWith("/exercise-media/coach-a/")) await mediaCache.delete(req);
+      }
+    } catch { /* cache unavailable */ }
     await self.clients.claim();
   })());
 });

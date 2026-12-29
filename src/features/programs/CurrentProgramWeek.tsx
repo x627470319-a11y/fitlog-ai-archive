@@ -1,4 +1,5 @@
 "use client";
+import { DoseSegments } from "@/features/programs/DoseText";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -27,7 +28,7 @@ function ExerciseList({ day, completed, prepare, onRecord }: {
               {done ? <Check size={16} role="img" aria-label="当天已记录" /> : null}
             </strong>
             <span>
-              {doseLabel(exercise)}
+              <DoseSegments text={doseLabel(exercise)} />
               {exercise.weight_kg != null && exercise.weight_kg > 0 ? ` · ${exercise.weight_kg} kg` : ""}
               {exercise.rest_seconds > 0 ? ` · 休息 ${exercise.rest_seconds} 秒` : ""}
             </span>

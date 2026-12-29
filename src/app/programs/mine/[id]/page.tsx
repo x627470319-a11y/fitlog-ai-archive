@@ -1,4 +1,5 @@
 "use client";
+import { DoseSegments } from "@/features/programs/DoseText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -313,7 +314,7 @@ export default function MyProgramPage() {
               </>}
             </div>
             {e.reps_label && (mode !== "hold" || !/^\d+\s*秒$/.test(e.reps_label.trim()))
-              ? <span className="pg-muted">原计划：{doseLabel(e)}</span> : null}
+              ? <span className="pg-muted">原计划：<DoseSegments text={doseLabel(e)} /></span> : null}
           </div>;
         })}
       </div>

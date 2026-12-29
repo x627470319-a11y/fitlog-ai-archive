@@ -1,5 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import {
+  coachMediaFileExists, coachMediaFileFromUrl, isCoachRealMediaUrl, toGatedCoachMediaUrl
+} from "@/lib/server/coachMedia";
 
 export type ExerciseMediaTarget = {
   name: string;
@@ -56,30 +59,30 @@ export const generatedExerciseMediaTargets: ExerciseMediaTarget[] = [
 ];
 
 export const coachADemoTargets: ExerciseMediaTarget[] = [
-  { name: "杠铃卧推", url: "/exercise-media/coach-a/barbell-bench-press.gif" },
-  { name: "哑铃上斜卧推", url: "/exercise-media/coach-a/incline-dumbbell-press.gif" },
-  { name: "双杠臂屈伸", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
-  { name: "臂屈伸", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
-  { name: "双杠臂屈伸自重", url: "/exercise-media/coach-a/parallel-bar-dips.gif" },
-  { name: "仰卧臂屈伸", url: "/exercise-media/coach-a/lying-triceps-extension.gif" },
-  { name: "Y字侧平举", url: "/exercise-media/coach-a/y-lateral-raise.gif" },
-  { name: "单手钢线下拉", url: "/exercise-media/coach-a/single-arm-cable-pulldown.gif" },
-  { name: "单臂绳索下拉", url: "/exercise-media/coach-a/single-arm-cable-pulldown.gif" },
-  { name: "对握下拉", url: "/exercise-media/coach-a/neutral-grip-lat-pulldown.gif" },
-  { name: "对握高位下拉", url: "/exercise-media/coach-a/neutral-grip-lat-pulldown.gif" },
-  { name: "单手器械划船", url: "/exercise-media/coach-a/single-arm-machine-row.gif" },
-  { name: "单臂器械划船", url: "/exercise-media/coach-a/single-arm-machine-row.gif" },
-  { name: "坐姿划船开肘", url: "/exercise-media/coach-a/wide-elbow-seated-row.gif" },
-  { name: "开肘坐姿划船", url: "/exercise-media/coach-a/wide-elbow-seated-row.gif" },
-  { name: "钢线弯举", url: "/exercise-media/coach-a/cable-biceps-curl.gif" },
-  { name: "绳索弯举", url: "/exercise-media/coach-a/cable-biceps-curl.gif" },
-  { name: "单腿硬拉", url: "/exercise-media/coach-a/single-leg-deadlift.gif" },
-  { name: "保加利亚深蹲", url: "/exercise-media/coach-a/bulgarian-split-squat.gif" },
-  { name: "颈前深蹲", url: "/exercise-media/coach-a/front-squat.gif" },
-  { name: "高脚杯深蹲", url: "/exercise-media/coach-a/goblet-squat.gif" },
-  { name: "罗马尼亚硬拉", url: "/exercise-media/coach-a/romanian-deadlift.gif" },
-  { name: "山羊挺身", url: "/exercise-media/coach-a/roman-chair-back-extension.gif" },
-  { name: "罗马椅背伸", url: "/exercise-media/coach-a/roman-chair-back-extension.gif" }
+  { name: "杠铃卧推", url: "/api/coach-media/barbell-bench-press.gif" },
+  { name: "哑铃上斜卧推", url: "/api/coach-media/incline-dumbbell-press.gif" },
+  { name: "双杠臂屈伸", url: "/api/coach-media/parallel-bar-dips.gif" },
+  { name: "臂屈伸", url: "/api/coach-media/parallel-bar-dips.gif" },
+  { name: "双杠臂屈伸自重", url: "/api/coach-media/parallel-bar-dips.gif" },
+  { name: "仰卧臂屈伸", url: "/api/coach-media/lying-triceps-extension.gif" },
+  { name: "Y字侧平举", url: "/api/coach-media/y-lateral-raise.gif" },
+  { name: "单手钢线下拉", url: "/api/coach-media/single-arm-cable-pulldown.gif" },
+  { name: "单臂绳索下拉", url: "/api/coach-media/single-arm-cable-pulldown.gif" },
+  { name: "对握下拉", url: "/api/coach-media/neutral-grip-lat-pulldown.gif" },
+  { name: "对握高位下拉", url: "/api/coach-media/neutral-grip-lat-pulldown.gif" },
+  { name: "单手器械划船", url: "/api/coach-media/single-arm-machine-row.gif" },
+  { name: "单臂器械划船", url: "/api/coach-media/single-arm-machine-row.gif" },
+  { name: "坐姿划船开肘", url: "/api/coach-media/wide-elbow-seated-row.gif" },
+  { name: "开肘坐姿划船", url: "/api/coach-media/wide-elbow-seated-row.gif" },
+  { name: "钢线弯举", url: "/api/coach-media/cable-biceps-curl.gif" },
+  { name: "绳索弯举", url: "/api/coach-media/cable-biceps-curl.gif" },
+  { name: "单腿硬拉", url: "/api/coach-media/single-leg-deadlift.gif" },
+  { name: "保加利亚深蹲", url: "/api/coach-media/bulgarian-split-squat.gif" },
+  { name: "颈前深蹲", url: "/api/coach-media/front-squat.gif" },
+  { name: "高脚杯深蹲", url: "/api/coach-media/goblet-squat.gif" },
+  { name: "罗马尼亚硬拉", url: "/api/coach-media/romanian-deadlift.gif" },
+  { name: "山羊挺身", url: "/api/coach-media/roman-chair-back-extension.gif" },
+  { name: "罗马椅背伸", url: "/api/coach-media/roman-chair-back-extension.gif" }
 ];
 
 const mediaByName = new Map(generatedExerciseMediaTargets.map((target) => [target.name, target.url]));
@@ -93,8 +96,21 @@ export function getAvailableGeneratedExerciseMediaUrl(name: string) {
   const url = getGeneratedExerciseMediaUrl(name);
   if (!url) return "";
 
+  const coachFile = coachMediaFileFromUrl(url);
+  if (coachFile !== null) return coachMediaFileExists(coachFile) ? url : "";
+
   const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
   return fs.existsSync(filePath) ? url : "";
+}
+
+export function sanitizeMediaUrlForTier(url: string, allowCoachRealVideo: boolean): string {
+  if (!url) return "";
+  if (!isCoachRealMediaUrl(url)) return url;
+  if (allowCoachRealVideo) return toGatedCoachMediaUrl(url);
+  const file = coachMediaFileFromUrl(url) ?? "";
+  const stdUrl = "/exercise-media/standard-demo/" + file;
+  const filePath = path.join(process.cwd(), "public", ...stdUrl.split("/").filter(Boolean));
+  return fs.existsSync(filePath) ? stdUrl : "";
 }
 
 export function getAvailableCoachDemoUrl(
@@ -105,9 +121,11 @@ export function getAvailableCoachDemoUrl(
   const rawUrl = coachADemoByName.get(displayName.trim()) ?? coachADemoByName.get(exerciseName.trim()) ?? "";
   if (!rawUrl) return "";
 
-  const url = allowCoachRealVideo
-    ? rawUrl
-    : rawUrl.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/");
+  const url = sanitizeMediaUrlForTier(rawUrl, allowCoachRealVideo);
+  if (!url) return "";
+
+  const coachFile = coachMediaFileFromUrl(url);
+  if (coachFile !== null) return coachMediaFileExists(coachFile) ? url : "";
 
   const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
   return fs.existsSync(filePath) ? url : "";
