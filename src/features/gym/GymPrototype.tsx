@@ -20,6 +20,7 @@ import { apiPath } from "@/lib/shared/basePath";
 import { useLocalToday } from "@/lib/client/useLocalToday";
 import { todayLocalDate } from "@/lib/shared/date";
 import { progressionUpgrade } from "@/lib/shared/homeMoves";
+import { DoseSegments } from "@/features/programs/DoseText";
 import { doseLabel, programExerciseMatchesLog, programExerciseMode, programExerciseType, programExerciseAmount, scheduledProgramDay, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { TrainingLog } from "@/lib/shared/types";
 import { useOwnedPrograms } from "@/features/programs/useOwnedPrograms";
@@ -2411,7 +2412,7 @@ function MachinePanel({
           <div className="gym-prog-card-body">
             <h4>{progEx.display_name}</h4>
             <p className="gym-prog-card-dose">
-              目标 {doseLabel(progEx)} · 休 {progEx.rest_seconds}s
+              目标 <DoseSegments text={doseLabel(progEx)} /> <span style={{ whiteSpace: "nowrap" }}>· 休 {progEx.rest_seconds}s</span>
             </p>
           </div>
 
@@ -2453,7 +2454,7 @@ function MachinePanel({
             <details className="gym-prog-note-fold" data-testid="gym-prog-note-fold">
               <summary><Icon as={LuLightbulb} /> 训练法则与动作要领（点击展开）▾</summary>
               <div className="gym-prog-card-note">
-                <p><strong>建议法则：</strong>{doseLabel(progEx)}（组间休息 {progEx.rest_seconds} 秒）</p>
+                <p><strong>建议法则：</strong><DoseSegments text={doseLabel(progEx)} />（组间休息 {progEx.rest_seconds} 秒）</p>
                 {progEx.note ? <p><strong>计划提示：</strong>{progEx.note}</p> : null}
                 {action.steps ? <p><strong>标准要领：</strong>{action.steps}</p> : null}
               </div>

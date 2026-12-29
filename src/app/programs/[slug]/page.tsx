@@ -12,13 +12,8 @@ import { LICENSE_LABELS, STATUS_LABELS, doseLabel, restDisplayLabel, programGymH
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
+import { DoseText } from "@/features/programs/DoseText";
 import { CoachAvatar, ExerciseDemoSheet, ExerciseDemoThumb, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
-
-function DoseText({ text }: { text: string }) {
-  const match = text.match(/^(.+?)\s*([（(][^（）()]*[）)])$/);
-  if (!match) return <span className="pg-ex-dose">{text}</span>;
-  return <span className="pg-ex-dose">{match[1]}<span className="pg-ex-dose-detail">{match[2]}</span></span>;
-}
 
 export default function ProgramDetailPage() {
   const { canViewCoachRealVideo } = useCoachVideoAccess();

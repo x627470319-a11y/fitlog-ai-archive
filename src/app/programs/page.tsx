@@ -1,4 +1,5 @@
 "use client";
+import { ProgramTitleAligner } from "@/features/programs/ProgramTitleAligner";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ownedProgramCopy } from "@/lib/client/activeProgram";
@@ -14,7 +15,7 @@ import { programGoals, programLevels, programGymHref, scheduledProgramDay, weekd
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { CoachAvatar, api, freqLabel, weeksLabel } from "@/features/programs/ui";
 import { RemoveProgramButton } from "@/features/programs/RemoveProgramButton";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { TrainingViews } from "@/components/TrainingViews";
 import { gymAsset } from "@/features/gym/assets";
 import type { MachineKind } from "@/features/gym/demo";
@@ -83,6 +84,7 @@ function ProgramsList() {
 
   if (!data && !error) return <ProgramsSkeleton />;
   return <div className="pg-page">
+    <ProgramTitleAligner />
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}><TrainingViews active="programs" /></div>
     <div className="pg-head">
       <div>
@@ -227,13 +229,19 @@ export default function ProgramsPage() {
   return <Suspense fallback={<ProgramsSkeleton />}><ProgramsList /></Suspense>;
 }
 
+// Allow enlarged titles to wrap between meaningful phrases while retaining keep-all.
+function titleParts(main: string) {
+  const text = main.replace(/(\d)\s+(天|分钟|周)/g, "$1\u00a0$2");
+  return text.split(/(?=(?:[二三四五六])分化|紧急减脂)/).filter(Boolean);
+}
+
 function ProgramCardTitle({ title, fallback, flagship = false, owned = false }: { title: string; fallback: string; flagship?: boolean; owned?: boolean }) {
   const index = title.indexOf("·");
   const main = index < 0 ? title : title.slice(0, index).trim();
   const sub = (index < 0 ? "" : title.slice(index + 1).trim()) || fallback;
   const Heading = owned ? "h3" : "h2";
   return <div className="pg-card-title-row pg-program-title">
-    <Heading title={title}>{main}</Heading>
+    <Heading title={title}>{titleParts(main).map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>)}</Heading>
     <div className="pg-program-title-second">
       {flagship ? <span className="pg-flagship-pill"><Sparkles size={14} aria-hidden="true" /> 主推</span> : null}
       <span className="pg-program-subtitle" title={sub}>{sub}</span>

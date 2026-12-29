@@ -920,3 +920,23 @@ html body [data-testid="program-card"] :is(.pg-pill-cta, .pg-detail-link, [data-
   align-items: center;
   justify-content: center;
 }
+
+/* Enlarged text: allow two title lines, adapting each row to its content. */
+html[data-text-scale]:not([data-text-scale="100"]) body .pg-card .pg-program-title {
+  height: auto;
+  grid-template-rows: auto auto;
+}
+html[data-text-scale]:not([data-text-scale="100"]) body .pg-card .pg-program-title :is(h2, h3) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  align-self: start;
+  white-space: normal;
+  text-wrap: wrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-dose-part { white-space: nowrap; }

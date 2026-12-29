@@ -1,4 +1,5 @@
 "use client";
+import { DoseSegments } from "@/features/programs/DoseText";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -454,7 +455,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
           ) : null}
 
           <div className="pg-tags">
-            {target.dose ? <span className="pg-tag">{target.dose}</span> : null}
+            {target.dose ? <span className="pg-tag"><span><DoseSegments text={target.dose} /></span></span> : null}
             {target.exercise_name && target.exercise_name !== target.display_name ? (
               <span className="pg-tag ghost">动作库：{target.exercise_name}</span>
             ) : null}
