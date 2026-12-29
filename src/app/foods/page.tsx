@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowUp, ChevronLeft, Plus, Search, X } from "lucide-react";
 import { FoodRow } from "@/components/FoodRow";
 import { useBackToClose } from "@/lib/client/sheetHistory";
@@ -15,10 +14,12 @@ import { getFoodSourceInfo } from "@/lib/shared/foodSource";
 import { round1 } from "@/lib/shared/number";
 import type { FoodDataQualityLevel, FoodHealthLevel, FoodLibraryItem, MealAnalysisItem } from "@/lib/shared/types";
 import { foodLibraryCategories } from "@/lib/shared/types";
+import { isMealType, mealHref, readMealContext, readPendingFoods, resolveAccountId, writePendingFoods, type MealContext } from "@/lib/client/foodDraft";
+import { recordDateError } from "@/lib/shared/limits";
+import { useDialogFocus } from "@/lib/client/useDialogFocus";
 
 const PAGE_SIZE = 30;
-const pendingFoodsStorageKey = "fitlog_pending_foods";
-const pendingFoodsNoticeStorageKey = "fitlog_pending_foods_notice";
+
 
 const healthFilters: Array<{ value: FoodHealthLevel | "全部"; label: string }> = [
   { value: "全部", label: "全部" },
@@ -35,7 +36,21 @@ const qualityFilters: Array<{ value: FoodDataQualityLevel | "全部"; label: str
 ];
 
 export default function FoodsPage() {
-  const router = useRouter();
+  const [accountId, setAccountId] = useState<number | null>(null);
+  const [context, setContext] = useState<MealContext | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    let alive = true;
+    resolveAccountId().then(owner => {
+      if (!alive) return;
+      const previous = readMealContext(owner); const params = new URLSearchParams(location.search);
+      const date = params.get("date"); const meal = params.get("meal");
+      const next = { date: date && !recordDateError(date) ? date : previous.date, mealType: isMealType(meal) ? meal : previous.mealType };
+      setContext(next); setAccountId(owner); setPendingCount(readPendingFoods(owner, next).length);
+    }).catch(e => { if (alive) setError(e instanceof Error ? e.message : "账号读取失败"); });
+    return () => { alive = false; };
+  }, []);
   const [foods, setFoods] = useState<FoodLibraryItem[]>([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("全部");
@@ -133,16 +148,18 @@ export default function FoodsPage() {
   }
 
   function addFoodItemToMeal(pendingFood: MealAnalysisItem, sourceName = pendingFood.name) {
-    const currentFoods = readPendingFoods();
-    window.localStorage.setItem(pendingFoodsStorageKey, JSON.stringify([...currentFoods, pendingFood]));
-    window.localStorage.setItem(pendingFoodsNoticeStorageKey, `已从食物库加入「${sourceName}」${Math.round(pendingFood.estimated_weight_g)}g，请确认后保存。`);
-    router.push("/food?from=library");
+    if (!accountId || !context) { setError("正在确认当前账号，请稍后再添加。"); return; }
+    const currentFoods = readPendingFoods(accountId, context);
+    writePendingFoods(accountId, context, [...currentFoods, pendingFood]);
+    setPendingCount(currentFoods.length + 1);
+    setNotice(`已加入「${sourceName}」${Math.round(pendingFood.estimated_weight_g)}g，可继续选择其他食物。`);
+    setSelectedFood(null);
   }
 
   return (
     <div className="page-stack">
       {/* Mobile #6: in-app back (WeChat has no browser back button), compact header. */}
-      <Link className="theme-back page-back-link" href="/food">
+      <Link className="theme-back page-back-link" href={context ? mealHref("/food", context) : "/food"}>
         <ChevronLeft size={16} />
         饮食记录
       </Link>
@@ -177,6 +194,14 @@ export default function FoodsPage() {
           ))}
         </select>
       </div>
+      {pendingCount > 0 && context ? <section className="panel" style={{ position: "sticky", top: "var(--topbar-h, 56px)", zIndex: 20 }} aria-label="食物库已选清单">
+        <p role="status">{notice || `已选 ${pendingCount} 项`} · {context.date} {context.mealType}</p>
+        <Link className="button primary" href={context ? mealHref("/food", context) : "/food"}>已选 {pendingCount} 项 · 完成并返回</Link>
+        <button className="mini-action" type="button" onClick={() => {
+          if (!accountId || !context) return; const next = readPendingFoods(accountId, context).slice(0, -1);
+          writePendingFoods(accountId, context, next); setPendingCount(next.length); setNotice("已撤销上次添加。");
+        }}>撤销上次添加</button>
+      </section> : null}
       <p className="food-count-line">共 {totalFoods} 项 · 已显示 {foods.length} 项{hasMore ? " · 下滑加载更多" : ""}</p>
 
       {error ? <ErrorBlock message={error} /> : null}
@@ -233,13 +258,15 @@ function FoodDetailModal({
   onAdd: (item: MealAnalysisItem, sourceName?: string) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
   const [portionG, setPortionG] = useState(food.estimated_weight_g || food.default_weight_g || 100);
   const portionItem = buildMealItemFromFood(food, portionG);
   const sourceInfo = getFoodSourceInfo(food.source, food.category);
   useBackToClose(true, onClose);
 
   return (
-    <div className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
+    <div ref={dialogRef} className="detail-modal-overlay" role="dialog" aria-modal="true" aria-label={`${food.name} 详情`}>
       <button className="detail-modal-backdrop" type="button" onClick={onClose} aria-label="关闭食物详情" />
       <article className="food-detail-modal">
         <div className="food-detail-image">
@@ -346,24 +373,6 @@ function FoodDetailModal({
       </article>
     </div>
   );
-}
-
-function readPendingFoods(): MealAnalysisItem[] {
-  try {
-    const raw = window.localStorage.getItem(pendingFoodsStorageKey);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isMealAnalysisItem);
-  } catch {
-    return [];
-  }
-}
-
-function isMealAnalysisItem(value: unknown): value is MealAnalysisItem {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Partial<MealAnalysisItem>;
-  return typeof item.name === "string" && ["estimated_weight_g", "calories", "protein", "carbs", "fat"].every((key) => typeof item[key as keyof MealAnalysisItem] === "number");
 }
 
 function useFallbackFoodImage(event: SyntheticEvent<HTMLImageElement>, food: FoodLibraryItem) {

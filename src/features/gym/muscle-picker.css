@@ -60,9 +60,13 @@
 .mp-summary-text em { white-space: nowrap; }
 .mp-clear { position: relative; flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent; color: var(--mp-hi); font-size: .8125rem; font-weight: 500; cursor: pointer; }
 
-/* text mode: same chips, grouped; fills the 300px stage slot */
-.mp-text { height: 300px; flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.mp-text > .mp-scroll { flex: 0 0 auto; }
+/* Text mode shows the major groups and only the selected group's optional detail. */
+.mp-text { display: flex; flex-direction: column; min-height: 0; }
+.mp-card.is-text .mp-scroll { flex-wrap: wrap; overflow: visible; padding: 0; margin: 0; mask-image: none; -webkit-mask-image: none; }
+.mp-card.is-text .mp-chip { height: 44px; }
+.mp-card.is-text .mp-chip::after { display: none; }
+.mp-card.is-text .mp-subrow { align-items: flex-start; }
+.mp-card.is-text .mp-muted { flex: 1; white-space: normal; }
 .mp-groups { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
 .mp-group { display: flex; flex-direction: column; gap: 8px; }
 .mp-group-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; padding: 6px 0; }

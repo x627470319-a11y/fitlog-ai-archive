@@ -9,6 +9,7 @@ import { readSwrCache, readSwrCacheInitial, writeSwrCache } from "@/lib/client/s
 import { formatLocalDate, todayLocalDate } from "@/lib/shared/date";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramDay, type UserProgramExercise } from "@/lib/shared/programs";
 import type { Exercise, TrainingLog, TrainingPlanDraft, TrainingType } from "@/lib/shared/types";
+import { readActiveProgram, writeActiveProgram } from "@/lib/client/activeProgram";
 import { checkProgramsAccess } from "./access";
 
 /** Monday-first weekday index (0 = 周一). */
@@ -57,7 +58,7 @@ function draftFor(e: UserProgramExercise, day: UserProgramDay, program: UserProg
   const timed = ["有氧运动", "拉伸"].includes(lib.training_type) && /分钟/.test(e.reps_label);
   return {
     date: todayLocalDate(), training_type: lib.training_type as TrainingType, muscle_group: lib.muscle_group, exercise_name: lib.name,
-    sets: timed ? 1 : e.sets, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
+    sets: 1, reps: timed ? 0 : e.reps, weight_kg: e.weight_kg ?? 0, duration_minutes: timed ? e.reps : 0,
     note: `来自燃记教练计划「${program.title}」${day.title}：${doseOf(e)}${e.note ? `。${e.note}` : ""}`.slice(0, 200)
   };
 }
@@ -66,9 +67,11 @@ function draftFor(e: UserProgramExercise, day: UserProgramDay, program: UserProg
  * variant "training": per-exercise 记录 buttons (onRecord fills the page's form).
  * variant "plan": compact; links to 训练 to log.
  */
-export function MyProgramToday({ variant, logs, exercises, onRecord }: {
-  variant: "plan" | "training"; logs?: TrainingLog[]; exercises?: Exercise[]; onRecord?: (draft: TrainingPlanDraft, label: string) => void;
+export function MyProgramToday({ variant, logs, exercises, onRecord, onPlanAvailable }: {
+  variant: "plan" | "training"; logs?: TrainingLog[]; exercises?: Exercise[]; onRecord?: (draft: TrainingPlanDraft, label: string) => void; onPlanAvailable?: (available: boolean) => void;
 }) {
+  const [ownerId, setOwnerId] = useState<number | null>(null);
+  const [preferredId, setPreferredId] = useState<number | null>(null);
   const [mine, setMine] = useState<UserProgram[] | null>(() => readSwrCacheInitial<UserProgram[] | null>("programs:mine", null));
   const [ownLogs, setOwnLogs] = useState<TrainingLog[]>(() => readSwrCacheInitial<TrainingLog[]>("training:logs", []));
   const [collapsed, setCollapsed] = useState(false);
@@ -89,6 +92,12 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
       if (!alive) return;
       const nextMine = (m.programs ?? []) as UserProgram[];
       setMine(nextMine);
+      if (Number.isSafeInteger(m.user_id)) {
+        setOwnerId(m.user_id);
+        const preferred = readActiveProgram(m.user_id);
+        const selected = nextMine.find(p => p.id === preferred) ?? nextMine[0];
+        if (selected) { setPreferredId(selected.id); writeActiveProgram(m.user_id, selected.id); }
+      }
       writeSwrCache("programs:mine", nextMine);
       if (l) {
         const nextLogs = (l.logs ?? []) as TrainingLog[];
@@ -98,7 +107,12 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
     }).catch(() => null);
     return () => { alive = false; };
   }, [needLogs]);
-  const info = useMemo(() => (mine?.length ? programToday(mine[0], mine.length, logs ?? ownLogs) : null), [mine, logs, ownLogs]);
+  const info = useMemo(() => {
+    const selected = mine?.find(p => p.id === preferredId);
+    return selected ? programToday(selected, mine!.length, logs ?? ownLogs) : null;
+  }, [mine, preferredId, logs, ownLogs]);
+  const hasPlan = info !== null;
+  useEffect(() => { onPlanAvailable?.(hasPlan); }, [hasPlan, onPlanAvailable]);
   if (!info) return null;
   const { program, day, nextDay, doneToday } = info;
   const labelOf = (idx: number) => { const d = program.data.days.find((x) => x.day_index === idx); return d ? shortLabel(d.title, idx) : `D${idx}`; };
@@ -107,6 +121,12 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
 
   return (
     <section className={`panel my-program-today is-compact${collapsed ? " is-collapsed" : ""}`} data-testid="my-program-today" aria-label="燃记教练计划 · 今日训练">
+      <label>当前执行计划
+        <select aria-label="当前执行计划" value={program.id} onChange={event => {
+          const next = Number(event.target.value); if (!ownerId || !mine?.some(p => p.id === next)) return;
+          setPreferredId(next); writeActiveProgram(ownerId, next);
+        }}>{mine?.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
+      </label>
       <div className="my-program-today-head">
         <div className="my-program-today-title">
           <div className="my-program-today-badges">
@@ -176,7 +196,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
                     {draft && onRecord ? (
                       <button className="mini-action primary is-compact-btn" type="button" onClick={() => onRecord(draft, e.display_name)}>
                         <Dumbbell size={14} />
-                        {done ? "再记" : "记1组"}
+                        {done ? "再记" : draft.duration_minutes > 0 ? "记录时长" : "记1组"}
                       </button>
                     ) : null}
                   </div>
@@ -201,7 +221,7 @@ export function MyProgramToday({ variant, logs, exercises, onRecord }: {
               去记录今天的训练
             </Link>
           ) : null}
-          <Link className="button secondary small-btn" href="/training/gym?mode=program" data-testid="today-go-gym">
+          <Link className="button secondary small-btn" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="today-go-gym">
             去 3D 场馆跟练 →
           </Link>
           <Link className="button secondary small-btn" href={`/programs/mine/${program.id}`}>

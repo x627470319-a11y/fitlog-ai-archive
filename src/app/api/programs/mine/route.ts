@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireProgramsAccess(request);
-    return NextResponse.json({ programs: listUserPrograms(user.id) });
+    return NextResponse.json({ programs: listUserPrograms(user.id), user_id: user.id });
   } catch (error) {
     return jsonFromError(error, "我的计划加载失败");
   }

@@ -65,7 +65,7 @@ export function MuscleNavigator({
   onSelectMuscle,
   onSelectSubMuscle,
   onPickMachineAction,
-  defaultInputMode = "map",
+  defaultInputMode = "text",
   collapsed = false,
   onToggleCollapsed,
   autoCollapseOnPick = true,
@@ -78,7 +78,7 @@ export function MuscleNavigator({
   activeActionId: string;
   programActionIdsByMachine?: ReadonlyMap<string, ReadonlySet<string>>;
   hasVideoForAction?: (actionName: string) => boolean;
-  onSelectMuscle: (muscle: GymMuscleFilterId) => void;
+  onSelectMuscle: (muscle: GymMuscleFilterId, subMuscle?: string) => void;
   onSelectSubMuscle: (subMuscle: string) => void;
   onPickMachineAction: (machineId: string, actionId: string) => void;
   defaultInputMode?: "map" | "text";
@@ -89,6 +89,12 @@ export function MuscleNavigator({
   fallbackMachines?: readonly (GymMachine | GymEquipment)[];
 }) {
   const [inputMode, setInputMode] = useState<"map" | "text">(defaultInputMode);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const wasCollapsed = useRef(collapsed);
+  useEffect(() => {
+    if (collapsed && !wasCollapsed.current) expandRef.current?.focus();
+    wasCollapsed.current = collapsed;
+  }, [collapsed]);
   const [bodySide, setBodySide] = useState<"front" | "back">(() =>
     selectedMuscle === "背" ? "back" : "front",
   );
@@ -259,8 +265,8 @@ export function MuscleNavigator({
     subMuscle: string = "all",
     preferredSide?: "front" | "back",
   ) => {
-    onSelectMuscle(muscle);
-    onSelectSubMuscle(subMuscle);
+    // Select both together so a body-map tap cannot use the previous muscle category.
+    onSelectMuscle(muscle, subMuscle);
     if (preferredSide) {
       setBodySide(preferredSide);
     } else if (muscle === "背") {
@@ -336,20 +342,6 @@ export function MuscleNavigator({
           </span>
         </div>
 
-        <div className="mnav-collapsed-quick-pills" role="group" aria-label="快速切换部位">
-          {GYM_MUSCLE_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              data-testid={`muscle-quick-pill-${f.id}`}
-              className={`mnav-quick-pill${selectedMuscle === f.id ? " is-active" : ""}`}
-              onClick={() => handleChooseMuscle(f.id, "all")}
-            >
-              {f.id === "all" ? "全部" : f.label}
-            </button>
-          ))}
-        </div>
-
         <div className="mnav-collapsed-right">
           {selectedMuscle !== "all" ? (
             <button
@@ -357,20 +349,21 @@ export function MuscleNavigator({
               className="mnav-collapsed-reset"
               data-testid="muscle-nav-clear-btn"
               onClick={() => {
-                onSelectMuscle("all");
-                onSelectSubMuscle("all");
+                onSelectMuscle("all", "all");
               }}
             >
               重置
             </button>
           ) : null}
           <button
+            ref={expandRef}
             type="button"
             className="mnav-collapsed-expand-btn"
             data-testid="muscle-nav-expand-btn"
+            aria-expanded={false}
             onClick={() => onToggleCollapsed?.(false)}
           >
-            <Icon as={LuPersonStanding} /> 展开肌肉图/细分部位 <ChevronDown size={16} />
+            <Icon as={LuPersonStanding} /> 换部位 <ChevronDown size={16} />
           </button>
         </div>
       </section>
@@ -379,7 +372,7 @@ export function MuscleNavigator({
 
   return (
     <section className="mp-section" data-testid="muscle-picker-section" aria-label="目标肌群与器械动作导航器">
-      <div className="mp-card" data-testid="muscle-navigator">
+      <div className={`mp-card${inputMode === "text" ? " is-text" : ""}`} data-testid="muscle-navigator">
         <div className="mp-head">
           <div className="mp-title">
             <span className="mp-step">STEP 1</span>
@@ -393,7 +386,7 @@ export function MuscleNavigator({
                 className={`mp-seg-btn${inputMode === "text" ? " is-on" : ""}`} onClick={() => setInputMode("text")}>文字</button>
             </div>
             {onToggleCollapsed ? (
-              <button type="button" className="mp-icon-btn" data-testid="muscle-nav-collapse-btn" aria-label="收起选肌群"
+              <button type="button" className="mp-icon-btn" data-testid="muscle-nav-collapse-btn" aria-label="收起选肌群" aria-expanded={true}
                 onClick={() => onToggleCollapsed(true)}>
                 <ChevronUp size={20} strokeWidth={1.75} />
               </button>
@@ -449,20 +442,6 @@ export function MuscleNavigator({
                 </button>
               ))}
             </div>
-            <div className="mp-groups">
-              {GYM_MUSCLE_FILTERS.filter((f) => f.id !== "all").map((f) => (
-                <div key={f.id} className="mp-group">
-                  <span className="mp-group-name">{f.label}<em>{muscleCounts[f.id].actions}</em></span>
-                  <div className="mp-group-chips">
-                    {(GYM_SUB_MUSCLES[f.id as Major] ?? []).filter((s) => s.id !== "all").map((s) => (
-                      <button key={s.id} type="button" data-testid={`muscle-text-sub-${s.id}`}
-                        className={`mp-chip${selectedMuscle === f.id && selectedSubMuscle === s.id ? " is-on" : ""}`}
-                        onClick={() => handleChooseMuscle(f.id, s.id)}>{s.shortLabel}</button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
         )}
 
@@ -479,8 +458,8 @@ export function MuscleNavigator({
                     {sub.id === "all" ? "全部" : sub.shortLabel}
                   </button>
                 ))}
-                {selectedMuscle !== "有氧" && selectedMuscle !== "拉伸" ? <span className="mp-sep" aria-hidden="true" /> : null}
-                {(["有氧", "拉伸"] as const).map((id) => (
+                {inputMode === "map" && selectedMuscle !== "有氧" && selectedMuscle !== "拉伸" ? <span className="mp-sep" aria-hidden="true" /> : null}
+                {(inputMode === "map" ? ["有氧", "拉伸"] as const : []).map((id) => (
                   <button key={id} type="button" data-testid={`muscle-map-extra-${id}`}
                     className={`mp-chip${selectedMuscle === id ? " is-on" : ""}`}
                     onClick={() => handleChooseMuscle(id, "all")}>{id}</button>
@@ -489,9 +468,9 @@ export function MuscleNavigator({
             </>
           ) : (
             <>
-              <span className="mp-muted">点肌肉选部位，或</span>
+              <span className="mp-muted">{inputMode === "map" ? "点肌肉选部位，或" : "先选一个部位，再挑动作；细分部位可选。"}</span>
               <div className="mp-scroll" role="group" aria-label="不在人体图上的类别">
-                {(["有氧", "拉伸"] as const).map((id) => (
+                {(inputMode === "map" ? ["有氧", "拉伸"] as const : []).map((id) => (
                   <button key={id} type="button" data-testid={`muscle-map-extra-${id}`}
                     className="mp-chip"
                     onClick={() => handleChooseMuscle(id, "all")}>{id}</button>
@@ -508,7 +487,7 @@ export function MuscleNavigator({
           </span>
           {selectedMuscle !== "all" ? (
             <button type="button" className="mp-clear" data-testid="muscle-nav-clear-btn"
-              onClick={() => { onSelectMuscle("all"); onSelectSubMuscle("all"); }}>清除</button>
+              onClick={() => { onSelectMuscle("all", "all"); }}>清除</button>
           ) : null}
         </div>
       </div>

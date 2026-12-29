@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { SupportContact } from "@/components/SupportContact";
 import { CheckCircle2, UserPlus } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath, appPath } from "@/lib/shared/basePath";
@@ -77,6 +78,8 @@ export default function UpgradeGuestPage() {
           <p>创建正式账号后，当前饮食、训练、体重和训练计划会原样保留。</p>
         </div>
 
+        <p>内测邀请码可联系下方管理员申请。已有账号？<Link href="/login">直接登录</Link>（登录已有账号不会自动合并当前游客记录）。</p>
+        <SupportContact />
         <div className="upgrade-preserved-list">
           <span><CheckCircle2 size={16} /> 饮食和照片记录</span>
           <span><CheckCircle2 size={16} /> 训练和当前计划</span>

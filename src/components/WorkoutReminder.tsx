@@ -2,8 +2,10 @@
 import { Icon } from "@/components/ui/Icon";
 import { AlarmClock as LuAlarmClock, CalendarDays as LuCalendarDays, Lightbulb as LuLightbulb, Salad as LuSalad } from "lucide-react";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmClock, Bell, BellRing, CalendarCheck, Check, Clock, Smartphone, Volume2, X } from "lucide-react";
+import { useDialogFocus } from "@/lib/client/useDialogFocus";
+import { todayLocalDate } from "@/lib/shared/date";
 import { apiPath } from "@/lib/shared/basePath";
 
 export type WorkoutReminderConfig = {
@@ -107,9 +109,11 @@ export function WorkoutReminderTrigger({
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
   const setOpen = (v: boolean) => { if (openProp === undefined) setOpenState(v); onOpenChange?.(v); };
+  useDialogFocus(dialogRef, open);
   const [config, setConfig] = useState<WorkoutReminderConfig>(DEFAULT_CONFIG);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [notifPerm, setNotifPerm] = useState<string>("default");
@@ -176,6 +180,10 @@ export function WorkoutReminderTrigger({
   }, []);
 
   const handleEnableBrowserAlarm = async () => {
+    if (config.enabled) {
+      const next = { ...config, enabled: false }; setConfig(next); saveReminderConfig(next);
+      setStatusMsg("应用内提醒已关闭。已导入的日历事件需在系统日历中单独删除。"); return;
+    }
     let perm = notifPerm;
     if (typeof window !== "undefined" && "Notification" in window) {
       try {
@@ -191,12 +199,12 @@ export function WorkoutReminderTrigger({
     playAlarmChime();
     setStatusMsg(
       perm === "granted"
-        ? `已开启 ${updated.time} 到点响铃 + 系统通知提醒！建议同时点下方「添加到手机日历闹钟」实现锁屏必响。`
-        : `已开启应用内 ${updated.time} 响铃震动提醒（试听已播放）！强烈建议点上方「添加到手机日历闹钟」锁屏必响。`
+        ? `已开启应用内 ${updated.time} 提醒，且浏览器允许系统通知。页面关闭或后台挂起时可能无法提醒。`
+        : `已开启应用内 ${updated.time} 提醒；页面需保持运行。系统通知未获允许，可下载日历文件后手动导入。`
     );
   };
 
-  const icsHref = `${apiPath("/reminders/ics")}?time=${encodeURIComponent(config.time)}&days=${encodeURIComponent(
+  const icsHref = `${apiPath("/reminders/ics")}?time=${encodeURIComponent(config.time)}&date=${todayLocalDate()}&timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}&days=${encodeURIComponent(
     config.days.join(",")
   )}&meals=${config.mealsEnabled ? "1" : "0"}&title=${encodeURIComponent(
     `燃记打卡 · ${config.programTitle || "今日训练计划"}`
@@ -247,11 +255,12 @@ export function WorkoutReminderTrigger({
 
       {open ? (
         <div
+          ref={dialogRef}
           className="workout-reminder-backdrop"
           data-testid="workout-reminder-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="训练与饮食后台打卡闹钟设置"
+          aria-label="训练与饮食提醒设置"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
@@ -288,13 +297,13 @@ export function WorkoutReminderTrigger({
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px" }}>
               <div>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 9px", borderRadius: "999px", background: "rgba(255, 106, 26, 0.14)", color: "var(--c-brand-ink)", fontSize: "var(--fs-cap)", fontWeight: 700, marginBottom: "4px" }}>
-                  <AlarmClock size={14} /> 锁屏/后台准时唤醒方案
+                  <AlarmClock size={14} /> 日历提醒与应用内提醒
                 </div>
                 <h3 style={{ margin: 0, fontSize: "var(--fs-num)", fontWeight: 700, color: "var(--text)" }}>
                   <Icon as={LuAlarmClock} /> 训练与饮食打卡闹钟
                 </h3>
                 <p style={{ margin: "2px 0 0", fontSize: "var(--fs-cap)", color: "var(--muted)" }}>
-                  支持苹果 iOS / 安卓系统级日历闹钟（杀后台也能响铃）与应用内到点提醒
+                  日历文件需手动导入；应用内提醒需要页面保持运行。实际通知取决于设备与系统设置。
                 </p>
               </div>
               <button
@@ -392,10 +401,7 @@ export function WorkoutReminderTrigger({
                 download="fitlog-workout-reminder.ics"
                 data-testid="workout-reminder-ics-btn"
                 onClick={() => {
-                  const next = { ...config, enabled: true };
-                  setConfig(next);
-                  saveReminderConfig(next);
-                  setStatusMsg("已生成系统日历闹钟文件！请在弹出的系统窗口点击「添加/全部添加」，锁屏与关闭后台也能准时响铃。");
+                  setStatusMsg("已请求下载日历文件，尚未确认导入。请打开文件并添加到系统日历，再检查该日历的通知权限与提醒设置。");
                 }}
                 style={{
                   display: "flex",
@@ -413,7 +419,7 @@ export function WorkoutReminderTrigger({
                 }}
               >
                 <CalendarCheck size={16} />
-                <Icon as={LuCalendarDays} /> 一键写入手机系统日历闹钟（推荐·锁屏必响）
+                <Icon as={LuCalendarDays} /> 下载日历提醒文件，导入后启用
               </a>
 
               {/* Action 2: In-App + System Notification + Audio Chime */}
@@ -438,7 +444,7 @@ export function WorkoutReminderTrigger({
                   }}
                 >
                   {config.enabled ? <Check size={14} /> : <BellRing size={14} />}
-                  {config.enabled ? `已开启到点响铃 (${config.time})` : "开启应用内到点响铃+系统通知"}
+                  {config.enabled ? `关闭应用内提醒 (${config.time})` : "开启应用内提醒（可随时关闭）"}
                 </button>
                 <button
                   type="button"
@@ -510,7 +516,7 @@ export function WorkoutReminderTrigger({
             ) : null}
 
             <div style={{ fontSize: "var(--fs-cap)", color: "var(--muted)", lineHeight: 1.45, background: "var(--surface)", padding: "8px 10px", borderRadius: "10px" }}>
-              <Icon as={LuLightbulb} /> <b>为什么推荐「系统日历闹钟」？</b> 免上架安装的安卓 APK / 苹果桌面版及微信内打开时，普通网页后台易被系统省电清理；写入系统日历闹钟后，<b className="ds-pretty" data-lint-orphan-ok>即使划掉后台或锁屏，也会提前 15 分钟和准点各响铃一次</b>，点击通知即可一键打开 3D 训练馆打卡。
+              <Icon as={LuLightbulb} /> 下载后请打开日历文件，确认事件、时区和提醒时间，再允许系统日历通知。下载不等于已经导入；锁屏或后台是否提醒，请在实际设备上测试。关闭应用内提醒不会删除已导入的日历事件。
             </div>
           </div>
         </div>

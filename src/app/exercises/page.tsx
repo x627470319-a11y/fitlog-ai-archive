@@ -6,16 +6,16 @@ import { Target as LuTarget } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { resolveCoachVideo } from "@/lib/shared/coachVideo";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUp, ChevronLeft, Dumbbell, Search } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronDown, ChevronLeft, Dumbbell, Search, SlidersHorizontal, X } from "lucide-react";
 import { ExerciseGuide } from "@/components/ExerciseGuide";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import { apiPath } from "@/lib/shared/basePath";
 import { hasRealExerciseMedia } from "@/lib/shared/exerciseDemo";
 import type { Exercise } from "@/lib/shared/types";
-import { equipmentTypes, trainingTypes } from "@/lib/shared/types";
+import { trainingTypes } from "@/lib/shared/types";
 import {
   EXERCISE_EQUIPMENT_CATEGORIES,
   GYM_MUSCLE_FILTERS,
@@ -26,6 +26,7 @@ import {
   type EquipmentCategoryId,
 } from "@/features/gym/catalog";
 import type { GymMuscleFilterId } from "@/features/gym/demo";
+import "./exercises.css";
 
 const PAGE_SIZE = 12;
 
@@ -65,6 +66,10 @@ export default function ExercisesPage() {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [showTop, setShowTop] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [equipmentQuery, setEquipmentQuery] = useState("");
+  const [retry, setRetry] = useState(0);
+  const filterToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 2);
@@ -79,15 +84,14 @@ export default function ExercisesPage() {
 
   const params = useMemo(() => {
     const nextParams = new URLSearchParams();
-    if (trainingType) nextParams.set("training_type", trainingType);
-    if (equipment) nextParams.set("equipment", equipment);
     if (debouncedQuery) nextParams.set("q", debouncedQuery);
     return nextParams.toString();
-  }, [equipment, debouncedQuery, trainingType]);
+  }, [debouncedQuery]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError("");
     setVisible(PAGE_SIZE);
     fetch(apiPath(`/exercises${params ? `?${params}` : ""}`))
       .then((response) => {
@@ -107,7 +111,7 @@ export default function ExercisesPage() {
     return () => {
       active = false;
     };
-  }, [params]);
+  }, [params, retry]);
 
   const filteredExercises = useMemo(() => {
     return exercises.filter((ex) => {
@@ -119,14 +123,32 @@ export default function ExercisesPage() {
       if (equipCat !== "all" && normalizeEquipmentCategory(ex.equipment) !== equipCat) {
         return false;
       }
+      if (equipment && ex.equipment !== equipment) return false;
+      if (trainingType && ex.training_type !== trainingType) return false;
       return true;
     });
-  }, [exercises, muscleCat, subMuscleId, equipCat]);
+  }, [exercises, muscleCat, subMuscleId, equipCat, equipment, trainingType]);
+
+  useEffect(() => setVisible(PAGE_SIZE), [muscleCat, subMuscleId, equipCat, equipment, trainingType]);
 
   const subMuscleDefs = useMemo(() => {
     if (muscleCat === "all") return [];
     return GYM_SUB_MUSCLES[muscleCat] ?? [];
   }, [muscleCat]);
+
+  const availableEquipment = useMemo(() => [...new Set(exercises.map((ex) => ex.equipment).filter(Boolean))]
+    .filter((item) => equipCat === "all" || normalizeEquipmentCategory(item) === equipCat)
+    .sort((a, b) => a.localeCompare(b, "zh-CN")), [exercises, equipCat]);
+  const equipmentOptions = availableEquipment.filter((item) => item.includes(equipmentQuery.trim()));
+  const activeFilters = [
+    ...(muscleCat !== "all" ? [{ id: "muscle", label: subMuscleId !== "all" ? `${muscleCat} · ${subMuscleDefs.find((s) => s.id === subMuscleId)?.label ?? "全部"}` : muscleCat, clear: () => { setMuscleCat("all"); setSubMuscleId("all"); } }] : []),
+    ...(equipment ? [{ id: "equipment", label: equipment, clear: () => { setEquipment(""); setEquipCat("all"); } }] : equipCat !== "all" ? [{ id: "equipment", label: EXERCISE_EQUIPMENT_CATEGORIES.find((c) => c.id === equipCat)!.shortLabel, clear: () => setEquipCat("all") }] : []),
+    ...(trainingType ? [{ id: "type", label: trainingType, clear: () => setTrainingType("") }] : []),
+  ];
+  const resetFilters = () => {
+    setMuscleCat("all"); setSubMuscleId("all"); setEquipCat("all");
+    setEquipment(""); setTrainingType(""); setEquipmentQuery("");
+  };
 
   return (
     <div className="page-stack">
@@ -134,9 +156,9 @@ export default function ExercisesPage() {
         <ChevronLeft size={16} />
         训练记录
       </Link>
-      <PageHeader title="动作库" description="先按目标肌群（及细分小肌群）筛选，再联动匹配器械" />
+      <PageHeader title="动作库" description="搜动作或选部位，器械与细分筛选按需展开" />
 
-      <section className="food-library-tools food-search-sticky">
+      <section className="food-library-tools food-search-sticky exercise-search-tools">
         <div className="search-box">
           <Search size={16} />
           <input
@@ -174,75 +196,67 @@ export default function ExercisesPage() {
           ))}
         </div>
 
-        {/* 细分小肌群联动条（当选中某一大肌群时自动弹出） */}
-        {muscleCat !== "all" && subMuscleDefs.length > 0 ? (
-          <div
-            className="chip-scroller exercise-submuscle-scroller"
-            role="group"
-            aria-label="精细小肌群"
-            data-testid="exercises-submuscle-tabs"
-          >
-            {subMuscleDefs.map((sub) => (
-              <button
-                key={sub.id}
-                type="button"
-                data-testid={`exercises-submuscle-tab-${sub.id}`}
-                className="filter-chip is-submuscle"
-                aria-pressed={subMuscleId === sub.id}
-                onClick={() => {
-                  setSubMuscleId(sub.id);
-                  setVisible(PAGE_SIZE);
-                }}
-              >
-                {sub.label}
-              </button>
-            ))}
+        <div className="exercise-filter-toolbar">
+          <button ref={filterToggleRef} type="button" className="exercise-filter-toggle" aria-expanded={filtersOpen}
+            aria-controls="exercise-extra-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={16} />
+            {filtersOpen ? "收起筛选" : "更多筛选"}
+            {activeFilters.length > 0 ? <span>{activeFilters.length}</span> : null}
+            <ChevronDown size={16} className={filtersOpen ? "is-open" : ""} />
+          </button>
+          {activeFilters.length > 0 ? <button type="button" className="exercise-filter-clear" onClick={resetFilters}>清空筛选</button> : null}
+        </div>
+        {activeFilters.length > 0 ? (
+          <div className="exercise-active-filters" role="group" aria-label="已选筛选条件">
+            {activeFilters.map((filter) => <button key={filter.id} type="button" onClick={filter.clear} aria-label={`取消${filter.label}筛选`}>
+              {filter.label}<X size={13} />
+            </button>)}
           </div>
         ) : null}
-
-        {/* 第二维：器械类型联动行 */}
-        <div
-          className="chip-scroller exercise-equip-scroller"
-          role="group"
-          aria-label="器械大类筛选"
-          data-testid="exercises-equipment-tabs"
-        >
-          {EXERCISE_EQUIPMENT_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              data-testid={`exercises-equip-tab-${cat.id}`}
-              className="filter-chip is-equip-cat"
-              aria-pressed={equipCat === cat.id}
-              onClick={() => {
-                setEquipCat(cat.id);
-                setVisible(PAGE_SIZE);
-              }}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
       </section>
 
-      <div className="filter-select-row">
-        <select value={trainingType} onChange={(event) => setTrainingType(event.target.value)} aria-label="训练类型">
-          <option value="">全部类型</option>
-          {trainingTypes.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
-        <select value={equipment} onChange={(event) => setEquipment(event.target.value)} aria-label="具体器械">
-          <option value="">全部具体器械</option>
-          {equipmentTypes.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-      </div>
+      {filtersOpen ? <section id="exercise-extra-filters" className="panel exercise-extra-filters" aria-label="更多动作筛选">
+        {muscleCat !== "all" && subMuscleDefs.length > 0 ? <div className="exercise-filter-group">
+          <strong>细分部位（可选）</strong>
+          <div className="exercise-filter-options" role="group" aria-label="精细小肌群" data-testid="exercises-submuscle-tabs">
+            {subMuscleDefs.map((sub) => <button key={sub.id} type="button" className="filter-chip"
+              aria-pressed={subMuscleId === sub.id} onClick={() => setSubMuscleId(sub.id)}>{sub.label}</button>)}
+          </div>
+        </div> : null}
+        <div className="exercise-filter-group">
+          <strong>器械</strong>
+          <div className="exercise-filter-options" role="group" aria-label="器械大类筛选" data-testid="exercises-equipment-tabs">
+            {EXERCISE_EQUIPMENT_CATEGORIES.map((cat) => <button key={cat.id} type="button" className="filter-chip"
+              aria-pressed={equipCat === cat.id} onClick={() => {
+                setEquipCat(cat.id); setEquipment(""); setEquipmentQuery("");
+              }}>{cat.shortLabel}</button>)}
+          </div>
+          <details className="exercise-specific-equipment">
+            <summary>指定器械{equipment ? `：${equipment}` : "（可选）"}</summary>
+            <div className="search-box">
+              <Search size={16} />
+              <input type="search" aria-label="查找具体器械" placeholder="输入器械名称" value={equipmentQuery}
+                onChange={(event) => setEquipmentQuery(event.target.value)} />
+            </div>
+            <div className="exercise-filter-options exercise-equipment-options" role="group" aria-label="具体器械">
+              <button type="button" className="filter-chip" aria-pressed={!equipment} onClick={() => setEquipment("")}>不限具体器械</button>
+              {equipmentOptions.map((item) => <button key={item} type="button" className="filter-chip" aria-pressed={equipment === item}
+                onClick={() => setEquipment(item)}>{item}</button>)}
+            </div>
+            {!equipmentOptions.length ? <p className="empty-text">没有匹配的器械，可清空器械搜索或更换器械大类。</p> : null}
+          </details>
+        </div>
+        <div className="exercise-filter-group">
+          <strong>训练类型（可选）</strong>
+          <div className="exercise-filter-options" role="group" aria-label="训练类型">
+            {["", ...trainingTypes].map((type) => <button key={type} type="button" className="filter-chip"
+              aria-pressed={trainingType === type} onClick={() => setTrainingType(type)}>{type || "全部类型"}</button>)}
+          </div>
+        </div>
+        <button className="button primary" type="button" onClick={() => { setFiltersOpen(false); filterToggleRef.current?.focus(); }}>
+          查看 {filteredExercises.length} 个动作
+        </button>
+      </section> : null}
 
       {!query.trim() && muscleCat === "all" && equipCat === "all" && !trainingType && !equipment ? (
         <details className="panel training-method-fold">
@@ -257,21 +271,25 @@ export default function ExercisesPage() {
             ))}
           </section>
         </details>
-      ) : !loading ? (
+      ) : !loading && !error ? (
         <p className="exercise-result-count" aria-live="polite" data-testid="exercises-result-count">
           找到 {filteredExercises.length} 个匹配动作
         </p>
       ) : null}
 
-      {error ? <ErrorBlock message={error} /> : null}
+      {error ? <div className="panel"><ErrorBlock message={error} />
+        <button className="button secondary" type="button" onClick={() => setRetry((value) => value + 1)}>重新加载</button>
+      </div> : null}
       {loading ? <LoadingBlock label="正在读取动作库..." /> : null}
 
       <section className="exercise-grid">
-        {!loading && filteredExercises.length
+        {!loading && !error && filteredExercises.length
           ? filteredExercises.slice(0, visible).map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} />)
-          : !loading && <p className="empty-text panel">没有匹配的动作</p>}
+          : !loading && !error && <div className="panel exercise-filter-empty"><p>没有匹配的动作</p>
+            <button type="button" className="button secondary" onClick={() => { resetFilters(); setQuery(""); }}>清空条件，查看全部动作</button>
+          </div>}
       </section>
-      {!loading && filteredExercises.length > visible ? (
+      {!loading && !error && filteredExercises.length > visible ? (
         <div className="food-library-more">
           <button className="button secondary" type="button" onClick={() => setVisible((value) => value + PAGE_SIZE)}>
             显示更多（还有 {filteredExercises.length - visible} 个动作）

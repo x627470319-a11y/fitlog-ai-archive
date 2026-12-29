@@ -1,10 +1,11 @@
+import { getWorkoutSessions } from "./workoutSessions";
 import { createHash, randomBytes } from "node:crypto";
 import { namesMatchingAlias } from "@/lib/shared/homeMoves";
 import { ensureTrainingLogClientId } from "@/lib/server/offlineSync";
 import { getDb } from "@/lib/server/db";
 import { normalizeEmail, publicUserFromRow } from "@/lib/server/auth";
 import { buildInstantCoachAdvice } from "@/lib/shared/coachAdvice";
-import { lastNDays, todayLocalDate } from "@/lib/shared/date";
+import { formatLocalDate, lastNDays, todayLocalDate } from "@/lib/shared/date";
 import {
   calculateBmr,
   calculateDailyActivityCalories,
@@ -408,7 +409,8 @@ export function getSettings(userId: number) {
 
 export function saveSettings(
   userId: number,
-  input: UserSettingsInput
+  input: UserSettingsInput,
+  timeZone?: string
 ) {
   const db = getDb();
   const now = new Date().toISOString();
@@ -442,7 +444,7 @@ export function saveSettings(
   const transaction = db.transaction(() => {
     createDefaultSettingsForUser(userId, now);
     update.run({ ...settings, user_id: userId, updated_at: now });
-    saveWeight.run(userId, todayLocalDate(), settings.weight_kg, now);
+    saveWeight.run(userId, formatLocalDate(new Date(), timeZone), settings.weight_kg, now);
   });
   transaction();
 
@@ -460,7 +462,7 @@ export function getWeightLogs(userId: number, limit = 30) {
   `).all(userId, Math.max(1, Math.min(180, Math.round(limit)))) as WeightLog[];
 }
 
-export function saveWeightLog(userId: number, input: { date: string; weight_kg: number }) {
+export function saveWeightLog(userId: number, input: { date: string; weight_kg: number; timeZone?: string }) {
   const db = getDb();
   const now = new Date().toISOString();
   const date = normalizeDateText(input.date);
@@ -474,7 +476,7 @@ export function saveWeightLog(userId: number, input: { date: string; weight_kg: 
       ON CONFLICT(user_id, date) DO UPDATE SET weight_kg = excluded.weight_kg
     `).run(userId, date, weight, now);
 
-    if (date === todayLocalDate()) {
+    if (date === formatLocalDate(new Date(), input.timeZone)) {
       db.prepare(`
         UPDATE user_settings
         SET weight_kg = ?, updated_at = ?
@@ -1195,7 +1197,7 @@ function upsertTrainingTemplateInTransaction(
     Math.max(0, Math.round(input.sets)),
     Math.max(0, Math.round(input.reps)),
     Math.max(0, round1(input.weight_kg)),
-    Math.max(0, Math.round(input.duration_minutes)),
+    Math.max(0, input.duration_minutes),
     input.note.trim().slice(0, 500),
     now,
     now
@@ -1427,10 +1429,10 @@ export function recordAiUsage(input: {
   );
 }
 
-export function getDashboardData(userId: number): DashboardData {
+export function getDashboardData(userId: number, timeZone?: string): DashboardData {
   const db = getDb();
-  const today = todayLocalDate();
-  const days = lastNDays(7);
+  const today = timeZone ? formatLocalDate(new Date(), timeZone) : todayLocalDate();
+  const days = lastNDays(7, timeZone);
   const settings = getSettings(userId);
 
   const todayFood = db.prepare(`
@@ -1463,6 +1465,7 @@ export function getDashboardData(userId: number): DashboardData {
     WHERE user_id = ? AND date = ?
   `).get(userId, today) as { exercise_count: number; training_minutes: number; muscles: string | null };
 
+  const workoutSeconds = getWorkoutSessions(userId,today,today).reduce((sum,s) => sum+s.duration_seconds,0);
   const todayTrainingEnergyRows = db.prepare(`
     SELECT training_type, duration_minutes
     FROM training_logs
@@ -1513,7 +1516,7 @@ export function getDashboardData(userId: number): DashboardData {
   );
   const totalBurn = dailyActivityCalories + exerciseCalories;
   const burnRange = estimateBurnRange(totalBurn);
-  const dayProgress = getLocalDayProgress();
+  const dayProgress = getLocalDayProgress(new Date(), timeZone);
   const burnSoFar = dailyActivityCalories * dayProgress + exerciseCalories;
   const calorieBalance = todayFood.calories - totalBurn;
   const calorieDeficit = totalBurn - todayFood.calories;
@@ -1542,9 +1545,10 @@ export function getDashboardData(userId: number): DashboardData {
           logged: Boolean(meal)
         };
       }),
-      training_count: todayTraining.exercise_count > 0 ? 1 : 0,
+      training_count: todayTraining.exercise_count > 0 || workoutSeconds > 0 ? 1 : 0,
       exercise_count: todayTraining.exercise_count,
       training_minutes: todayTraining.training_minutes,
+      workout_seconds: workoutSeconds,
       muscles: todayTraining.muscles ? todayTraining.muscles.split(",") : []
     },
     energy_balance: {

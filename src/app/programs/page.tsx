@@ -46,17 +46,22 @@ function ProgramsList() {
     if (cachedList) setData(cachedList);
     if (cachedMine) setMine(cachedMine);
 
-    Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[] }>("/programs/mine")])
-      .then(([list, my]) => {
-        setData(list);
-        setMine(my.programs);
-        writeSwrCache("programs:list", list);
-        writeSwrCache("programs:mine", my.programs);
-      })
-      .catch((e) => {
-        if (!cachedList) setError(e instanceof Error ? e.message : "加载失败");
-      });
-  }, []);
+    let alive = true; let request = 0;
+    const refresh = () => {
+      const sequence = ++request;
+      Promise.all([api<ListData>("/programs"), api<{ programs: UserProgram[] }>("/programs/mine")])
+        .then(([list, my]) => {
+          if (!alive || sequence !== request) return;
+          setData(list); setMine(my.programs);
+          writeSwrCache("programs:list", list); writeSwrCache("programs:mine", my.programs);
+        })
+        .catch((e) => { if (alive && !cachedList) setError(e instanceof Error ? e.message : "加载失败"); });
+    };
+    refresh();
+    window.addEventListener("fitlog:programs-updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => { alive = false; window.removeEventListener("fitlog:programs-updated", refresh); window.removeEventListener("focus", refresh); };
+  }, [tab]);
   const filtered = useMemo(() => (data?.programs ?? []).filter((p) =>
     (goal === "全部" || p.goal === goal) && (level === "全部" || p.level === level) &&
     (freq === "all" || (freq === "le3" ? p.days_per_week <= 3 : freq === "4" ? p.days_per_week === 4 : p.days_per_week >= 5)) &&
@@ -111,7 +116,7 @@ function ProgramsList() {
         </Link>
         <div className="pg-row" style={{ marginTop: 8, gap: 8 }}>
           <Link className="pg-btn ghost small" href={`/programs/mine/${m.id}`}>查看 / 调整</Link>
-          <Link className="pg-btn accent small" href="/training/gym?mode=program" data-testid="mine-go-gym">去 3D 场馆跟练 →</Link>
+          <Link className="pg-btn accent small" href={`/training/gym?mode=program&programId=${m.id}`} data-testid="mine-go-gym">去 3D 场馆跟练 →</Link>
         </div>
       </article>)}
     </section> : <div className="pg-library-stack">

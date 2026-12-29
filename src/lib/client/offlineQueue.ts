@@ -4,9 +4,12 @@
 // the set is stored in IndexedDB, shown immediately (optimistic) and replayed later. The server dedupes by
 // (user_id, client_id), so replaying the same entry any number of times stores it once.
 import { apiPath } from "@/lib/shared/basePath";
+import { accountOwner, setAccountOwner, invalidateOtherTabOwner } from "./accountOwner";
 
 export type QueuedLog = {
   client_id: string;
+  owner_id?: number; // Old, unowned rows are retained but never replayed into an arbitrary account.
+  kind?: "log" | "session";
   body: Record<string, unknown>;
   queued_at: string;
   attempts: number;
@@ -20,11 +23,13 @@ export type SyncState = {
   syncing: boolean;
   lastSyncAt: string | null;
   lastError: string | null;
+  legacyPending: number;
 };
 
 const DB = "ranji-offline";
 const STORE = "training-queue";
 const LOGS_URL = apiPath("/training/logs");
+const SESSIONS_URL = apiPath("/training/sessions");
 const LAST_SYNC_KEY = "ranji.offline.lastSync";
 
 let state: SyncState = {
@@ -33,7 +38,8 @@ let state: SyncState = {
   needsLogin: false,
   syncing: false,
   lastSyncAt: null,
-  lastError: null
+  lastError: null,
+  legacyPending: 0
 };
 const listeners = new Set<(s: SyncState) => void>();
 function emit(patch: Partial<SyncState>) {
@@ -71,7 +77,11 @@ async function listQueue(): Promise<QueuedLog[]> {
   const all = ((await tx("readonly", (s) => s.getAll())) as QueuedLog[] | undefined) || [];
   return all.sort((a, b) => a.queued_at.localeCompare(b.queued_at));
 }
-async function refreshPending() { emit({ pending: await listQueue().catch(() => state.pending) }); }
+async function ownedQueue() { const id = accountOwner(); return (await listQueue()).filter(q => id !== null && q.owner_id === id); }
+async function refreshPending() {
+  const all = await listQueue().catch(() => []);
+  emit({ pending: all.filter(q => accountOwner() !== null && q.owner_id === accountOwner()), legacyPending: all.filter(q => !q.owner_id).length });
+}
 
 export function newClientId() {
   const c = globalThis.crypto;
@@ -107,9 +117,9 @@ function json(data: unknown, status = 200) {
 let origFetch: typeof fetch | null = null;
 let installed = false;
 
-function isLogsUrl(input: RequestInfo | URL) {
+function requestPath(input: RequestInfo | URL) {
   const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  try { const u = new URL(raw, location.href); return u.origin === location.origin && u.pathname === LOGS_URL; } catch { return false; }
+  try { const u = new URL(raw, location.href); return u.origin === location.origin ? u.pathname : ""; } catch { return ""; }
 }
 
 /** Wrap window.fetch once: POST /training/logs → id + queue on network failure; GET → merge pending rows. */
@@ -118,39 +128,59 @@ export function installOfflineFetch() {
   installed = true;
   origFetch = window.fetch.bind(window);
   const base = origFetch;
+  let authEpoch = 0;
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (!isLogsUrl(input)) return base(input, init);
+    const path = requestPath(input);
+    if ([apiPath("/auth/me"), apiPath("/auth/login"), apiPath("/auth/guest"), apiPath("/auth/logout")].includes(path)) {
+      const epoch = ++authEpoch;
+      const response = await base(input, init);
+      if (epoch === authEpoch) {
+        const data = await response.clone().json().catch(() => null);
+        if (response.ok && data?.user?.id) setAccountOwner(Number(data.user.id));
+        else if (response.status === 401 || (response.ok && (path.endsWith("/logout") || path.endsWith("/me")))) setAccountOwner(null);
+      }
+      return response;
+    }
+    if (path !== LOGS_URL && path !== SESSIONS_URL) return base(input, init);
     const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
     if (method === "POST" && typeof init?.body === "string") {
       let body: Record<string, unknown>;
       try { body = JSON.parse(init.body); } catch { return base(input, init); }
+      const ownerId = accountOwner();
+      if (!ownerId) return json({ error: "请联网确认当前账号后再记录训练。" }, 401);
       if (!body.client_id) body.client_id = newClientId();
       // Offline rows must carry their own (local) date: the server would otherwise stamp the sync day.
       if (!body.date) { const d = new Date(); body.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-      const send = { ...init, body: JSON.stringify(body) };
+      const headers = new Headers(init.headers); headers.set("X-Fitlog-Owner", String(ownerId));
+      const send = { ...init, headers, body: JSON.stringify(body) };
       if (navigator.onLine !== false) {
         try {
           const res = await base(input, send);
           if (res.status < 500) return res; // 2xx and real 4xx (validation, 401) go back to the page as-is
         } catch { /* network down → queue */ }
       }
-      const q: QueuedLog = { client_id: String(body.client_id), body, queued_at: new Date().toISOString(), attempts: 0 };
+      const q: QueuedLog = { client_id: String(body.client_id), owner_id: ownerId, kind: path === SESSIONS_URL ? "session" : "log", body, queued_at: new Date().toISOString(), attempts: 0 };
       await tx("readwrite", (s) => s.put(q));
       await refreshPending();
-      return json({ log: optimisticLog(q), queued: true }, 201);
+      return json({ log: optimisticLog(q), session: { ...body, pending_sync: true }, queued: true }, 201);
     }
     if (method === "GET") {
       let res: Response;
       try { res = await base(input, init); } catch {
-        return json({ logs: (await listQueue()).map(optimisticLog).reverse(), offline: true });
+        const pending = await ownedQueue();
+        return json({ logs: pending.filter(q => q.kind !== "session").map(optimisticLog).reverse(), sessions: pending.filter(q => q.kind === "session").map(q => q.body), offline: true });
       }
-      const pending = await listQueue().catch(() => [] as QueuedLog[]);
-      if (!res.ok || !pending.length) return res;
       const data = await res.clone().json().catch(() => null);
+      // The response identity, rather than stale UI state, decides which rows may be merged.
+      const pending = (await ownedQueue().catch(() => [] as QueuedLog[])).filter(q => q.owner_id === data?.user_id);
+      if (!res.ok || !pending.length) return res;
       if (!data || !Array.isArray(data.logs)) return res;
       const known = new Set(data.logs.map((l: { client_id?: string }) => l.client_id).filter(Boolean));
-      const extra = pending.filter((q) => !known.has(q.client_id)).map(optimisticLog).reverse();
-      return json({ ...data, logs: [...extra, ...data.logs] });
+      const extra = pending.filter((q) => q.kind !== "session" && !known.has(q.client_id)).map(optimisticLog).reverse();
+      const weekKnown = new Set((data.week_logs || []).map((l: {client_id?: string}) => l.client_id));
+      const weekExtra = pending.filter(q => q.kind !== "session" && !weekKnown.has(q.client_id) && String(q.body.date) >= data.week_start && String(q.body.date) <= data.week_end).map(optimisticLog);
+      const sessions = pending.filter(q => q.kind === "session" && !(data.sessions || []).some((s: {client_id: string}) => s.client_id === q.client_id)).map(q => q.body);
+      return json({ ...data, logs: [...extra, ...data.logs], week_logs: [...weekExtra, ...(data.week_logs || [])], sessions: [...sessions, ...(data.sessions || [])], week_sessions: [...sessions.filter(s => String(s.date) >= data.week_start && String(s.date) <= data.week_end), ...(data.week_sessions || [])] });
     }
     return base(input, init);
   };
@@ -173,21 +203,26 @@ export function replayQueue(): Promise<void> {
   replayStarted = Date.now();
   const token = ++replayToken;
   const run = (async () => {
-    const queue = await listQueue().catch(() => []);
+    const ownerId = accountOwner();
+    const queue = await ownedQueue().catch(() => []);
     if (!queue.length || navigator.onLine === false) { await refreshPending(); return; }
     emit({ syncing: true });
     const send = origFetch || fetch;
     let synced = 0;
     try {
+    const auth = await send(apiPath("/auth/me"), { cache: "no-store", signal: timeoutSignal(10_000) });
+    const identity = await auth.json().catch(() => null);
+    if (!auth.ok || identity?.user?.id !== ownerId) { emit({ needsLogin: true, lastError: "请切回记录所属账号后同步" }); return; }
     for (const q of queue) {
+        if (accountOwner() !== ownerId) break;
         let res: Response;
         try {
-          res = await send(LOGS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q.body), signal: timeoutSignal(10_000) });
+          res = await send(q.kind === "session" ? SESSIONS_URL : LOGS_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Fitlog-Owner": String(ownerId) }, body: JSON.stringify(q.body), signal: timeoutSignal(10_000) });
         } catch {
           emit({ lastError: "网络不稳定，稍后自动重试" });
           break;
         }
-        if (res.status === 401) { emit({ needsLogin: true, lastError: "登录已过期，登录后自动同步" }); break; }
+        if (res.status === 401 || res.status === 409) { emit({ needsLogin: true, lastError: "请切回记录所属账号后同步" }); break; }
         if (res.ok) {
           await tx("readwrite", (s) => s.delete(q.client_id));
           synced++;
@@ -210,17 +245,18 @@ export function replayQueue(): Promise<void> {
         emit({ lastSyncAt: at, needsLogin: false, lastError: null });
         window.dispatchEvent(new CustomEvent("ranji:offline-synced", { detail: { synced } }));
       }
-    } finally {
+    } catch { emit({ lastError: "网络不稳定，稍后自动重试" }); } finally {
       await refreshPending();
       emit({ syncing: false });
       if (token === replayToken) replaying = null;
     }
   })();
-  replaying = run;
-  return run;
+  replaying = run.finally(() => { if (token === replayToken) replaying = null; });
+  return replaying;
 }
 
 export async function discardQueued(clientId: string) {
+  if (!(await ownedQueue()).some(q => q.client_id === clientId)) return;
   await tx("readwrite", (s) => s.delete(clientId));
   await refreshPending();
 }
@@ -230,6 +266,9 @@ export function startOfflineSync() {
   if (started || typeof window === "undefined") return;
   started = true;
   installOfflineFetch();
+  window.addEventListener("storage", invalidateOtherTabOwner);
+  window.addEventListener("ranji:account-owner", () => { void refreshPending().then(() => replayQueue()); });
+  void window.fetch(apiPath("/auth/me"), { cache: "no-store" }).catch(() => null);
   try { emit({ lastSyncAt: localStorage.getItem(LAST_SYNC_KEY) }); } catch {}
   // Right after "online" the first request can still fail (radio/VPN waking up): retry with short backoff.
   const onOnline = () => {

@@ -55,12 +55,15 @@ export type MinimalStepItem = {
 export type MinimalGymViewProps = {
   dayTitle: string;
   programTitle?: string;
+  notice?: string | null;
+  onDismissNotice?: () => void;
   workoutElapsedSec: number;
   workoutRunning: boolean;
   workoutPaused: boolean;
   onToggleWorkoutTimer: () => void;
   /** Manual start (no auto timing): starts/resumes the session clock without toggling. */
   onStartWorkoutTimer: () => void;
+  onEndWorkout: () => void;
   onSwitchToFullVenue: (targetView?: "3d" | "2d" | "list") => void;
   steps: MinimalStepItem[];
   activeStepIndex: number;
@@ -80,7 +83,7 @@ export type MinimalGymViewProps = {
   selectedSubMuscle: string;
   activeMachineId: string | null;
   activeActionId: string;
-  onSelectMuscle: (m: GymMuscleFilterId) => void;
+  onSelectMuscle: (m: GymMuscleFilterId, subMuscle?: string) => void;
   onSelectSubMuscle: (sub: string) => void;
   onPickMachineAction: (machineId: string, actionId: string, actionName: string) => void;
   defaultDrawerOpen?: boolean;
@@ -94,11 +97,14 @@ export type MinimalGymViewProps = {
 export function MinimalGymView({
   dayTitle,
   programTitle,
+  notice,
+  onDismissNotice,
   workoutElapsedSec,
   workoutRunning,
   workoutPaused,
   onToggleWorkoutTimer,
   onStartWorkoutTimer,
+  onEndWorkout,
   onSwitchToFullVenue,
   steps,
   activeStepIndex,
@@ -181,6 +187,7 @@ export function MinimalGymView({
     <div className="mgym-shell" data-testid="minimal-gym-view">
       {/* Top 1-line ultra-clean status bar */}
       <GymHeaderNav minimal onSetMinimal={(v) => { if (!v) onSwitchToFullVenue(); }} todaySets={completedSetsLog.length} />
+      {notice ? <div className="gym-notice gym-upgrade-notice" role="status" data-testid="workout-save-notice">{notice}<button type="button" onClick={onDismissNotice}>知道了</button></div> : null}
       <header className="mgym-topbar" data-testid="mgym-topbar">
         <div className="mgym-topbar-left">
           <span className="mgym-day-badge"><Icon as={LuFlame} /> 今日 · {dayTitle}</span>
@@ -203,6 +210,10 @@ export function MinimalGymView({
               ? <><span className="play-glyph" aria-hidden="true">{"\u25B6\uFE0E"}</span><span>开始训练</span></>
               : <><Timer size={14} /><span>{formatWorkoutClock(workoutElapsedSec)}</span></>}
           </button>
+          {workoutRunning || workoutPaused || workoutElapsedSec > 0 ? <>
+            <button type="button" className="mini-action" onClick={onToggleWorkoutTimer}>{workoutPaused ? "继续训练" : "暂停训练"}</button>
+            <button type="button" className="mini-action" onClick={() => { setFocusOpen(false); onSkipRest(); onEndWorkout(); }}>结束训练</button>
+          </> : null}
         </div>
       </header>
 
@@ -533,6 +544,7 @@ export function MinimalGymView({
           onAdjustRest={onAdjustRest}
           onSkipRest={onSkipRest}
           workoutElapsedSec={workoutElapsedSec}
+          onEndWorkout={() => { setFocusOpen(false); onSkipRest(); onEndWorkout(); }}
           onClose={() => setFocusOpen(false)}
         />
       ) : null}

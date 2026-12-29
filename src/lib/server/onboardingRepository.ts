@@ -32,7 +32,7 @@ export function markOnboarding(userId: number, status: "skipped" | "dismissed") 
     .run(userId, status, now, now);
 }
 
-export async function completeOnboarding(userId: number, rawAnswers: Record<string, unknown>) {
+export async function completeOnboarding(userId: number, rawAnswers: Record<string, unknown>, timeZone?: string) {
   const answers = normalizeOnboardingAnswers(rawAnswers);
   const goal = onboardingGoalToGoalType(answers.goal);
   const targets = estimateDailyTargets({ height_cm: answers.height_cm, weight_kg: answers.weight_kg, age: answers.age, gender: answers.gender, activity_level: answers.activity_level, goal });
@@ -60,7 +60,7 @@ export async function completeOnboarding(userId: number, rawAnswers: Record<stri
     injury_note: answers.constraints.length ? `不适部位：${answers.constraints.join("、")}` : current.injury_note,
     target_calories: targets.target_calories,
     target_protein: targets.target_protein
-  });
+  }, timeZone);
 
   const result: OnboardingResult = {
     program_slug: primary,

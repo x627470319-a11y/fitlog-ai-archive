@@ -1,5 +1,7 @@
 const baseUrl = normalizeBaseUrl(process.argv[2] || process.env.FITLOG_BASE_URL || "http://127.0.0.1:3000");
 
+const clientTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const checks = [];
 const cookieJar = new Map();
 
@@ -153,7 +155,7 @@ async function checkGuestCoreFlow() {
     throw new Error(`/api/auth/me did not keep guest session: ${JSON.stringify(me).slice(0, 300)}`);
   }
 
-  const dashboard = await readJson("/api/dashboard", "dashboard");
+  const dashboard = await readJson(`/api/dashboard?timeZone=${encodeURIComponent(clientTimeZone)}`, "dashboard");
   if (!dashboard.today || !dashboard.settings || !dashboard.energy_balance || !dashboard.quota) {
     throw new Error(`/api/dashboard missing core fields: ${JSON.stringify(dashboard).slice(0, 300)}`);
   }
@@ -257,7 +259,9 @@ async function checkPackagedFoodSource(query) {
   if (!Array.isArray(body.foods) || !body.foods.length) {
     throw new Error(`/api/foods/library q=${query} returned no foods: ${JSON.stringify(body).slice(0, 300)}`);
   }
-  if (!body.foods.every((food) => food.source === "packaged_average" && food.data_quality_label === "包装优先")) {
+  const packaged = body.foods.filter((food) => food.source === "packaged_average");
+  // Search now also returns sourced USDA entries. Check packaged labels without rejecting valid references.
+  if (!packaged.length || !packaged.every((food) => food.data_quality_label === "包装优先") || !body.foods.every((food) => food.source === "packaged_average" || (["reference_food_database", "usda_fdc"].includes(food.source) && food.source_ref))) {
     throw new Error(`/api/foods/library q=${query} returned non-packaged source: ${JSON.stringify(body.foods.slice(0, 8)).slice(0, 500)}`);
   }
   checks.push(`food packaged ${query}: HTTP ${response.status}, ${body.foods.length}/${body.total} foods`);
@@ -279,11 +283,11 @@ function isValidTrainingPlan(plan) {
 }
 
 async function checkWeightLogs() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const created = await readJson("/api/weight/logs", "weight log save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ date: today, weight_kg: 88.8 })
+    body: JSON.stringify({ date: today, weight_kg: 88.8, timeZone: clientTimeZone })
   });
   if (created.log?.date !== today || Number(created.log?.weight_kg) !== 88.8) {
     throw new Error(`/api/weight/logs returned unexpected log: ${JSON.stringify(created).slice(0, 300)}`);
@@ -298,7 +302,7 @@ async function checkWeightLogs() {
 }
 
 async function checkFoodLogs() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const created = await readJson("/api/food/logs", "food log save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -324,7 +328,7 @@ async function checkFoodLogs() {
     throw new Error(`/api/food/logs returned unexpected log: ${JSON.stringify(created).slice(0, 300)}`);
   }
 
-  const dashboard = await readJson("/api/dashboard", "dashboard after food");
+  const dashboard = await readJson(`/api/dashboard?timeZone=${encodeURIComponent(clientTimeZone)}`, "dashboard after food");
   if (Number(dashboard.today?.calories) < 165 || typeof dashboard.energy_balance?.calorie_balance !== "number") {
     throw new Error(`/api/dashboard did not reflect saved food log: ${JSON.stringify(dashboard).slice(0, 300)}`);
   }

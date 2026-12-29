@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export function GET(request: NextRequest) {
   try {
     const user = requireCurrentUser(request);
-    return NextResponse.json(getDashboardData(user.id));
+    return NextResponse.json(getDashboardData(user.id, request.nextUrl.searchParams.get("timeZone") || undefined));
   } catch (error) {
     return jsonFromError(error, "Dashboard 加载失败");
   }

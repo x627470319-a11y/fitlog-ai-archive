@@ -197,7 +197,12 @@ html body .list-row.tall { flex-direction: column; align-items: stretch; flex-wr
 html body .list-row.tall > .history-actions { margin-left: 0; justify-content: flex-start; }
 html body .list-row.tall { justify-content: flex-start; gap: 8px; }
 html body .training-stats .metric-card { min-width: 0; }
-html body .training-stats .metric-card strong { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; overflow-wrap: anywhere; }
+html body .training-stats .metric-card strong { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; overflow-wrap: normal; white-space: nowrap; }
+html body .training-stats .metric-card > span { white-space: normal; overflow-wrap: normal; }
+@media (max-width: 600px) {
+  .metric-grid.training-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-grid.training-stats .metric-card:last-child { grid-column: 1 / -1; }
+}
 html body .list-row.tall > div:first-child { flex: 0 0 auto; }
 
 /* ---- nov3: one pill component for header/toolbar actions (replaces ad-hoc inline pill styles) ---- */

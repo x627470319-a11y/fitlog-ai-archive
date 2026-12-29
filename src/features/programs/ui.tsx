@@ -11,6 +11,7 @@ import { apiPath, assetPath } from "@/lib/shared/basePath";
 import type { Exercise } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
 import { CELL, AISLE_CELLS, ROOM_DEPTH_CELLS, catalogMap, footprintCells, type GymLayout } from "@/features/gym/layout";
+import { invalidateSwrCache } from "@/lib/client/swrCache";
 import { useBackToClose } from "@/lib/client/sheetHistory";
 import { applyGymImport, gymLayoutStore, loadGymContext, planGymImport, type GymContext, type GymImportMode, type GymImportPlan } from "./gymImport";
 
@@ -18,6 +19,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(apiPath(path), { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`);
+  if (path.startsWith("/programs/mine") && init?.method && init.method.toUpperCase() !== "GET") {
+    invalidateSwrCache("programs:mine");
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("fitlog:programs-updated"));
+  }
   return data as T;
 }
 

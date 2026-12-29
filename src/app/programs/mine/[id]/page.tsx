@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Repeat2, Save, Trash2, Warehouse } from "lucide-react";
+import { appBasePath } from "@/lib/shared/basePath";
+import { useDialogFocus } from "@/lib/client/useDialogFocus";
+import { useUnsavedChanges } from "@/lib/client/useUnsavedChanges";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
 import type { Exercise } from "@/lib/shared/types";
 import { WEEKDAY_LABELS, doseLabel, type UserProgram, type UserProgramData, type UserProgramExercise } from "@/lib/shared/programs";
@@ -29,19 +32,35 @@ export default function MyProgramPage() {
   const undoTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
-  function load(p: UserProgram) {
+  function load(p: UserProgram, restore = true) {
     setProgram(p); setTitle(p.title); setData(p.data); setSaved(JSON.stringify({ t: p.title, d: p.data }));
+    // A draft is only read after the API confirms ownership of this globally unique program ID.
+    try {
+      const draft = restore ? JSON.parse(localStorage.getItem(`fitlog:program-draft:v1:${p.id}`) || "null") : null;
+      if (draft && draft.baseUpdatedAt === p.updated_at && typeof draft.title === "string" && Array.isArray(draft.data?.days) && Array.isArray(draft.data?.schedule)) {
+        setTitle(draft.title); setData(draft.data); setMessage("已恢复上次未保存的修改，请检查后保存。");
+      }
+    } catch { /* ignore invalid local drafts */ }
     setOpenDay((v) => v ?? p.data.days[0]?.day_index ?? null);
   }
   useEffect(() => {
     api<{ program: UserProgram }>(`/programs/mine/${id}`).then((r) => load(r.program)).catch((e) => setError(e instanceof Error ? e.message : "加载失败"));
   }, [id]);
   const dirty = data !== null && JSON.stringify({ t: title, d: data }) !== saved;
+  const { pendingHref, cancelLeave, allowLeave } = useUnsavedChanges(dirty);
+  const leaveDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(leaveDialogRef, !!pendingHref);
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    if (!program || String(program.id) !== id || !data) return;
+    try {
+      const key = `fitlog:program-draft:v1:${program.id}`;
+      if (dirty) localStorage.setItem(key, JSON.stringify({ title, data, baseUpdatedAt: program.updated_at }));
+      else {
+        const old = JSON.parse(localStorage.getItem(key) || "null");
+        if (!old || old.baseUpdatedAt === program.updated_at) localStorage.removeItem(key);
+      }
+    } catch { /* The navigation warning remains available if storage is full. */ }
+  }, [dirty, title, data, program, id]);
   const allExercises = useMemo(() => data?.days.flatMap((d) => d.exercises.map((e) => ({ id: e.exercise_id, name: e.display_name }))) ?? [], [data]);
 
   if (error && !data) return <div className="pg-page"><ErrorBlock message={error} /><Link className="pg-btn ghost" href="/programs?tab=mine">返回</Link></div>;
@@ -98,10 +117,20 @@ export default function MyProgramPage() {
     try {
       if (nextData!.days.some((d) => !d.exercises.length)) throw new Error("每个训练日至少保留 1 个动作。");
       const r = await api<{ program: UserProgram }>(`/programs/mine/${id}`, { method: "PUT", body: JSON.stringify({ title, data: nextData, ...extra }) });
-      load(r.program); setMessage("已保存。"); return true;
+      try { localStorage.removeItem(`fitlog:program-draft:v1:${r.program.id}`); } catch { /* ignore */ }
+      load(r.program, false); setMessage("已保存。"); return true;
     } catch (e) { setError(e instanceof Error ? e.message : "保存失败"); return false; }
     finally { setBusy(false); }
   }
+  function leave() {
+    if (!pendingHref) return;
+    allowLeave();
+    const next = new URL(pendingHref);
+    if (next.origin !== location.origin) { location.assign(next.href); return; }
+    const pathname = appBasePath && next.pathname.startsWith(appBasePath) ? next.pathname.slice(appBasePath.length) || "/" : next.pathname;
+    router.push(pathname + next.search + next.hash);
+  }
+
   async function removeCopy() {
     if (!window.confirm("删除这份计划？原计划库不受影响。")) return;
     try { await api(`/programs/mine/${id}`, { method: "DELETE" }); router.push("/programs?tab=mine"); }
@@ -122,7 +151,7 @@ export default function MyProgramPage() {
       </div>
       <WeekStrip schedule={data.schedule} label={labelOf} />
       <div className="pg-row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-        <Link className="pg-btn accent small" href="/training/gym?mode=program" data-testid="btn-gym-follow">去 3D 场馆跟练今日动作 →</Link>
+        <Link className="pg-btn accent small" href={`/training/gym?mode=program&programId=${program.id}`} data-testid="btn-gym-follow">去 3D 场馆跟练今日动作 →</Link>
       </div>
     </section>
 
@@ -193,6 +222,13 @@ export default function MyProgramPage() {
       <button type="button" onClick={undoRemove}>撤销</button>
     </div> : null}
 
+    {pendingHref ? <div ref={leaveDialogRef} className="pg-sheet-back" role="dialog" aria-modal="true" aria-label="计划有未保存修改">
+      <section className="pg-sheet"><h2>计划还有未保存的修改</h2><p>可以先保存再离开，也可以保留本机草稿，下次回来继续编辑。</p>
+        <button type="button" className="pg-btn accent full" disabled={busy} onClick={async () => { if (await save()) leave(); }}>保存后离开</button>
+        <button type="button" className="pg-btn ghost full" onClick={leave}>离开，保留本机草稿</button>
+        <button type="button" className="pg-btn ghost full" onClick={cancelLeave}>继续编辑</button>
+      </section>
+    </div> : null}
     {picker ? <ExercisePicker title={picker.uid ? "换成哪个动作？" : "添加动作"} onPick={picked} onClose={() => setPicker(null)} /> : null}
     {demoTarget ? <ExerciseDemoSheet target={demoTarget} onClose={() => setDemoTarget(null)} /> : null}
     {gymOpen ? <GymImportSheet exercises={allExercises} title={title} onClose={() => setGymOpen(false)} onApplied={async (plan) => {

@@ -316,6 +316,7 @@ export type DashboardData = {
     /** Number of exercise rows logged today. */
     exercise_count: number;
     training_minutes: number;
+    workout_seconds: number;
     muscles: string[];
   };
   energy_balance: {
