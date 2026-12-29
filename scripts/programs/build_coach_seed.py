@@ -8,7 +8,7 @@ v2 (2026-10-21) follows the content review /workspace/fitlog-programs-review/名
 - the fat-loss plan reuses the 三分化 days and adds the #089 carb taper + weekly cardio.
 Usage: python3 scripts/programs/build_coach_seed.py [out.ts]
 """
-import copy, json, sys
+import copy, json, re, sys
 OUT = sys.argv[1] if len(sys.argv) > 1 else "src/lib/server/programSeedCoach.ts"
 
 TOPIC = {31: "私教跟练·手臂（二）", 32: "私教跟练·腹肌", 33: "私教跟练·腿部", 35: "私教跟练·肩部", 36: "私教跟练·胸部", 37: "私教跟练·手臂", 39: "私教跟练·背部", 68: "新手四分化·肩＋手臂", 71: "新手四分化·下肢", 72: "新手四分化·背＋二头", 73: "新手四分化·胸＋肩＋三头", 86: "早期三分化·肩＋腿", 87: "早期三分化·拉", 88: "早期三分化·推", 8: "对握哑铃上斜推", 20: "罗马尼亚硬拉", 24: "哑铃侧平举", 28: "高位下拉", 47: "三分化热身整套流程", 56: "三分化③名词释义",
@@ -20,7 +20,7 @@ def SV(ref, topic, ev): return {"label": f"视频 {ref}（{topic}）", "ref": re
 REST_COMPOUND = {"rest_label": "30 秒–3 分钟", "rest_seconds": 120}
 REST_ISO = {"rest_label": "约 30 秒", "rest_seconds": 30}
 REST_2_3 = {"rest_label": "2–3 分钟", "rest_seconds": 150}
-REST_NONE = {"rest_label": "按自身恢复", "rest_seconds": 90}
+REST_NONE = {"rest_label": "组间休息自定", "rest_seconds": 90}
 REST_SS = {"rest_label": "超级组连续做", "rest_seconds": 60}
 RP = "10 次做到力竭 → 歇 5 秒 → 再做 5 次（RPE 10）"
 
@@ -664,6 +664,17 @@ pt_sessions = {
 # Archive the 2 duplicate plans (keep DB rows so existing joined users keep their copies without error)
 beginner = {**beginner, "visibility": "hidden", "status": "archived", "sort_order": 91}
 fatloss = {**fatloss, "visibility": "hidden", "status": "archived", "sort_order": 92}
+
+# Display wording only; do not invent repetition counts or rest durations.
+for _plan in [linear, hypertrophy_2026, fatloss_2026, split4_beginner, ppl_2026, pt_sessions, beginner, fatloss]:
+    for _day in _plan["days"]:
+        for _exercise in _day["exercises"]:
+            _label = _exercise["reps_label"]
+            if not _exercise.get("duration_minutes") and _exercise.get("training_type") not in ("有氧运动", "无氧运动"):
+                if re.match(r"^按自身(?=$|[（(])", _label) and _exercise["display_name"] != "爬楼机有氧":
+                    _label = "次数自定" + _label[len("按自身"):]
+                _label = re.sub(r"\s*×\s*按自身(?=$|[（(])", " · 次数自定", _label)
+            _exercise["reps_label"] = _label
 
 programs = [
     linear,

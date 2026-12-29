@@ -745,3 +745,178 @@ html body [data-testid="program-detail"] .pg-ex-title > span > strong {
 html body [data-testid="program-detail"] .pg-ex-title .pg-match {
   max-width: 100%;
 }
+
+
+/* Design review: consistent program cards, exercise doses and key-point thumbnails. */
+html body .pg-card .pg-program-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(1.25rem * 1.3) calc(.8125rem * 1.4);
+  align-content: start;
+  gap: 0;
+  height: calc(1.25rem * 1.3 + .8125rem * 1.4);
+  min-width: 0;
+}
+html body .pg-card .pg-program-title :is(h2, h3) {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-wrap: nowrap;
+}
+html body .pg-card .pg-program-title-second {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+html body .pg-card .pg-program-subtitle {
+  display: block;
+  min-width: 0;
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(30,24,18,.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body .pg-card.is-flagship .pg-program-subtitle {
+  color: rgba(250,246,240,.72);
+}
+html body .pg-card .pg-program-title-second .pg-flagship-pill {
+  flex: none;
+  min-height: 0;
+  height: calc(.8125rem * 1.4);
+  box-sizing: border-box;
+  padding: 0 5px;
+  gap: 3px;
+  font-size: .75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  html body .pg-card.is-diet-tool {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  html body .pg-card.is-diet-tool > .pg-art-tile { display: none; }
+  html body .pg-card.is-diet-tool > a.pg-card-link {
+    order: 0;
+    flex: 1 1 45%;
+    min-width: 0;
+    padding-right: 0;
+  }
+  html body .pg-card.is-diet-tool > .pg-weeks {
+    position: static;
+    order: 1;
+    flex: none;
+  }
+  html body .pg-card.is-diet-tool > .pg-diet-cta {
+    order: 2;
+    flex: none;
+    width: auto;
+  }
+  html body .pg-card.is-diet-tool .pg-diet-cta .pg-btn {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+
+html body .pg-ex-thumb.is-keypoints {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 88px;
+  min-width: 88px;
+  height: 120px;
+  min-height: 120px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #F3E6D8;
+  box-shadow: none;
+  color: #6E6256;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html body .pg-ex-thumb.is-keypoints svg { flex: none; width: 24px; height: 24px; }
+
+html body [data-testid="program-detail"] .pg-ex-title,
+html body .pg-ex-title {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+html body [data-testid="program-detail"] .pg-ex-title > span:first-child {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+}
+html body .pg-ex-title .pg-ex-dose,
+html body [data-testid="program-detail"] .pg-ex-title .pg-ex-dose {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #C2410C;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+@media (min-width: 900px) {
+  html[data-text-scale] body .pg-card.is-diet-tool {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  html[data-text-scale] body .pg-card.is-diet-tool > a.pg-card-link { grid-column: 1; grid-row: 1 / span 2; }
+  html[data-text-scale] body .pg-card.is-diet-tool > .pg-weeks { grid-column: 2; grid-row: 1; justify-self: end; }
+  html[data-text-scale] body .pg-card.is-diet-tool > .pg-diet-cta { grid-column: 2; grid-row: 2; justify-self: end; }
+}
+
+html body [data-testid="program-detail"] .pg-ex-dose-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #6E6256;
+}
+
+html body [data-testid="program-card"] :is(.pg-pill-cta, .pg-detail-link, [data-testid="program-detail-link"], .pg-flagship-cta .pg-btn) {
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

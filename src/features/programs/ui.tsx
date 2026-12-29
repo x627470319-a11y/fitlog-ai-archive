@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Check, Play, Plus, Search, X } from "lucide-react";
+import { Check, Lightbulb, Play, Plus, Search, X } from "lucide-react";
 import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { useCoachVideoAccess } from "@/features/programs/access";
@@ -371,7 +371,10 @@ export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarg
     : target.demo_media_url;
   const url = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
   if (!url) return (reviewedCard === "" || target.key_points?.length || target.note) ? (
-    <button type="button" className="pg-chip small" onClick={() => onOpen(target)} aria-label={`查看${target.display_name}动作要点`}>动作要点</button>
+    <button type="button" className="pg-ex-thumb is-keypoints" onClick={() => onOpen(target)} aria-label={`查看${target.display_name}动作要点`} data-testid="ex-keypoints-thumb">
+      <Lightbulb size={24} strokeWidth={1.8} aria-hidden="true" />
+      <span>要点</span>
+    </button>
   ) : null;
   const isCoachReal = coachVideo?.sourceType === "coach-a";
   const hasVideo = Boolean(coachVideo || isCoachDemoUrl(url));
@@ -425,7 +428,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
                 <span className="pg-eyebrow">
                   {coachVideo
                     ? isCoachReal
-                      ? `教练实拍示范 · ${coachVideo.durationSec}秒加长视频 + 9秒循环动图`
+                      ? "教练实拍示范"
                       : `标准动作示范 · 3D 肌群高亮 (${coachVideo.durationSec}秒视频 + 循环动图)`
                     : reviewedCard === "" ? "动作要点 · 暂无同器械示范" : "标准动作图解"}
                 </span>

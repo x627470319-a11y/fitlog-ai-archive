@@ -8,11 +8,17 @@ import { ownedProgramCopy } from "@/lib/client/activeProgram";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ClipboardPlus, Warehouse } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/StatusViews";
-import { LICENSE_LABELS, STATUS_LABELS, doseLabel, programGymHref, scheduledProgramDay, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
+import { LICENSE_LABELS, STATUS_LABELS, doseLabel, restDisplayLabel, programGymHref, scheduledProgramDay, type ProgramDetail, type UserProgram } from "@/lib/shared/programs";
 import { FATLOSS_PROGRAM_SLUGS, NUTRITION_DISCLAIMER } from "@/lib/shared/coachNutrition";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { FatLossNutrition } from "@/features/programs/NutritionPanels";
 import { CoachAvatar, ExerciseDemoSheet, ExerciseDemoThumb, GymImportSheet, MatchBadge, WeekStrip, api, dayShortLabel, freqLabel, weeksLabel, type ExerciseDemoTarget } from "@/features/programs/ui";
+
+function DoseText({ text }: { text: string }) {
+  const match = text.match(/^(.+?)\s*([（(][^（）()]*[）)])$/);
+  if (!match) return <span className="pg-ex-dose">{text}</span>;
+  return <span className="pg-ex-dose">{match[1]}<span className="pg-ex-dose-detail">{match[2]}</span></span>;
+}
 
 export default function ProgramDetailPage() {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
@@ -104,8 +110,8 @@ export default function ProgramDetailPage() {
                 <div className="pg-ex-main">
                   <div className="pg-ex-head">
                     <div className="pg-ex-info">
-                      <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><span className="pg-ex-dose">{doseLabel(e)}</span></div>
-                      <span className="pg-ex-meta">{[e.rpe ? `RPE ${e.rpe}` : "", e.rest_label ? `休 ${e.rest_label}` : e.rest_seconds ? `休 ${e.rest_seconds}s` : "", e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
+                      <div className="pg-ex-title"><span><strong>{e.display_name}</strong><MatchBadge match={e.match} /></span><DoseText text={doseLabel(e)} /></div>
+                      <span className="pg-ex-meta">{[e.rpe ? `RPE ${e.rpe}` : "", restDisplayLabel(e), e.regression ? `退阶：${e.regression}` : ""].filter(Boolean).join(" · ")}</span>
                       {e.note ? <span className="pg-ex-meta">{e.note}</span> : null}
                     </div>
                     <ExerciseDemoThumb

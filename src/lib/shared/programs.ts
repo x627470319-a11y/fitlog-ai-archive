@@ -187,7 +187,7 @@ export function programExerciseAmount(e: ExercisePrescription, libraryExercise?:
 }
 
 /** Readable 「组 × 次」: labels that already describe their own sets (e.g. 「3 组 × 12 + 1 组休息暂停…」) are shown as-is. */
-export function doseLabel(e: { sets: number; reps: number; reps_label?: string; training_type?: string; duration_minutes?: number }) {
+function rawDoseLabel(e: { sets: number; reps: number; reps_label?: string; training_type?: string; duration_minutes?: number }) {
   const label = (e.reps_label ?? "").trim();
   const numericLabel = /^[\d–\-]+$/.test(label || String(e.reps));
   if (e.duration_minutes || ((e.training_type === "有氧运动" || e.training_type === "无氧运动") && numericLabel)) {
@@ -197,6 +197,20 @@ export function doseLabel(e: { sets: number; reps: number; reps_label?: string; 
   if (label && /组/.test(label)) return label;
   const unit = numericLabel ? (e.training_type === "拉伸" ? " 秒" : " 次") : "";
   return `${e.sets} 组 × ${label || e.reps}${unit}`;
+}
+
+export function doseLabel(e: Parameters<typeof rawDoseLabel>[0]) {
+  // Also normalize wording saved in existing user programs.
+  if ((e.reps_label ?? "").startsWith("按自身（持续不长时间中断）")) return rawDoseLabel(e);
+  return rawDoseLabel(e)
+    .replace(/\s*×\s*(?:按自身|次数自定)(?=$|[（(])/g, " · 次数自定")
+    .replace(/×\s*按自身/, "× 次数自定");
+}
+
+export function restDisplayLabel(e: { rest_label?: string; rest_seconds?: number }) {
+  if (e.rest_label === "按自身恢复" || e.rest_label === "组间休息自定") return "组间休息自定";
+  if (e.rest_label) return `休 ${e.rest_label}`;
+  return e.rest_seconds ? `休 ${e.rest_seconds}s` : "";
 }
 
 export function normalizeSchedule(value: unknown, dayIndexes: number[]): (number | null)[] {
