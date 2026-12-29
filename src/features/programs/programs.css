@@ -654,3 +654,94 @@ html[data-wx] .pg-actions-sticky .pg-btn { min-height: var(--btn-md); }
   color: var(--on-block);
 }
 .pg-owned-actions { position: relative; }
+
+/* Detail pages: keep large text inside each column and let day badges fit their labels. */
+.pg-day-num {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 38px;
+  height: auto;
+  min-height: 38px;
+  align-self: center;
+  padding: 4px 2px;
+  white-space: nowrap;
+}
+[data-testid="program-detail"] .pg-detail-cols .pg-section,
+[data-testid="program-detail"] .pg-card {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+[data-testid="program-detail"] .pg-ex {
+  grid-template-columns: 26px minmax(0, 1fr);
+}
+[data-testid="program-detail"] .pg-ex-dose {
+  max-width: 100%;
+  flex: 0 0 auto;
+  overflow-wrap: break-word;
+}
+[data-testid="program-detail"] .pg-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+[data-testid="program-detail"] .pg-actions .pg-btn {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-align: center;
+  padding-block: 6px;
+}
+[data-testid="program-detail"] .pg-actions .pg-btn svg { flex: none; }
+[data-testid="program-detail"] .pg-section > h2 { flex-wrap: wrap; }
+.pg-card-footer { flex-wrap: wrap; gap: 8px 12px; }
+.pg-card-footer .pg-pill-cta { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  html[data-text-scale] [data-testid="program-detail"] .pg-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  html[data-text-scale] [data-testid="program-detail"] .pg-detail-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html[data-text-scale] [data-testid="program-detail"] .pg-wd b {
+  font-size: var(--fs-cap);
+  white-space: nowrap;
+}
+
+[data-testid="program-detail"] .pg-day-body,
+[data-testid="program-detail"] .pg-ex-main {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+[data-testid="program-detail"] .pg-day > summary > div {
+  overflow-wrap: break-word;
+}
+
+html[data-text-scale] [data-testid="program-detail"] .pg-day > summary > div > *,
+html[data-text-scale] [data-testid="program-detail"] .pg-ex-title > span > strong {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+html[data-text-scale] [data-testid="program-detail"] .pg-ex-title > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+html body [data-testid="program-detail"] .pg-ex-title > span:first-child {
+  flex: 1 1 8em;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+html body [data-testid="program-detail"] .pg-ex-title > span > strong {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+html body [data-testid="program-detail"] .pg-ex-title .pg-match {
+  max-width: 100%;
+}

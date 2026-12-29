@@ -25,7 +25,8 @@ export function ExerciseMedia({ url, alt, eager = false, sizesAttr = "(min-width
       />
     );
   }
-  const size = SIZES[url];
+  // Coach clips moved from /exercise-media/coach-a/ to the gated /api/coach-media/ route; sizes stay keyed by the old path.
+  const size = SIZES[url] ?? SIZES[url.replace("/api/coach-media/", "/exercise-media/coach-a/")];
   const webp = /\.(png|gif)$/.test(url) ? `${assetPath(url.replace(/\.(png|gif)$/, ".webp"))}?v=${EXERCISE_MEDIA_VERSION}` : null;
   const imgSrc = /\.(png|gif|webp)$/.test(url) ? `${assetPath(url)}?v=${EXERCISE_MEDIA_VERSION}` : assetPath(url);
   return (

@@ -359,14 +359,14 @@ export type ExerciseDemoTarget = {
 };
 
 export function isCoachDemoUrl(url?: string) {
-  return Boolean(url && url.includes("/exercise-media/coach-a/"));
+  return Boolean(url && (url.includes("/exercise-media/coach-a/") || url.includes("/api/coach-media/")));
 }
 
 export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
   const reviewedCard = reviewedDemoCard(target.display_name);
   const coachVideo = resolveCoachVideoForTier(canViewCoachRealVideo, target.display_name, target.exercise_name, target.demo_media_url);
-  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url?.includes("/exercise-media/coach-a/")
+  const fallbackDemoUrl = !canViewCoachRealVideo && (target.demo_media_url?.includes("/exercise-media/coach-a/") || target.demo_media_url?.includes("/api/coach-media/"))
     ? ""
     : target.demo_media_url;
   const url = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
@@ -405,7 +405,7 @@ export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTar
   const { canViewCoachRealVideo } = useCoachVideoAccess();
   const reviewedCard = reviewedDemoCard(target.display_name);
   const coachVideo = resolveCoachVideoForTier(canViewCoachRealVideo, target.display_name, target.exercise_name, target.demo_media_url);
-  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url?.includes("/exercise-media/coach-a/")
+  const fallbackDemoUrl = !canViewCoachRealVideo && (target.demo_media_url?.includes("/exercise-media/coach-a/") || target.demo_media_url?.includes("/api/coach-media/"))
     ? ""
     : target.demo_media_url;
   const primaryUrl = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");

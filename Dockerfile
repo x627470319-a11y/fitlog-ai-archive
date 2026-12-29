@@ -29,6 +29,8 @@ RUN apt-get update \
   && mkdir -p /app/data /app/uploads
 
 COPY --from=builder /app/public ./public
+# Coach real-person clips: outside public/, served only via the gated /api/coach-media route.
+COPY --from=builder /app/private-media ./private-media
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/.next/standalone ./
 

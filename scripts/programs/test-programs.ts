@@ -12,6 +12,8 @@ import { DEFAULT_EQUIPMENT } from "@/features/gym/demo";
 import { readStoredLayout, placementProblem, catalogMap } from "@/features/gym/layout";
 import { layoutLimitProblem, planGymImport } from "@/features/programs/gymImport";
 import { getAvailableCoachDemoUrl, getGeneratedExerciseMediaUrl } from "@/lib/server/exerciseMedia";
+import { sanitizeMediaUrlForTier } from "@/lib/server/exerciseMedia";
+import { coachMediaFilePath, parseByteRange, safeCoachMediaFile, toGatedCoachMediaUrl } from "@/lib/server/coachMedia";
 import { COACH_VIDEOS, posterUrlFor, resolveCoachVideo } from "@/lib/shared/coachVideo";
 import sizes from "@/lib/shared/exerciseMediaSizes.json";
 import type { Exercise } from "@/lib/shared/types";
@@ -20,6 +22,11 @@ import { buildOnboardingTip, tipFrequencyConflicts } from "@/lib/shared/coachAdv
 import { estimateDailyTargets } from "@/lib/shared/targetPlanner";
 import { defaultAmountForMode } from "@/lib/shared/trainingMode";
 import { readFileSync } from "node:fs";
+
+/** Coach real-person clips live in private-media/coach-a and are served via /api/coach-media/<file>. */
+function mediaDiskPath(u: string) {
+  return u.startsWith("/api/coach-media/") ? `private-media/coach-a/${u.slice("/api/coach-media/".length)}` : `public${u}`;
+}
 
 let passed = 0;
 const pending: Promise<void>[] = [];
@@ -143,29 +150,29 @@ test("new library exercises have media cards (PNG + WebP twin) and coach program
       for (const e of d.exercises) {
         const gif = getAvailableCoachDemoUrl(e.display_name, e.exercise_name);
         if (requireCoachGif) {
-          assert.ok(gif.startsWith("/exercise-media/coach-a/") && gif.endsWith(".gif"), `${p.slug}/${e.display_name} -> ${gif}`);
+          assert.ok(gif.startsWith("/api/coach-media/") && gif.endsWith(".gif"), `${p.slug}/${e.display_name} -> ${gif}`);
         }
         if (gif) {
-          assert.ok(sizeMap[gif], `missing size entry for ${gif}`);
-          for (const f of [gif, gif.replace(/\.gif$/, ".webp")]) assert.ok(fs.existsSync(`public${f}`), f);
+          assert.ok(sizeMap[gif.replace("/api/coach-media/", "/exercise-media/coach-a/")], `missing size entry for ${gif}`);
+          for (const f of [gif, gif.replace(/\.gif$/, ".webp")]) assert.ok(fs.existsSync(mediaDiskPath(f)), f);
         }
       }
     }
   }
   const gobletGif = getAvailableCoachDemoUrl("高脚杯深蹲");
-  assert.equal(gobletGif, "/exercise-media/coach-a/goblet-squat.gif");
-  assert.ok(fs.existsSync(`public${gobletGif}`) && fs.existsSync(`public${gobletGif.replace(/\.gif$/, ".webp")}`));
+  assert.equal(gobletGif, "/api/coach-media/goblet-squat.gif");
+  assert.ok(fs.existsSync(mediaDiskPath(gobletGif)) && fs.existsSync(mediaDiskPath(gobletGif.replace(/\.gif$/, ".webp"))));
   assert.equal(COACH_VIDEOS.length, 132); // 87 + 45 home B-style
   for (const cv of COACH_VIDEOS) {
     assert.ok(cv.sourceType === "coach-a" ? cv.durationSec >= 38 : cv.durationSec >= (cv.badgeLabel ? 2 : 10), `${cv.slug} duration`);
     // Self-generated B demos are seamless loops of ONE real rep (wall-ball ≈2.3 s); the declared
     // duration is the real rep length, not a padded 4 s minimum.
     for (const u of [cv.mp4Url, cv.gifUrl, cv.webpUrl]) {
-      assert.ok(fs.existsSync(`public${u}`), `missing public${u}`);
-      assert.ok(fs.statSync(`public${u}`).size > 20_000, `too small public${u}`);
+      assert.ok(fs.existsSync(mediaDiskPath(u)), `missing ${u}`);
+      assert.ok(fs.statSync(mediaDiskPath(u)).size > 20_000, `too small ${u}`);
     }
     // QA 1107: every clip has a static poster ≤200KB (posters used to be the animated webp).
-    const poster = `public${posterUrlFor(cv)}`;
+    const poster = mediaDiskPath(posterUrlFor(cv));
     assert.ok(fs.existsSync(poster), `missing poster ${poster}`);
     assert.ok(fs.statSync(poster).size <= 200_000, `poster too big ${poster}`);
   }
@@ -264,7 +271,7 @@ test("Seed exercises and gym stations retain matching videos or reviewed alterna
 
   for (const clip of COACH_VIDEOS) {
     for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
-      const diskPath = path.join(process.cwd(), "public", url);
+      const diskPath = path.join(process.cwd(), mediaDiskPath(url));
       assert.ok(fs.existsSync(diskPath), `Missing file on disk: ${url}`);
     }
     if (clip.sourceType === "standard-demo") {
@@ -327,7 +334,7 @@ test("Scheme A two-tier videos: matching exercise and coach clips have standard-
     assert.equal(clip.hasAudio, false);
     assert.ok(clip.mp4Url.startsWith("/exercise-media/standard-demo/"), clip.mp4Url);
     for (const url of [clip.mp4Url, clip.webpUrl, clip.gifUrl]) {
-      const diskPath = path.join(process.cwd(), "public", url);
+      const diskPath = path.join(process.cwd(), mediaDiskPath(url));
       assert.ok(fs.existsSync(diskPath), `Missing standard-demo file on disk: ${url}`);
       assert.ok(fs.statSync(diskPath).size > 20_000, `Standard-demo file too small: ${url}`);
     }
@@ -408,6 +415,44 @@ test("onboarding: tip frequency matches the recommended program (2 days chosen �
   }
   assert.ok(tipFrequencyConflicts("每周 2 次全身训练", [3]));
   assert.ok(!tipFrequencyConflicts("每周 3 练，每次 50 分钟", [3, 2]));
+});
+test("gated coach media: files out of public, path safety, range parsing, SW never caches", async () => {
+  const fsx = await import("node:fs");
+  assert.ok(!fsx.existsSync("public/exercise-media/coach-a"), "coach-a must not be under public/");
+  const files = fsx.readdirSync("private-media/coach-a");
+  assert.ok(files.length >= 180, `private coach media count ${files.length}`);
+  assert.ok(files.includes("barbell-bench-press.mp4") && files.includes("barbell-bench-press.poster.webp"));
+
+  for (const ok of ["barbell-bench-press.mp4", "barbell-bench-press.gif", "barbell-bench-press.webp", "barbell-bench-press.poster.webp"]) {
+    assert.equal(safeCoachMediaFile([ok]), ok);
+  }
+  const bad: (string[] | undefined)[] = [
+    undefined, [], [".."], ["../barbell-bench-press.mp4"], ["..%2fbarbell-bench-press.mp4"], ["%2e%2e"],
+    ["coach-a", "barbell-bench-press.mp4"], ["a/b.mp4"], ["a\\b.mp4"], [".hidden.mp4"], ["x.txt"], ["x.mp4.exe"], [""]
+  ];
+  for (const parts of bad) assert.equal(safeCoachMediaFile(parts), null, JSON.stringify(parts));
+  assert.ok(coachMediaFilePath("barbell-bench-press.mp4")!.endsWith("/private-media/coach-a/barbell-bench-press.mp4"));
+  assert.equal(coachMediaFilePath("../secret.mp4"), null);
+
+  assert.equal(parseByteRange(null, 100), null);
+  assert.deepEqual(parseByteRange("bytes=0-9", 100), { start: 0, end: 9 });
+  assert.deepEqual(parseByteRange("bytes=90-", 100), { start: 90, end: 99 });
+  assert.deepEqual(parseByteRange("bytes=-10", 100), { start: 90, end: 99 });
+  assert.deepEqual(parseByteRange("bytes=0-500", 100), { start: 0, end: 99 });
+  assert.equal(parseByteRange("bytes=100-", 100), "unsatisfiable");
+  assert.equal(parseByteRange("bytes=5-2", 100), "unsatisfiable");
+  assert.equal(parseByteRange("bytes=-0", 100), "unsatisfiable");
+  assert.equal(parseByteRange("bytes=0-1,5-6", 100), null);
+
+  assert.equal(toGatedCoachMediaUrl("/exercise-media/coach-a/x.gif"), "/api/coach-media/x.gif");
+  assert.equal(sanitizeMediaUrlForTier("/exercise-media/coach-a/barbell-bench-press.gif", true), "/api/coach-media/barbell-bench-press.gif");
+  assert.equal(sanitizeMediaUrlForTier("/api/coach-media/barbell-bench-press.gif", true), "/api/coach-media/barbell-bench-press.gif");
+  assert.ok(!sanitizeMediaUrlForTier("/api/coach-media/barbell-bench-press.gif", false).includes("coach-media"));
+
+  const sw = readFileSync("public/sw.js", "utf8");
+  assert.match(sw, /NEVER = \[[^\]]*\/api\\\/coach-media/);
+  assert.match(sw, /startsWith\("\/exercise-media\/coach-a\/"\)/);
+  assert.ok(!/MEDIA_RE = [^;]*coach-media/.test(sw), "gated route must not be in the media cache matcher");
 });
 Promise.all(pending).then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });
 
@@ -557,10 +602,11 @@ test("deduplication & video tier gating (server + client): archived plans hidden
     for (const slug of ["coach-a-3split-linear", "coach-a-3split-hypertrophy-2026", "coach-a-fatloss-40d-2026", "coach-a-4split-beginner", "coach-a-3split-ppl-2026", "coach-a-pt-sessions"]) {
       const regDetail = getProgramDetail(slug, regularUser)!;
       assert.ok(regDetail, slug);
-      assert.ok(!JSON.stringify(regDetail).includes("/exercise-media/coach-a/"), `regular user leaked coach-a URL in ${slug}`);
+      assert.ok(!JSON.stringify(regDetail).includes("/exercise-media/coach-a/") && !JSON.stringify(regDetail).includes("/api/coach-media/"), `regular user leaked coach-a URL in ${slug}`);
     }
     const invLinear = getProgramDetail("coach-a-3split-linear", invitedUser)!;
-    assert.ok(JSON.stringify(invLinear).includes("/exercise-media/coach-a/"), "invited user should receive coach-a URLs");
+    assert.ok(JSON.stringify(invLinear).includes("/api/coach-media/"), "invited user should receive gated coach-a URLs");
+    assert.ok(!JSON.stringify(invLinear).includes("/exercise-media/coach-a/"), "invited user must not receive the old public coach-a path");
 
     // 4. ETag invalidates when user gains invite access
     const tagBefore = readUserPrograms(regularId, null).tag;
