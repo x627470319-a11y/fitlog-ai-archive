@@ -80,7 +80,7 @@ export default function ProgramDetailPage() {
             {program.session_minutes ? <span className="pg-tag ghost">约 {program.session_minutes} 分钟/次</span> : null}
             {program.tags.map((t) => <span key={t} className="pg-tag ghost">{t}</span>)}
           </div>
-          <WeekStrip schedule={program.schedule} label={labelOf} />
+          {program.schedule.some((v) => v !== null) ? <WeekStrip schedule={program.schedule} label={labelOf} /> : null}
           {program.schedule_note ? <p style={{ fontSize: "var(--fs-cap)" }}>{program.schedule_note}</p> : null}
         </section>
 

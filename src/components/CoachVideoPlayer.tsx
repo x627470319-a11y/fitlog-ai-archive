@@ -71,6 +71,7 @@ export function CoachVideoPlayer({
 
   const activeVideo = mode === "regression" && tierRegressionVideo ? tierRegressionVideo : tierVideo;
   const isStandardDemo = activeVideo.sourceType === "standard-demo";
+  const blockedRealVideo = !canViewCoachRealVideo && activeVideo.sourceType === "coach-a";
   const hasSpokenAudio = activeVideo.hasAudio !== false && !isStandardDemo;
   const isLandscape = activeVideo.aspect === "16:9";
   const mp4Src = `${assetPath(activeVideo.mp4Url)}?v=${EXERCISE_MEDIA_VERSION}`;
@@ -259,6 +260,8 @@ export function CoachVideoPlayer({
           document.body
         )
       : null;
+
+  if (blockedRealVideo) return null;
 
   return (
     <div

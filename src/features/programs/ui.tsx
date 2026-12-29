@@ -7,7 +7,7 @@ import { ExerciseMedia } from "@/components/ExerciseMedia";
 import { CoachVideoPlayer } from "@/components/CoachVideoPlayer";
 import { useCoachVideoAccess } from "@/features/programs/access";
 import { reviewedDemoCard } from "@/lib/shared/exerciseDemo";
-import { resolveCoachVideo, toStandardDemoVideo } from "@/lib/shared/coachVideo";
+import { resolveCoachVideoForTier } from "@/lib/shared/coachVideo";
 import { apiPath, assetPath } from "@/lib/shared/basePath";
 import { muscleGroups, trainingTypes, type Exercise, type TrainingType } from "@/lib/shared/types";
 import { MATCH_LABELS, WEEKDAY_LABELS, programGymHref, type CoachPublic, type ExerciseMatch } from "@/lib/shared/programs";
@@ -112,7 +112,9 @@ export function MatchBadge({ match }: { match: ExerciseMatch }) {
 
 export function weeksLabel(weeks: number | null) { return weeks ? `${weeks} 周` : "循环"; }
 export function freqLabel(days: number) {
-  if (days === 3) return "每周 3 练"; return `每周 ${days} 练`;
+  if (days <= 0) return "自选部位单课";
+  if (days === 3) return "每周 3 练";
+  return `每周 ${days} 练`;
 }
 
 // ---------------------------------------------------------------------------
@@ -363,13 +365,12 @@ export function isCoachDemoUrl(url?: string) {
 export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarget; onOpen: (t: ExerciseDemoTarget) => void }) {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
   const reviewedCard = reviewedDemoCard(target.display_name);
-  const rawVideo = resolveCoachVideo(target.display_name, target.exercise_name, target.demo_media_url);
-  const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
-  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
-    ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
+  const coachVideo = resolveCoachVideoForTier(canViewCoachRealVideo, target.display_name, target.exercise_name, target.demo_media_url);
+  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url?.includes("/exercise-media/coach-a/")
+    ? ""
     : target.demo_media_url;
   const url = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
-  if (!url) return reviewedCard === "" ? (
+  if (!url) return (reviewedCard === "" || target.key_points?.length || target.note) ? (
     <button type="button" className="pg-chip small" onClick={() => onOpen(target)} aria-label={`查看${target.display_name}动作要点`}>动作要点</button>
   ) : null;
   const isCoachReal = coachVideo?.sourceType === "coach-a";
@@ -403,16 +404,14 @@ export function ExerciseDemoThumb({ target, onOpen }: { target: ExerciseDemoTarg
 export function ExerciseDemoSheet({ target, onClose }: { target: ExerciseDemoTarget; onClose: () => void }) {
   const { canViewCoachRealVideo } = useCoachVideoAccess();
   const reviewedCard = reviewedDemoCard(target.display_name);
-  const rawVideo = resolveCoachVideo(target.display_name, target.exercise_name, target.demo_media_url);
-  const coachVideo = rawVideo ? (canViewCoachRealVideo ? rawVideo : toStandardDemoVideo(rawVideo)) : null;
-  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url
-    ? target.demo_media_url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/")
+  const coachVideo = resolveCoachVideoForTier(canViewCoachRealVideo, target.display_name, target.exercise_name, target.demo_media_url);
+  const fallbackDemoUrl = !canViewCoachRealVideo && target.demo_media_url?.includes("/exercise-media/coach-a/")
+    ? ""
     : target.demo_media_url;
   const primaryUrl = reviewedCard ?? (coachVideo?.gifUrl || fallbackDemoUrl || target.card_media_url || "");
   const isCoachReal = coachVideo?.sourceType === "coach-a";
   const cardUrl = target.card_media_url && target.card_media_url !== primaryUrl ? target.card_media_url : "";
-  const rawReg = target.regression ? resolveCoachVideo(target.regression.replace("（燃记建议）", "")) : null;
-  const regressionVideo = rawReg ? (canViewCoachRealVideo ? rawReg : toStandardDemoVideo(rawReg)) : null;
+  const regressionVideo = target.regression ? resolveCoachVideoForTier(canViewCoachRealVideo, target.regression.replace("（燃记建议）", "")) : null;
   const swipe = useSwipeDown(onClose);
 
   return (

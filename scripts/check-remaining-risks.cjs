@@ -105,7 +105,7 @@ function load(file){
  console.log('PASS R06: session persists, duplicate retry deduped, account guard and 4h limit enforced, history/dashboard readback, action duration unchanged');
  // Recreate a pre-upgrade account with two copies but no server-side choice.
  const plans = load('src/lib/server/programRepository.ts');
- const first = plans.copyProgramToUser(user, 'coach-a-3split-beginner').program;
+ const first = plans.copyProgramToUser(user, 'coach-a-4split-beginner').program;
  const second = plans.copyProgramToUser(user, 'ranji-fullbody-3x').program;
  db.prepare('DELETE FROM user_program_selection WHERE user_id = ?').run(user.id);
  assert.equal(plans.userProgramList(user.id).has_active_selection, false);

@@ -97,6 +97,14 @@ export function getAvailableGeneratedExerciseMediaUrl(name: string) {
   return fs.existsSync(filePath) ? url : "";
 }
 
+export function sanitizeMediaUrlForTier(url: string, allowCoachRealVideo: boolean): string {
+  if (!url) return "";
+  if (allowCoachRealVideo || !url.includes("/exercise-media/coach-a/")) return url;
+  const stdUrl = url.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/");
+  const filePath = path.join(process.cwd(), "public", ...stdUrl.split("/").filter(Boolean));
+  return fs.existsSync(filePath) ? stdUrl : "";
+}
+
 export function getAvailableCoachDemoUrl(
   displayName: string,
   exerciseName = "",
@@ -105,9 +113,8 @@ export function getAvailableCoachDemoUrl(
   const rawUrl = coachADemoByName.get(displayName.trim()) ?? coachADemoByName.get(exerciseName.trim()) ?? "";
   if (!rawUrl) return "";
 
-  const url = allowCoachRealVideo
-    ? rawUrl
-    : rawUrl.replace("/exercise-media/coach-a/", "/exercise-media/standard-demo/");
+  const url = sanitizeMediaUrlForTier(rawUrl, allowCoachRealVideo);
+  if (!url) return "";
 
   const filePath = path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
   return fs.existsSync(filePath) ? url : "";

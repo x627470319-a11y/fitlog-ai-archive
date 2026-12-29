@@ -84,5 +84,5 @@ export const phaseTarget = (p: FatLossPhase, female: boolean): MacroTarget => {
   return { carbs: [p.carbs, p.carbs], protein: [p.protein, p.protein], fat: [f, f] };
 };
 /** Programs whose detail page shows the personalised 减脂 nutrition panel. */
-export const FATLOSS_PROGRAM_SLUGS = new Set(["coach-a-fatloss-40d"]);
+export const FATLOSS_PROGRAM_SLUGS = new Set(["coach-a-fatloss-40d", "coach-a-fatloss-40d-2026"]);
 export const isFemale = (gender: string | undefined) => /女/.test(gender ?? "");

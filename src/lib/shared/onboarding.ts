@@ -39,8 +39,8 @@ export type OnboardingResult = {
 
 export const ONBOARDING_PROGRAMS: Record<string, { title: string; meta: string }> = {
   "coach-a-3split-linear": { title: "三分化 · 线性计划", meta: "每周 5 练 · 有基础" },
-  "coach-a-3split-beginner": { title: "三分化 · 新手版", meta: "每周 3 练 · 练一休一 · 新手友好" },
-  "coach-a-fatloss-40d": { title: "减脂计划 · 碳水渐降", meta: "每周 5 练 · 40 天 · 有基础" },
+  "coach-a-4split-beginner": { title: "新手四分化 · 基础训练", meta: "每周 4 练 · 胸背/下肢/肩臂 · 新手友好" },
+  "coach-a-fatloss-40d-2026": { title: "40 天紧急减脂 · 新版", meta: "每周 6 练 · 40 天 · 力量+爬楼有氧" },
   "ranji-fullbody-3x": { title: "新手全身 · 每周 3 练", meta: "每次约 50 分钟 · 新手友好" },
   "ranji-upper-lower-4x": { title: "上下肢分化 · 每周 4 练", meta: "每次约 60 分钟 · 有基础" },
   "ranji-ppl-6x": { title: "推 / 拉 / 腿 · 每周 6 练", meta: "每次约 70 分钟 · 进阶" },
@@ -111,12 +111,12 @@ export function recommendPrograms(a: OnboardingAnswers): { slugs: string[]; reas
     push(...HOME_PROGRAM_SLUGS);
     reasons.push("另外两套居家计划也适合你：没有器械就选零器械进阶");
   } else if (a.goal === "减脂") {
-    if (a.experience === "新手" || d <= 4) { reasons.push("减脂 + 每周 3–4 练，循环训练最容易坚持"); push("ranji-fatloss-circuit-3x", "coach-a-fatloss-40d"); }
-    else { reasons.push("有基础且能练 5 天，用碳水渐降减脂计划"); push("coach-a-fatloss-40d", "ranji-fatloss-circuit-3x"); }
+    if (a.experience === "新手" || d <= 4) { reasons.push("减脂 + 每周 3–4 练，循环训练最容易坚持"); push("ranji-fatloss-circuit-3x", "coach-a-fatloss-40d-2026"); }
+    else { reasons.push("有基础且能练 5 天以上，用新版 40 天紧急减脂计划"); push("coach-a-fatloss-40d-2026", "ranji-fatloss-circuit-3x"); }
   } else if (a.goal === "增肌") {
     if (a.experience === "新手") {
-      reasons.push("新手增肌，先用低频高质量的入门方案");
-      if (d >= 3 && a.session_minutes >= 45) push("coach-a-3split-beginner", "ranji-fullbody-3x"); else push("ranji-fullbody-3x", "coach-a-3split-beginner");
+      reasons.push("新手增肌，先用动作精简的新手四分化或全身方案打好基础");
+      if (d >= 4 && a.session_minutes >= 45) push("coach-a-4split-beginner", "ranji-fullbody-3x"); else push("ranji-fullbody-3x", "coach-a-4split-beginner");
     } else if (a.experience === "进阶" && d >= 6) { reasons.push("进阶且每周 6 练，推拉腿高频"); push("ranji-ppl-6x", "coach-a-3split-linear"); }
     else if (d >= 5) { reasons.push("每周 5 练以上，三分化线性进阶"); push("coach-a-3split-linear", "ranji-upper-lower-4x"); }
     else if (d === 4) { reasons.push("每周 4 练，上下肢分化最均衡"); push("ranji-upper-lower-4x", "coach-a-3split-linear"); }
